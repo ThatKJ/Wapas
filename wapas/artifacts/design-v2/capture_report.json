@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-11-28T22:20:16.115748+00:00",
+  "direction": "modern premium fintech · English-first",
+  "screenshots": [
+    {
+      "key": "landing",
+      "viewport": "desktop",
+      "title": "01 · Landing",
+      "path": "screenshots/landing-desktop.png",
+      "overflow_px": 0
+    },
+    {
+      "key": "intake",
+      "viewport": "desktop",
+      "title": "02 · Evidence intake",
+      "path": "screenshots/intake-desktop.png",
+      "overflow_px": 0
+    },
+    {
+      "key": "timeline",
+      "viewport": "desktop",
+      "title": "03 · Recovery Timeline & assessment",
+      "path": "screenshots/timeline-desktop.png",
+      "overflow_px": 0
+    },
+    {
+      "key": "landing",
+      "viewport": "mobile",
+      "title": "01 · Landing",
+      "path": "screenshots/landing-mobile.png",
+      "overflow_px": 0
+    },
+    {
+      "key": "intake",
+      "viewport": "mobile",
+      "title": "02 · Evidence intake",
+      "path": "screenshots/intake-mobile.png",
+      "overflow_px": 0
+    },
+    {
+      "key": "timeline",
+      "viewport": "mobile",
+      "title": "03 · Recovery Timeline & assessment",
+      "path": "screenshots/timeline-mobile.png",
+      "overflow_px": 0
+    }
+  ],
+  "responsive": {
+    "320-landing.html": 0,
+    "320-intake.html": 0,
+    "320-timeline.html": 0,
+    "360-landing.html": 0,
+    "360-intake.html": 0,
+    "360-timeline.html": 0,
+    "430-landing.html": 0,
+    "430-intake.html": 0,
+    "430-timeline.html": 0,
+    "768-landing.html": 0,
+    "768-intake.html": 0,
+    "768-timeline.html": 0
+  },
+  "interactions": {
+    "language": {
+      "after_click": "hi",
+      "after_reload": "hi",
+      "dynamic_hindi_label": "दिन 6 को रिपोर्ट"
+    }
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "issues": []
+}

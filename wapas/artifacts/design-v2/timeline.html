@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Wapas — Recovery Timeline</title>
+  <link rel="stylesheet" href="./design.css">
+  <script src="./design.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./landing.html" aria-label="Wapas home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4 10 4-7 4 7 4-10"/></svg>
+        </span>
+        <span>Wapas<small data-i18n="brand.tag">recovery companion</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Primary">
+        <a href="landing.html#how" data-i18n="nav.how">How it works</a>
+        <a href="intake.html" data-i18n="nav.why">Why Wapas</a>
+        <a href="#technical-details" data-i18n="nav.rights">Your rights</a>
+        <a href="#technical-details" data-i18n="nav.tests">Rule tests</a>
+      </nav>
+      <div class="header-actions">
+        <button class="lang-switch" type="button" data-lang-toggle aria-label="Switch to Hindi">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
+          <span>हिन्दी</span>
+        </button>
+        <a class="btn btn-primary" href="intake.html"><span data-i18n="nav.start">Start recovery</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="workflow-wrap" aria-label="Recovery progress">
+    <ol class="workflow-stepper">
+      <li class="workflow-step done"><span class="step-dot">✓</span><span data-i18n="step.report">Report</span></li>
+      <li class="workflow-step done"><span class="step-dot">✓</span><span data-i18n="step.evidence">Evidence</span></li>
+      <li class="workflow-step current" aria-current="step"><span class="step-dot">3</span><span data-i18n="step.assessment">Assessment</span></li>
+      <li class="workflow-step"><span class="step-dot">4</span><span data-i18n="step.plan">Recovery Plan</span></li>
+      <li class="workflow-step"><span class="step-dot">5</span><span data-i18n="step.packet">Case Packet</span></li>
+    </ol>
+  </div>
+
+  <main id="main" class="page-shell">
+    <div class="page-head">
+      <span class="eyebrow" data-i18n="timeline.badge">Step 3 · Assessment</span>
+      <h1 data-i18n="timeline.h1">What changes when you report</h1>
+      <p class="lede" data-i18n="timeline.lede">Follow the real case, then explore a hypothetical reporting date. Every change shows its reason.</p>
+    </div>
+
+    <div class="mode-tabs" role="group" aria-label="Assessment mode">
+      <button type="button" class="active" data-timeline-view="current" aria-pressed="true" data-i18n="timeline.view.current">Current case</button>
+      <button type="button" data-timeline-view="sim" aria-pressed="false" data-i18n="timeline.view.sim">What-if simulation</button>
+    </div>
+
+    <section class="panel timeline-panel" data-render="timeline" aria-live="polite"></section>
+  </main>
+</body>
+</html>
