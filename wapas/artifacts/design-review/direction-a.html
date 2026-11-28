@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editorial Fintech — Wapas visual direction preview</title>
+<style>
+:root {
+  --paper: #F3EEE4; --surface: #FFFDF8; --ink: #1C1B17; --muted: #5F5A50;
+  --line: #D3CAB9; --primary: #A33F28; --accent: #8A6212; --soft: #EAE1D0;
+  --radius: 2px; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+  --display: Georgia, "Noto Serif Devanagari", serif;
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body { margin:0; background:#E9E7E1; color:var(--ink); font-family:var(--sans); line-height:1.5; }
+.sheet { max-width:1380px; margin:0 auto; padding:28px 22px 52px; }
+.review-head { display:grid; grid-template-columns:64px 1fr auto; gap:18px; align-items:start; border-bottom:3px solid var(--ink); padding-bottom:20px; }
+.review-mark { width:58px; height:58px; display:grid; place-items:center; background:var(--ink); color:var(--surface); font-family:var(--display); font-size:1.6rem; border-radius:var(--radius); }
+.review-kicker { margin:2px 0 4px; font-size:.7rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--primary); }
+.review-head h1 { margin:0; font-family:var(--display); font-size:clamp(1.8rem,3.4vw,2.9rem); letter-spacing:-.025em; line-height:1.05; }
+.review-head p { margin:6px 0 0; color:var(--muted); max-width:760px; }
+.badge { font-family:var(--display); font-size:2.8rem; line-height:1; color:var(--surface); background:var(--primary); width:64px; height:64px; display:grid; place-items:center; border-radius:var(--radius); }
+.tokens { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:14px; margin:20px 0; }
+.token-box { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; min-height:112px; }
+.token-label { display:block; font-size:.66rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.swatches { display:flex; gap:8px; flex-wrap:wrap; }
+.sw { width:54px; height:44px; border:1px solid rgba(0,0,0,.14); border-radius:calc(var(--radius) * .7); position:relative; }
+.sw span { position:absolute; bottom:-18px; left:0; font-size:.58rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.token-box p { margin:0; font-size:.86rem; }
+.type-demo { font-family:var(--display); font-size:1.18rem; }
+.type-demo small { display:block; font-family:var(--sans); font-size:.78rem; color:var(--muted); margin-top:6px; }
+.screens { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr) minmax(280px,.85fr); gap:16px; align-items:start; }
+.frame { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+.frame-label { padding:9px 12px; font-size:.66rem; letter-spacing:.11em; text-transform:uppercase; font-weight:800; color:var(--muted); border-bottom:1px solid var(--line); background:rgba(0,0,0,.025); }
+.viewport { padding:18px; min-height:660px; }
+.phone .viewport { padding:14px; min-height:660px; }
+.guardrails { margin-top:18px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.guardrail { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; font-size:.78rem; color:var(--muted); }
+.guardrail b { display:block; color:var(--ink); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
+button, input { font:inherit; }
+
+.a-masthead { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
+.a-brand span { font-family:var(--display); font-size:2rem; font-weight:700; letter-spacing:-.03em; }
+.a-brand small { display:block; font-size:.6rem; letter-spacing:.16em; color:var(--muted); }
+.a-meta { display:flex; gap:14px; font-size:.62rem; letter-spacing:.1em; font-weight:800; color:var(--muted); }
+.a-rule { height:5px; background:var(--ink); margin:12px 0 20px; border-bottom:1px solid var(--ink); }
+.a-kicker { margin:0 0 8px; font-size:.7rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--primary); }
+.a-screen h2 { font-family:var(--display); font-size:clamp(2rem,3.6vw,3.3rem); line-height:1.02; letter-spacing:-.035em; margin:0 0 12px; }
+.a-lede { max-width:620px; color:var(--muted); font-size:.9rem; margin:0 0 20px; }
+.a-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 18px; }
+.a-btn { min-height:76px; padding:12px 14px; display:flex; align-items:center; gap:12px; border:2px solid var(--primary); border-radius:var(--radius); text-decoration:none; color:var(--primary); background:transparent; font-weight:700; }
+.a-btn-primary { background:var(--primary); color:var(--surface); }
+.a-btn-num { font-family:var(--display); font-size:1.5rem; opacity:.65; }
+.a-btn span:nth-child(2) { flex:1; }
+.a-btn small { display:block; font-weight:500; font-size:.7rem; opacity:.75; }
+.a-btn-arrow { font-size:1.1rem; }
+.a-split { display:grid; grid-template-columns:1.5fr 1fr; gap:20px; border-top:1px solid var(--ink); padding-top:14px; }
+.a-split h3 { font-family:var(--display); font-size:1.18rem; margin:0 0 8px; }
+.a-split ol { margin:0; padding-left:20px; font-size:.86rem; }
+.a-split li { margin:5px 0; }
+.a-note { border-left:3px solid var(--accent); padding-left:12px; }
+.a-note-label { font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); }
+.a-note p { margin:4px 0 0; font-size:.8rem; color:var(--muted); }
+.a-ticks { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+.a-tick { min-height:44px; border:1px solid var(--line); background:var(--surface); border-radius:var(--radius); padding:8px 12px; font-size:.78rem; color:var(--ink); }
+.a-phone-head { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--ink); padding-bottom:8px; margin-bottom:14px; font-size:.78rem; font-weight:800; letter-spacing:.08em; }
+.a-phone-head span { color:var(--muted); font-weight:600; font-size:.7rem; }
+.a-phone h3 { font-family:var(--display); font-size:1.55rem; line-height:1.08; letter-spacing:-.03em; margin:0 0 12px; }
+.a-verdict { border:2px solid var(--primary); padding:12px; margin:12px 0; }
+.a-verdict span { display:block; font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.a-verdict strong { display:block; font-family:var(--display); font-size:1.6rem; color:var(--primary); margin:3px 0; }
+.a-verdict small { color:var(--muted); }
+.a-slider { display:flex; align-items:center; gap:8px; margin:14px 0 6px; font-size:.7rem; color:var(--muted); }
+.a-slider input { flex:1; accent-color:var(--primary); }
+.a-band { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0 14px; }
+.a-window { background:var(--soft); border:1px solid var(--primary); padding:6px; font-size:.64rem; color:var(--primary); }
+.a-window.amber { border-color:var(--accent); color:var(--accent); background:#F4EBD8; }
+.a-cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; border-top:1px solid var(--ink); padding-top:10px; }
+.a-cols b { font-family:var(--display); font-size:1.1rem; }
+.a-cols p { font-size:.72rem; color:var(--muted); margin:4px 0; }
+.a-link { display:inline-block; margin-top:12px; border:0; border-bottom:1px solid var(--primary); background:none; color:var(--primary); padding:2px 0; font-weight:800; font-size:.75rem; }
+.a-field { margin:12px 0; }
+.a-field label { display:block; font-size:.7rem; font-weight:800; letter-spacing:.04em; margin-bottom:4px; }
+.a-input { min-height:44px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); padding:10px 11px; font-variant-numeric:tabular-nums; font-size:.84rem; }
+.a-upload { border:1px dashed var(--primary); padding:13px; margin:14px 0; background:#FBF6EC; }
+.a-upload b { font-family:var(--display); color:var(--primary); }
+.a-upload p { font-size:.75rem; color:var(--muted); margin:5px 0 10px; }
+.a-mini-btn { min-height:42px; width:100%; border:2px solid var(--primary); background:var(--primary); color:var(--surface); border-radius:var(--radius); font-weight:800; }
+.a-note-small { font-size:.7rem; color:var(--muted); border-left:3px solid var(--accent); padding-left:8px; }
+
+@media (max-width:1120px) {
+  .tokens { grid-template-columns:1fr 1fr; }
+  .screens { grid-template-columns:1fr 1fr; }
+  .frame.wide { grid-column:1 / -1; }
+  .guardrails { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:720px) {
+  .sheet { padding:18px 12px 40px; }
+  .review-head { grid-template-columns:48px 1fr; }
+  .review-mark { width:46px; height:46px; font-size:1.3rem; }
+  .badge { display:none; }
+  .tokens, .screens, .guardrails { grid-template-columns:1fr; }
+  .frame.wide { grid-column:auto; }
+  .viewport, .phone .viewport { min-height:0; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="review-head">
+    <div class="review-mark" aria-hidden="true">व</div>
+    <div>
+      <p class="review-kicker">Direction A · static visual preview · not production code</p>
+      <h1>Editorial Fintech</h1>
+      <p>Newspaper-like hierarchy, warm paper, a single rust action color and rule-based structure. Authority comes from typography and order, not badges or decoration.</p>
+    </div>
+    <div class="badge" aria-hidden="true">A</div>
+  </header>
+
+  <section class="tokens" aria-label="Visual direction tokens">
+    <div class="token-box"><span class="token-label">Palette</span><div class="swatches"><div class="sw" style="background:#F3EEE4" title="paper"><span>paper</span></div><div class="sw" style="background:#1C1B17" title="ink"><span>ink</span></div><div class="sw" style="background:#A33F28" title="rust"><span>rust</span></div><div class="sw" style="background:#8A6212" title="ochre"><span>ochre</span></div></div></div><div class="token-box"><span class="token-label">Type</span><p class="type-demo">पैसे रुकवाइए, फिर समझिए।<small>Georgia / Noto Serif Devanagari · body system sans</small></p></div><div class="token-box"><span class="token-label">Signature move</span><p>Hard rules, numbered actions, marginal legal note. One action color only.</p></div>
+  </section>
+
+  <section class="screens" aria-label="Screen previews">
+    <article class="frame wide"><div class="frame-label">01 · Emergency report · desktop / tablet</div><div class="viewport">
+<div class="a-screen">
+  <div class="a-masthead">
+    <div class="a-brand"><span>वापस</span><small>WAPAS · RECOVERY COMPANION</small></div>
+    <div class="a-meta"><span>हिंदी FIRST</span><span>LOCAL DEMO</span></div>
+  </div>
+  <div class="a-rule"></div>
+  <p class="a-kicker">सबसे पहले ये दो काम करें</p>
+  <h2>पैसे रुकवाइए,<br>फिर समझिए।</h2>
+  <p class="a-lede">घबराइए मत। यह ऐप सरकारी सेवा नहीं है और पैसे वापसी की गारंटी नहीं देता। पहले इन दो कदमों से आपके अधिकार बचते हैं।</p>
+  <div class="a-actions">
+    <a class="a-btn a-btn-primary"><span class="a-btn-num">01</span><span>1930 पर कॉल करें<small>Call now</small></span><span class="a-btn-arrow" aria-hidden="true">↗</span></a>
+    <a class="a-btn"><span class="a-btn-num">02</span><span>ऑनलाइन रिपोर्ट दर्ज करें<small>cybercrime.gov.in</small></span><span class="a-btn-arrow" aria-hidden="true">↗</span></a>
+  </div>
+  <div class="a-split">
+    <section>
+      <h3>अपने बैंक ऐप में UPI / कार्ड ब्लॉक करें</h3>
+      <ol><li>ऐप खोलें → सुरक्षा / Security</li><li>UPI या कार्ड को ब्लॉक / लॉक करें</li><li>स्क्रीनशॉट और SMS रखें — मिटाएँ नहीं</li></ol>
+    </section>
+    <aside class="a-note">
+      <span class="a-note-label">क्या यह ऐप पैसे वापस करेगा?</span>
+      <p>नहीं। यह नियम-आधारित मार्गदर्शिका है; अंतिम निर्णय बैंक और कानूनी प्रणाली का है।</p>
+    </aside>
+  </div>
+  <div class="a-ticks"><button class="a-tick" type="button">✓ मैंने 1930 पर कॉल किया</button><button class="a-tick" type="button">✓ मैंने बैंक को सूचित किया</button></div>
+</div></div></article><article class="frame phone"><div class="frame-label">02 · Recovery timeline · 390px</div><div class="viewport">
+<div class="a-phone a-screen">
+  <div class="a-phone-head">वापस <span>अधिकार</span></div>
+  <p class="a-kicker">आपकी रिकवरी टाइमलाइन</p>
+  <h3>तारीख बदलिए,<br>result बदलिए</h3>
+  <div class="a-verdict"><span>नमूना केस · ₹18,500</span><strong>अधिकार संभव</strong><small>2027 नियम · रिपोर्ट दिन 2</small></div>
+  <div class="a-slider"><span>0</span><input type="range" min="0" max="10" value="2" aria-label="Report day"><span>10</span></div>
+  <div class="a-band"><div class="a-window">दिन 1–3 · तेज़ रास्ता</div><div class="a-window amber">दिन 4–10 · सीमित</div></div>
+  <div class="a-cols"><div><b>2017 नियम</b><p>गलती के आधार पर रास्ता बदलता है।</p></div><div><b>2027 नियम</b><p>समय और गलती के आधार पर अलग रास्ता।</p></div></div>
+  <button class="a-link" type="button">क्यों? RBI पैराग्राफ देखें</button>
+</div></div></article><article class="frame phone"><div class="frame-label">03 · Evidence intake · 390px</div><div class="viewport">
+<div class="a-phone a-screen">
+  <div class="a-phone-head">वापस <span>सबूत</span></div>
+  <p class="a-kicker">क्या हुआ?</p>
+  <h3>जानकारी डालें,<br>फिर जाँच लें</h3>
+  <div class="a-field"><label for="a-amount-preview">राशि (₹)</label><div class="a-input" id="a-amount-preview">18,500</div></div>
+  <div class="a-field"><label for="a-utr-preview">UTR / संदर्भ संख्या</label><div class="a-input" id="a-utr-preview">UPIREF123456789</div></div>
+  <div class="a-field"><label for="a-date-preview">लेनदेन की तारीख</label><div class="a-input" id="a-date-preview">10 Jan 2027 · 10:00</div></div>
+  <div class="a-upload"><b>स्क्रीनशॉट से फ़ील्ड निकालें</b><p>फ़ाइल चुनें → सुझाव → आपकी पुष्टि</p><button class="a-mini-btn" type="button">फ़ील्ड सुझाव दें</button></div>
+  <p class="a-note-small">कोई AI मॉडल नहीं चलता; हर फ़ील्ड आप ही कन्फ़र्म करते हैं।</p>
+</div></div></article>
+  </section>
+
+  <section class="guardrails" aria-label="Product commitments">
+    <div class="guardrail"><b>Truthful</b>No fake testimonials, statistics, partnerships or recovery guarantees.</div>
+    <div class="guardrail"><b>Original</b>Principles only; no copied pin artwork, imagery or complete interface.</div>
+    <div class="guardrail"><b>Mobile-first</b>320–430px checked before desktop embellishment.</div>
+    <div class="guardrail"><b>Preserved</b>Backend, regulatory engine and live prototype remain untouched.</div>
+  </section>
+</div>
+</body>
+</html>

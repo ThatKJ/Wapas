@@ -1,0 +1,332 @@
+[
+  {
+    "id": 1,
+    "theme": "Fintech trust",
+    "title": "Fintech Website Design | Modern Payment Platform UI/UX",
+    "pin_url": "https://www.pinterest.com/pin/1139832987009711233/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Clean product framing with a confident, uncluttered visual identity.",
+    "wapas_use": "Landing / first-impression trust without decorative hero art."
+  },
+  {
+    "id": 2,
+    "theme": "Landing rhythm",
+    "title": "Minimalist Landing Page Design",
+    "pin_url": "https://www.pinterest.com/pin/623256035977131138/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Editorial spacing and restrained hierarchy let one action dominate.",
+    "wapas_use": "Landing page hierarchy and CTA placement."
+  },
+  {
+    "id": 3,
+    "theme": "Warm editorial data",
+    "title": "Dashboard with editorial typography and warm neutrals",
+    "pin_url": "https://www.pinterest.com/pin/251005379227921823/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Editorial typography, warm neutral field, minimal charts, small warm-red accents.",
+    "wapas_use": "Signature recovery timeline and verdict panel."
+  },
+  {
+    "id": 4,
+    "theme": "Mobile overview",
+    "title": "Dashboard mobile design / minimal diary app",
+    "pin_url": "https://www.pinterest.com/pin/661888476533034637/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Compact progress summary with generous whitespace on a phone.",
+    "wapas_use": "Case overview and status strip."
+  },
+  {
+    "id": 5,
+    "theme": "Information density",
+    "title": "Minimal Finance Dashboard UI Design",
+    "pin_url": "https://pinterest.com/pin/846536061254526045/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Soft palette and clear grouping reduce perceived complexity.",
+    "wapas_use": "Case overview evidence/status grouping."
+  },
+  {
+    "id": 6,
+    "theme": "Healthcare clarity",
+    "title": "Healthcare App UI Design, Doctor Booking & Dashboard Concept",
+    "pin_url": "https://pl.pinterest.com/pin/381469030961388905/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Clarity, speed and trust as the primary visual language.",
+    "wapas_use": "Trust/disclaimer banner and emergency action ordering."
+  },
+  {
+    "id": 7,
+    "theme": "Sensitive onboarding",
+    "title": "Modern Healthcare Mobile App UI/UX Design",
+    "pin_url": "https://www.pinterest.com/pin/899805200574172127/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Calm onboarding sequence before asking for personal information.",
+    "wapas_use": "Questionnaire preamble and helper-mode introduction."
+  },
+  {
+    "id": 8,
+    "theme": "Trust-driven platform",
+    "title": "Hospity Medical Platform — Halo Lab",
+    "pin_url": "https://kr.pinterest.com/pin/396527942223660317/",
+    "designer": "Halo Lab",
+    "source": "Pinterest search index; original studio credited in snippet",
+    "principle": "Structured content blocks with a trust-driven visual language.",
+    "wapas_use": "Case packet and helper-mode read-only framing."
+  },
+  {
+    "id": 9,
+    "theme": "Emotional tone",
+    "title": "Mental Health | Website design concept",
+    "pin_url": "https://www.pinterest.com/pin/849843392234326031/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Professional, welcoming tone that builds trust without hype.",
+    "wapas_use": "Distressed-user tone of voice and crisis-safe language."
+  },
+  {
+    "id": 10,
+    "theme": "Emergency action",
+    "title": "Emergency App",
+    "pin_url": "https://www.pinterest.com/pin/emergency-app--6192518229110838/",
+    "designer": "f1studioz",
+    "source": "Pinterest index; original at https://dribbble.com/shots/5552104-Emergency-App",
+    "principle": "Immediate, unmistakable primary action for a high-stress moment.",
+    "wapas_use": "1930 call action and online report action."
+  },
+  {
+    "id": 11,
+    "theme": "Emergency kit",
+    "title": "SOS and Emergency App UI Kit",
+    "pin_url": "https://in.pinterest.com/pin/142778250681910426/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Safety actions are grouped, labeled and visually separated.",
+    "wapas_use": "Act-now card and bank block checklist separation."
+  },
+  {
+    "id": 12,
+    "theme": "Urgency without panic",
+    "title": "Alercy — Emergency App for Disasters",
+    "pin_url": "https://www.pinterest.com/pin/619315386303087606/",
+    "designer": "Hasan Aydın",
+    "source": "Pinterest search index; designer credited in snippet",
+    "principle": "Urgency communicated through structure, not alarmist decoration.",
+    "wapas_use": "Crisis-first screen tone and action hierarchy."
+  },
+  {
+    "id": 13,
+    "theme": "Emergency concept",
+    "title": "Emergency App — iOS Concept Project",
+    "pin_url": "https://kr.pinterest.com/pin/1002543567045192300/",
+    "designer": "Jane Kathryn Teo",
+    "source": "Pinterest search index; original at https://dribbble.com/shots/3210596-Emergency-App-iOS-Concept-Project",
+    "principle": "Clear contact/action surfaces with minimal cognitive load.",
+    "wapas_use": "Phone-first emergency action layout."
+  },
+  {
+    "id": 14,
+    "theme": "Questionnaire",
+    "title": "Questionnaire by brandnew",
+    "pin_url": "https://www.pinterest.com/pin/questionnaire-by-brandnew--423268064978910370/",
+    "designer": "brandnew",
+    "source": "Pinterest search index",
+    "principle": "One-question-at-a-time rhythm with visible progress.",
+    "wapas_use": "Questionnaire screen stepping."
+  },
+  {
+    "id": 15,
+    "theme": "Questionnaire",
+    "title": "Minimal Onboarding / Questionnaire",
+    "pin_url": "https://pinterest.com/pin/435441857739225199",
+    "designer": "Stian",
+    "source": "Pinterest index; original at https://dribbble.com/shots/12834448-Minimal-Onboarding-Questionnaire",
+    "principle": "Minimal form surface, large touch targets, low visual noise.",
+    "wapas_use": "Questionnaire and helper-mode flow."
+  },
+  {
+    "id": 16,
+    "theme": "Questionnaire",
+    "title": "Mobile Quiz Page",
+    "pin_url": "https://www.pinterest.com/pin/mobile-quiz-page--614671049130305101",
+    "designer": "Rosie Manning for Gravita",
+    "source": "Pinterest search index",
+    "principle": "Sequential prompting with compact answer affordances.",
+    "wapas_use": "Regime-determining questions."
+  },
+  {
+    "id": 17,
+    "theme": "Sensitive forms",
+    "title": "Medical Survey App",
+    "pin_url": "https://pinterest.com/pin/medical-survey-app--360710251415393419",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Medical-style forms group related facts without judgmental language.",
+    "wapas_use": "Bank/account/fault questions."
+  },
+  {
+    "id": 18,
+    "theme": "Evidence intake",
+    "title": "Paperly — Document Scanner App UI Kit",
+    "pin_url": "https://www.pinterest.com/pin/paperlydocument-scanner-app-ui-kit--1146095805198556260/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Scan, review and confirm are distinct steps.",
+    "wapas_use": "Screenshot upload and OCR field review."
+  },
+  {
+    "id": 19,
+    "theme": "Evidence intake",
+    "title": "Guide Page for OCR",
+    "pin_url": "https://www.pinterest.com/pin/guide-page-for-ocr--181551428714602440/",
+    "designer": "zhumengyu",
+    "source": "Pinterest search index; designer credited in snippet",
+    "principle": "Instructional scan guidance lowers error before capture.",
+    "wapas_use": "OCR guidance and screenshot tips."
+  },
+  {
+    "id": 20,
+    "theme": "Evidence intake",
+    "title": "Scan OCR UI Design",
+    "pin_url": "https://in.pinterest.com/pin/scan-ocr-ui-design-by-krunal-ramoliya--333125703686649219/",
+    "designer": "Krunal Ramoliya",
+    "source": "Pinterest search index; designer credited in snippet",
+    "principle": "Suggested fields remain visibly distinct until confirmed.",
+    "wapas_use": "Field-suggestion cards with user confirmation."
+  },
+  {
+    "id": 21,
+    "theme": "Timeline",
+    "title": "Timeline UI Design",
+    "pin_url": "https://www.pinterest.com/pin/timeline-ui-design--57983913943934412/",
+    "designer": "Ildiko Gaspar",
+    "source": "Pinterest index; original at https://dribbble.com/shots/17800891-Timeline-UI-Design",
+    "principle": "A legible spine with clear event markers supports temporal reasoning.",
+    "wapas_use": "Signature recovery timeline."
+  },
+  {
+    "id": 22,
+    "theme": "Timeline",
+    "title": "Origo Dashboard: Visualize your timeline",
+    "pin_url": "https://pinterest.com/pin/812899801531049611",
+    "designer": "Pickolab Studio",
+    "source": "Pinterest search index",
+    "principle": "Timeline bands show windows and events at a glance.",
+    "wapas_use": "2017/2027 window bands and counterfactual."
+  },
+  {
+    "id": 23,
+    "theme": "Progress",
+    "title": "Mobile progress bar / timeline pattern",
+    "pin_url": "https://www.pinterest.com/pin/192810427773979314/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Progress is visible without occupying a whole screen.",
+    "wapas_use": "Report-day slider and event markers."
+  },
+  {
+    "id": 24,
+    "theme": "Accessible forms",
+    "title": "Designing More Efficient Forms: Assistance and Validation",
+    "pin_url": "https://ro.pinterest.com/pin/200199145915427055/",
+    "designer": "UX Planet",
+    "source": "Pinterest search index; original publisher credited in snippet",
+    "principle": "Assist users before and during validation, not after failure only.",
+    "wapas_use": "All intake and questionnaire fields."
+  },
+  {
+    "id": 25,
+    "theme": "Accessible forms",
+    "title": "Date-Input Form Fields: UX Design Guidelines",
+    "pin_url": "https://pinterest.com/pin/569494315366313316",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Unambiguous date entry prevents high-cost factual errors.",
+    "wapas_use": "Transaction date/time and bank-alert date."
+  },
+  {
+    "id": 26,
+    "theme": "Validation state",
+    "title": "Incomplete Form Highlighting by Hover",
+    "pin_url": "https://www.pinterest.com/pin/incomplete-form-highlighting-by-hover--475411304425215442/",
+    "designer": "Cuberto",
+    "source": "Pinterest index; original at https://dribbble.com/shots/6990627-Incomplete-Form-Highlighting-by-Hover",
+    "principle": "Missing information is locateable, not merely flagged.",
+    "wapas_use": "Gap checklist and evidence completeness."
+  },
+  {
+    "id": 27,
+    "theme": "Comparison",
+    "title": "Comparison Chart Design for Data and Pricing Tables",
+    "pin_url": "https://kr.pinterest.com/pin/606086062402549115/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Two-column comparison makes tradeoffs explicit.",
+    "wapas_use": "Counterfactual 2017 vs 2027 outcome comparison."
+  },
+  {
+    "id": 28,
+    "theme": "Mobile comparison",
+    "title": "Mobile Table: Complex data tables on mobile",
+    "pin_url": "https://pinterest.com/pin/mobile-table-complex-data-tables-on-mobile-horizontal-scrolling--5770305763381697",
+    "designer": "Viktoria Vass",
+    "source": "Pinterest search index; designer credited in snippet",
+    "principle": "Dense data must degrade gracefully on small screens.",
+    "wapas_use": "All-paths result rows on 320–430px widths."
+  },
+  {
+    "id": 29,
+    "theme": "Civic accessibility",
+    "title": "GOV.UK: accessibility of conditionally revealed questions",
+    "pin_url": "https://es.pinterest.com/pin/an-update-on-the-accessibility-of-conditionally-revealed-questions-in-2023--375980268906864012/",
+    "designer": "GOV.UK Design System team",
+    "source": "Pinterest index; original at https://accessibility.blog.gov.uk/2021/09/21/an-update-on-the-accessibility-of-conditionally-revealed-questions/",
+    "principle": "Conditional questions need clear labels, focus behavior and announcements.",
+    "wapas_use": "Questionnaire follow-ups and helper mode."
+  },
+  {
+    "id": 30,
+    "theme": "Swiss structure",
+    "title": "Swiss Typography",
+    "pin_url": "https://pinterest.com/pin/swiss-typography--231442868346386787",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Grid precision and asymmetric balance create calm authority.",
+    "wapas_use": "Direction A grid, rules and type hierarchy."
+  },
+  {
+    "id": 31,
+    "theme": "Calm editorial",
+    "title": "Minimal website design ideas for mental health and wellness",
+    "pin_url": "https://pinterest.com/pin/846606430011700947",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Neutral color and calm editorial layout suit sensitive contexts.",
+    "wapas_use": "Direction B emotional tone and disclaimer placement."
+  },
+  {
+    "id": 32,
+    "theme": "Devanagari craft",
+    "title": "47 Days of Devanagari Type Calligraphy Fonts Project",
+    "pin_url": "https://www.pinterest.com/pin/758082549766131429/",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Devanagari deserves deliberate spacing, weight and hierarchy.",
+    "wapas_use": "Hindi-first typography checks at 320–430px."
+  },
+  {
+    "id": 33,
+    "theme": "Motion restraint",
+    "title": "Microinteraction Timing Standards for Premium UI",
+    "pin_url": "https://in.pinterest.com/pin/microinteraction-timing-standards-for-premium-ui--1054546069019078139",
+    "designer": null,
+    "source": "Pinterest search index",
+    "principle": "Short, state-driven motion gives feedback without spectacle.",
+    "wapas_use": "Button press, tick confirmation and reduced-motion fallback."
+  }
+]

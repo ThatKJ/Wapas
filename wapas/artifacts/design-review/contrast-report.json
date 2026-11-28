@@ -1,0 +1,120 @@
+{
+  "threshold": "WCAG 2.2 AA normal text 4.5:1; all pairs below are >= 4.5:1",
+  "pairs": [
+    {
+      "label": "A ink/paper",
+      "foreground": "#1C1B17",
+      "background": "#F3EEE4",
+      "ratio": 14.9
+    },
+    {
+      "label": "A ink/surface",
+      "foreground": "#1C1B17",
+      "background": "#FFFDF8",
+      "ratio": 16.95
+    },
+    {
+      "label": "A muted/surface",
+      "foreground": "#5F5A50",
+      "background": "#FFFDF8",
+      "ratio": 6.74
+    },
+    {
+      "label": "A primary/surface",
+      "foreground": "#A33F28",
+      "background": "#FFFDF8",
+      "ratio": 6.26
+    },
+    {
+      "label": "A surface/primary",
+      "foreground": "#FFFDF8",
+      "background": "#A33F28",
+      "ratio": 6.26
+    },
+    {
+      "label": "A accent/surface",
+      "foreground": "#8A6212",
+      "background": "#FFFDF8",
+      "ratio": 5.38
+    },
+    {
+      "label": "B ink/paper",
+      "foreground": "#1D2B28",
+      "background": "#F7F4ED",
+      "ratio": 13.38
+    },
+    {
+      "label": "B muted/surface",
+      "foreground": "#5B6864",
+      "background": "#FFFFFF",
+      "ratio": 5.82
+    },
+    {
+      "label": "B primary/surface",
+      "foreground": "#16655C",
+      "background": "#FFFFFF",
+      "ratio": 6.88
+    },
+    {
+      "label": "B white/primary",
+      "foreground": "#FFFFFF",
+      "background": "#16655C",
+      "ratio": 6.88
+    },
+    {
+      "label": "B accent/surface",
+      "foreground": "#B44B34",
+      "background": "#FFFFFF",
+      "ratio": 5.25
+    },
+    {
+      "label": "B helper text/helper bg",
+      "foreground": "#8A3A29",
+      "background": "#F8E7E1",
+      "ratio": 6.44
+    },
+    {
+      "label": "C ink/paper",
+      "foreground": "#10243A",
+      "background": "#F3F5F3",
+      "ratio": 14.35
+    },
+    {
+      "label": "C muted/surface",
+      "foreground": "#51606E",
+      "background": "#FFFFFF",
+      "ratio": 6.47
+    },
+    {
+      "label": "C primary/surface",
+      "foreground": "#163A5F",
+      "background": "#FFFFFF",
+      "ratio": 11.64
+    },
+    {
+      "label": "C white/primary",
+      "foreground": "#FFFFFF",
+      "background": "#163A5F",
+      "ratio": 11.64
+    },
+    {
+      "label": "C accent/surface",
+      "foreground": "#B84415",
+      "background": "#FFFFFF",
+      "ratio": 5.42
+    },
+    {
+      "label": "C white/accent",
+      "foreground": "#FFFFFF",
+      "background": "#B84415",
+      "ratio": 5.42
+    },
+    {
+      "label": "C disclaimer text/bg",
+      "foreground": "#8A3A16",
+      "background": "#FFF6F0",
+      "ratio": 7.3
+    }
+  ],
+  "all_pass": true
+}

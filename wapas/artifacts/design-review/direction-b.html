@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human-Centred Recovery — Wapas visual direction preview</title>
+<style>
+:root {
+  --paper: #F7F4ED; --surface: #FFFFFF; --ink: #1D2B28; --muted: #5B6864;
+  --line: #D6DFDA; --primary: #16655C; --accent: #B44B34; --soft: #E5EFEA;
+  --radius: 14px; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body { margin:0; background:#E9E7E1; color:var(--ink); font-family:var(--sans); line-height:1.5; }
+.sheet { max-width:1380px; margin:0 auto; padding:28px 22px 52px; }
+.review-head { display:grid; grid-template-columns:64px 1fr auto; gap:18px; align-items:start; border-bottom:3px solid var(--ink); padding-bottom:20px; }
+.review-mark { width:58px; height:58px; display:grid; place-items:center; background:var(--ink); color:var(--surface); font-family:var(--display); font-size:1.6rem; border-radius:var(--radius); }
+.review-kicker { margin:2px 0 4px; font-size:.7rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--primary); }
+.review-head h1 { margin:0; font-family:var(--display); font-size:clamp(1.8rem,3.4vw,2.9rem); letter-spacing:-.025em; line-height:1.05; }
+.review-head p { margin:6px 0 0; color:var(--muted); max-width:760px; }
+.badge { font-family:var(--display); font-size:2.8rem; line-height:1; color:var(--surface); background:var(--primary); width:64px; height:64px; display:grid; place-items:center; border-radius:var(--radius); }
+.tokens { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:14px; margin:20px 0; }
+.token-box { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; min-height:112px; }
+.token-label { display:block; font-size:.66rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.swatches { display:flex; gap:8px; flex-wrap:wrap; }
+.sw { width:54px; height:44px; border:1px solid rgba(0,0,0,.14); border-radius:calc(var(--radius) * .7); position:relative; }
+.sw span { position:absolute; bottom:-18px; left:0; font-size:.58rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.token-box p { margin:0; font-size:.86rem; }
+.type-demo { font-family:var(--display); font-size:1.18rem; }
+.type-demo small { display:block; font-family:var(--sans); font-size:.78rem; color:var(--muted); margin-top:6px; }
+.screens { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr) minmax(280px,.85fr); gap:16px; align-items:start; }
+.frame { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+.frame-label { padding:9px 12px; font-size:.66rem; letter-spacing:.11em; text-transform:uppercase; font-weight:800; color:var(--muted); border-bottom:1px solid var(--line); background:rgba(0,0,0,.025); }
+.viewport { padding:18px; min-height:660px; }
+.phone .viewport { padding:14px; min-height:660px; }
+.guardrails { margin-top:18px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.guardrail { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; font-size:.78rem; color:var(--muted); }
+.guardrail b { display:block; color:var(--ink); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
+button, input { font:inherit; }
+
+.b-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; }
+.b-logo { display:flex; align-items:center; gap:9px; font-weight:800; font-size:1.15rem; color:var(--primary); }
+.b-logo i { width:34px; height:34px; border-radius:50%; background:var(--primary); color:white; display:grid; place-items:center; font-style:normal; }
+.b-safe { font-size:.68rem; font-weight:700; color:var(--muted); background:var(--soft); border-radius:999px; padding:6px 10px; }
+.b-hero { display:grid; grid-template-columns:1.5fr .8fr; gap:18px; align-items:center; }
+.b-kicker { margin:0 0 6px; color:var(--primary); font-weight:800; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; }
+.b-hero h2 { margin:0 0 10px; font-size:clamp(1.8rem,3vw,2.7rem); line-height:1.1; letter-spacing:-.03em; }
+.b-hero p { color:var(--muted); font-size:.88rem; max-width:560px; }
+.b-care { border:1px solid var(--line); border-radius:var(--radius); background:#F3F8F5; padding:12px; text-align:center; }
+.b-care svg { width:100%; height:92px; }
+.b-care span { display:block; font-size:.72rem; font-weight:700; color:var(--primary); }
+.b-actions { display:grid; gap:10px; margin:18px 0; }
+.b-action { display:grid; grid-template-columns:42px 1fr auto; gap:12px; align-items:center; min-height:72px; padding:12px 14px; border:1px solid var(--line); border-left:5px solid var(--primary); border-radius:var(--radius); background:var(--surface); }
+.b-action.emergency { border-left-color:var(--accent); }
+.b-action .step { width:34px; height:34px; border-radius:50%; background:var(--soft); display:grid; place-items:center; color:var(--primary); font-weight:800; }
+.b-action.emergency .step { background:#F8E7E1; color:var(--accent); }
+.b-action b { display:block; }
+.b-action small { color:var(--muted); }
+.b-action .arrow { color:var(--primary); font-size:1.1rem; }
+.b-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; border-top:1px solid var(--line); padding-top:14px; }
+.b-step { padding:12px; border-radius:var(--radius); background:#F5F8F6; }
+.b-step b { display:block; font-size:.8rem; }
+.b-step span { font-size:.7rem; color:var(--muted); }
+.b-gentle { margin-top:14px; padding:10px 12px; border-radius:var(--radius); background:var(--soft); color:var(--primary); font-size:.76rem; font-weight:700; }
+.b-progress { display:flex; align-items:center; gap:10px; margin-bottom:14px; font-size:.68rem; font-weight:800; color:var(--muted); }
+.b-bar { flex:1; height:6px; border-radius:99px; background:var(--soft); overflow:hidden; }
+.b-bar i { display:block; width:57%; height:100%; background:var(--primary); }
+.b-phone h3 { font-size:1.5rem; line-height:1.15; letter-spacing:-.02em; margin:0 0 12px; }
+.b-card { border:1px solid var(--line); border-radius:var(--radius); padding:13px; background:var(--surface); margin:12px 0; }
+.b-card .amount { font-size:1.8rem; font-weight:800; color:var(--primary); font-variant-numeric:tabular-nums; }
+.b-card .state { font-size:.8rem; color:var(--muted); }
+.b-choice { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+.b-choice i { width:18px; height:18px; flex:0 0 auto; border:2px solid var(--primary); border-radius:50%; margin-top:2px; }
+.b-choice b { display:block; font-size:.82rem; }
+.b-choice span { font-size:.72rem; color:var(--muted); }
+.b-next { width:100%; min-height:46px; border:0; border-radius:var(--radius); background:var(--primary); color:white; font-weight:800; }
+.b-helper { background:#F8E7E1; color:#8A3A29; border-radius:var(--radius); padding:9px 11px; font-size:.72rem; font-weight:700; margin-bottom:12px; }
+.b-suggestion { border:1px solid var(--line); border-left:5px solid var(--accent); border-radius:var(--radius); padding:12px; margin:12px 0; }
+.b-suggestion span { font-size:.64rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); }
+.b-suggestion strong { display:block; font-size:1.25rem; }
+.b-confirm { width:100%; min-height:42px; border:2px solid var(--primary); color:var(--primary); background:var(--surface); border-radius:var(--radius); font-weight:800; }
+.b-note { font-size:.7rem; color:var(--muted); }
+
+@media (max-width:1120px) {
+  .tokens { grid-template-columns:1fr 1fr; }
+  .screens { grid-template-columns:1fr 1fr; }
+  .frame.wide { grid-column:1 / -1; }
+  .guardrails { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:720px) {
+  .sheet { padding:18px 12px 40px; }
+  .review-head { grid-template-columns:48px 1fr; }
+  .review-mark { width:46px; height:46px; font-size:1.3rem; }
+  .badge { display:none; }
+  .tokens, .screens, .guardrails { grid-template-columns:1fr; }
+  .frame.wide { grid-column:auto; }
+  .viewport, .phone .viewport { min-height:0; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="review-head">
+    <div class="review-mark" aria-hidden="true">व</div>
+    <div>
+      <p class="review-kicker">Direction B · static visual preview · not production code</p>
+      <h1>Human-Centred Recovery</h1>
+      <p>Calm, warm and stepwise. The interface behaves like a steady companion: fewer choices, explicit reassurance, visible progress and confirmation at every sensitive field.</p>
+    </div>
+    <div class="badge" aria-hidden="true">B</div>
+  </header>
+
+  <section class="tokens" aria-label="Visual direction tokens">
+    <div class="token-box"><span class="token-label">Palette</span><div class="swatches"><div class="sw" style="background:#F7F4ED" title="paper"><span>paper</span></div><div class="sw" style="background:#16655C" title="deep teal"><span>deep teal</span></div><div class="sw" style="background:#B44B34" title="coral"><span>coral</span></div><div class="sw" style="background:#E5EFEA" title="sage"><span>sage</span></div></div></div><div class="token-box"><span class="token-label">Type</span><p class="type-demo">पहले पैसे रुकवाइए।<small>System sans · heavy hierarchy · 18px+ body</small></p></div><div class="token-box"><span class="token-label">Signature move</span><p>Progress rail, confirmation cards, and a read-only helper banner that never hides.</p></div>
+  </section>
+
+  <section class="screens" aria-label="Screen previews">
+    <article class="frame wide"><div class="frame-label">01 · Emergency report · desktop / tablet</div><div class="viewport">
+<div class="b-screen">
+  <div class="b-top"><div class="b-logo"><i aria-hidden="true">व</i><span>वापस <small style="font-weight:500;color:var(--muted)">Wapas</small></span></div><span class="b-safe">सुरक्षित · केवल इस टैब में</span></div>
+  <div class="b-hero">
+    <div><p class="b-kicker">अभी दो काम</p><h2>पहले पैसे रुकवाइए।<br>बाकी चरणों में देखेंगे।</h2><p>घबराइए मत। आपको एक ही बार में सब कुछ तय नहीं करना। हम हर कदम अलग से दिखाएँगे, और हर तथ्य आप ही पुष्टि करेंगे।</p></div>
+    <div class="b-care" aria-hidden="true"><svg viewBox="0 0 200 100" fill="none"><path d="M24 72c22-34 46-48 76-44 25 3 43 19 76 44" stroke="#16655C" stroke-width="3" stroke-linecap="round"/><circle cx="45" cy="58" r="11" stroke="#B44B34" stroke-width="3"/><circle cx="154" cy="58" r="11" stroke="#16655C" stroke-width="3"/><path d="M100 22v52M78 44h44" stroke="#16655C" stroke-width="2" stroke-linecap="round"/></svg><span>आपके कदम, आपकी गति</span></div>
+  </div>
+  <div class="b-actions">
+    <div class="b-action emergency"><span class="step">1</span><span><b>1930 पर कॉल करें</b><small>सबसे तेज़ पहला कदम</small></span><span class="arrow" aria-hidden="true">↗</span></div>
+    <div class="b-action"><span class="step">2</span><span><b>ऑनलाइन रिपोर्ट दर्ज करें</b><small>cybercrime.gov.in पर जाएँ</small></span><span class="arrow" aria-hidden="true">↗</span></div>
+  </div>
+  <div class="b-steps"><div class="b-step"><b>बैंक ऐप खोलें</b><span>Security / सुरक्षा</span></div><div class="b-step"><b>UPI या कार्ड लॉक करें</b><span>स्क्रीनशॉट रखें</span></div><div class="b-step"><b>SMS मिटाएँ नहीं</b><span>बाद में काम आएगा</span></div></div>
+  <div class="b-gentle">यह सरकारी सेवा नहीं है और वसूली की गारंटी नहीं देता। निर्णय नियमों से, आपके तथ्यों के आधार पर।</div>
+</div></div></article><article class="frame phone"><div class="frame-label">02 · Recovery timeline · 390px</div><div class="viewport">
+<div class="b-phone b-screen">
+  <div class="b-progress"><span>चरण 4 / 7</span><div class="b-bar"><i></i></div></div>
+  <p class="b-kicker">आपकी रिकवरी टाइमलाइन</p>
+  <h3>दिन 2 पर आपके पास क्या विकल्प हैं?</h3>
+  <div class="b-card"><span class="state">नमूना केस · 2027 नियम</span><div class="amount">₹18,500</div><span class="state">अधिकार संभव · बैंक की ज़िम्मेदारी पर निर्भर</span></div>
+  <div class="b-card"><b style="font-size:.8rem">अगले तीन कदम</b><div class="b-choice"><i></i><span><b>रिपोर्ट की तारीख पक्की करें</b><span>दिन बदलने पर result बदलता है।</span></span></div><div class="b-choice"><i></i><span><b>बैंक का जवाब पढ़ें</b><span>केवल वर्गीकरण, निर्णय बैंक का।</span></span></div><div class="b-choice"><i></i><span><b>सबूतों की कमी देखें</b><span>पैकेट बनाने से पहले।</span></span></div></div>
+  <button class="b-next" type="button">अगला: सबूत</button>
+</div></div></article><article class="frame phone"><div class="frame-label">03 · Evidence intake · 390px</div><div class="viewport">
+<div class="b-phone b-screen">
+  <div class="b-helper">केवल-पढ़ने की सहायक पहुँच — आप तथ्य बदल नहीं सकते।</div>
+  <p class="b-kicker">क्या हुआ?</p>
+  <h3>जानकारी डालें, फिर जाँच लें</h3>
+  <div class="b-card"><span class="b-note">स्क्रीनशॉट या SMS से मिले सुझाव</span><div class="b-suggestion"><span>सुझाव · आपकी पुष्टि ज़रूरी</span><strong>₹18,500</strong><button class="b-confirm" type="button">पुष्टि करें</button></div></div>
+  <div class="b-card"><b style="font-size:.8rem">बाकी जानकारी</b><p class="b-note">UTR / तारीख / बैंक का नाम — एक-एक करके।</p></div>
+  <button class="b-next" type="button">जानकारी कन्फ़र्म करें</button>
+</div></div></article>
+  </section>
+
+  <section class="guardrails" aria-label="Product commitments">
+    <div class="guardrail"><b>Truthful</b>No fake testimonials, statistics, partnerships or recovery guarantees.</div>
+    <div class="guardrail"><b>Original</b>Principles only; no copied pin artwork, imagery or complete interface.</div>
+    <div class="guardrail"><b>Mobile-first</b>320–430px checked before desktop embellishment.</div>
+    <div class="guardrail"><b>Preserved</b>Backend, regulatory engine and live prototype remain untouched.</div>
+  </section>
+</div>
+</body>
+</html>
