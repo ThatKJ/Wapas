@@ -45,6 +45,6 @@ The command writes `eval/eval_results.json` and prints a JSON summary to stdout.
 
 - **Amazon Bedrock extraction quality/latency/cost** — NOT EXECUTED, no authorized AWS account/permissions.
 - **Amazon Transcribe transcription quality/latency/cost** — NOT EXECUTED, no authorized AWS account/permissions.
-- **End-to-end AWS pipeline behavior** (S3 upload/read/delete, IAM, retries, timeouts, regional behavior) — NOT EXECUTED.
+- **End-to-end AWS pipeline behavior** — PARTIALLY VERIFIED live: API Gateway, Lambda, DynamoDB, IAM, S3 upload and case-delete cleanup passed 34/34 live checks; CloudFront, Bedrock and Transcribe remain blocked/unverified.
 - **Real-world extraction/voice accuracy** — not measured; synthetic local results are not AWS accuracy claims.
-- Any A/B/C/D rows marked AWS-dependent in `benchmarks/cases.json` and `benchmarks/A_B_C_D.md` are **NOT EXECUTED — no authorized AWS account/permissions**.
+- Any A/B/C/D rows marked AWS-dependent in `benchmarks/cases.json` and `benchmarks/A_B_C_D.md` are **NOT EXECUTED — AWS service denied in ap-south-1**.

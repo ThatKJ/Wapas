@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+from decimal import Decimal
 import json
 import os
 import re
@@ -51,16 +52,27 @@ def _dynamo():
     return boto3.resource("dynamodb").Table(_TABLE)
 
 
+def _plain(value: Any) -> Any:
+    """DynamoDB returns Decimals; restore JSON-native numbers before use."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    return value
+
+
 def _load_case(case_id: str) -> dict:
     table = _dynamo()
     if table is not None:
         item = table.get_item(Key={"case_id": case_id}).get("Item")
         if not item:
             raise ApiError(404, "case not found")
-        return item
+        return _plain(item)
     if case_id not in _CASES:
         raise ApiError(404, "case not found")
-    return _CASES[case_id]
+    return _plain(_CASES[case_id])
 
 
 def _save_case(case: dict) -> None:
@@ -455,7 +467,7 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
             result = extract.manual()
             if bucket:
                 status = 503
-        if local is not None:
+        if local is not None and status == 200:
             _LOCAL_EVIDENCE.pop(evidence_id, None)
         if status == 200 and bucket:
             _ai_budget(case, record=True)
@@ -465,8 +477,8 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         if record is None:
             record = {"id": evidence_id}
             case.setdefault("evidence", []).append(record)
-        record.update({"deleted_original": True, "extracted_fields": result.get("fields"),
-                       "user_confirmed": False})
+        record.update({"deleted_original": status == 200 and bool(bucket),
+                       "extracted_fields": result.get("fields"), "user_confirmed": False})
         _save_case(case)
         return status, result
     if action == "helpers" and method == "POST":
@@ -532,7 +544,11 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         record = next((e for e in case.get("evidence", []) if e.get("id") == evidence_id), None)
         if not record or record.get("kind") != "voice":
             raise ApiError(404, "voice evidence not found for this case")
-        job = voice.start(case_id, evidence_id, bucket, record.get("content_type", "audio/mp4"))
+        try:
+            job = voice.start(case_id, evidence_id, bucket, record.get("content_type", "audio/mp4"))
+        except Exception:
+            # Optional AWS integration must never break the deterministic core.
+            return 503, {"fallback": "manual", "error": "transcription unavailable"}
         record["transcribe_job"] = job["job_name"]
         _save_case(case)
         return 200, {**job, "poll_url": f"/cases/{case_id}/transcripts/{job['job_name']}"}
@@ -545,7 +561,10 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         record = next((e for e in case.get("evidence", []) if e.get("transcribe_job") == sub_id), None)
         if record is None:
             raise ApiError(404, "transcription job not found for this case")
-        result = voice.result(sub_id, bucket)
+        try:
+            result = voice.result(sub_id, bucket)
+        except Exception:
+            return 503, {"fallback": "manual", "error": "transcription unavailable"}
         if result.get("status") == "COMPLETED":
             voice.delete_media(record["id"], bucket)
             record["deleted_original"] = True

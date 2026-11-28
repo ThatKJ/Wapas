@@ -4,6 +4,8 @@ from __future__ import annotations
 import base64
 import time
 import unittest
+from decimal import Decimal
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import app
@@ -253,6 +255,25 @@ class CrossCaseIsolationTest(unittest.TestCase):
         self.assertEqual(cm.exception.status, 401)
 
 
+class OptionalAwsFailureTest(unittest.TestCase):
+    def setUp(self):
+        _reset_state()
+
+    def test_transcribe_aws_failure_falls_back_cleanly(self):
+        case_id, token = _make_case()
+        status, upload = app.route("POST", f"/cases/{case_id}/uploads", {
+            "kind": "voice", "content_type": "audio/mp4",
+            "bytes": base64.b64encode(b"fake-audio").decode(),
+        }, _auth(token))
+        self.assertEqual(status, 200)
+        with patch.dict(app.os.environ, {"EVIDENCE_BUCKET": "test-evidence"}), \
+                patch("voice.start", side_effect=RuntimeError("aws denied")):
+            status, payload = app.route("POST", f"/cases/{case_id}/transcribe",
+                                        {"evidence_id": upload["evidence_id"]}, _auth(token))
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["fallback"], "manual")
+
+
 class HelperFragmentFlowTest(unittest.TestCase):
     def setUp(self):
         _reset_state()
@@ -295,6 +316,18 @@ class HelperFragmentFlowTest(unittest.TestCase):
         with self.assertRaises(app.ApiError) as cm:
             app.route("GET", f"/cases/{case_id}", {}, _auth(session["token"]))
         self.assertEqual(cm.exception.status, 401)
+
+    def test_dynamodb_decimal_timestamps_are_normalised(self):
+        case_id, token = _make_case()
+        _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "read"}, _auth(token))
+        stored = app._CASES[case_id]
+        stored["expires_at"] = Decimal(str(stored["expires_at"]))
+        stored["helper_expires_at"] = Decimal(str(stored["helper_expires_at"]))
+        invite = parse_qs(urlparse(helper["helper_url"]).fragment)["helper"][0]
+        status, session = app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
+        self.assertEqual(status, 200)
+        status, _ = app.route("GET", f"/cases/{case_id}", {}, _auth(session["token"]))
+        self.assertEqual(status, 200)
 
     def test_invitation_cannot_be_replayed_after_exchange(self):
         case_id, token = _make_case()

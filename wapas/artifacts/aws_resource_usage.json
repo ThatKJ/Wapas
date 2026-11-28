@@ -1,0 +1,61 @@
+{
+  "window_utc": {
+    "start": "2026-11-28T19:00:00+00:00",
+    "end": "2026-11-29T03:00:00+00:00"
+  },
+  "lambda": {
+    "invocations": [
+      136.0,
+      3
+    ],
+    "errors": [
+      2.0,
+      3
+    ],
+    "max_duration_ms": [
+      2097.85,
+      3
+    ]
+  },
+  "api_gateway": {
+    "requests": [
+      136.0,
+      3
+    ],
+    "latency_avg_ms": [
+      315.378,
+      3
+    ],
+    "client_errors_4xx": [
+      27.0,
+      3
+    ],
+    "server_errors_5xx": [
+      6.0,
+      3
+    ]
+  },
+  "dynamodb": {
+    "table": "wapas-CasesTable-AG712X80TLL8",
+    "reads": [
+      37.5,
+      5
+    ],
+    "writes": [
+      31.0,
+      5
+    ]
+  },
+  "bedrock": {
+    "invocations_attempted": [
+      1.0,
+      1
+    ]
+  },
+  "s3_evidence_bucket": "wapas-evidencebucket-wp9hwt2wn7ht",
+  "cost_visibility": {
+    "cost_explorer": "AccessDeniedException \u2014 user not enabled for cost explorer access",
+    "budgets": "none configured",
+    "observed_cost": "not available from AWS APIs; no cost claimed"
+  }
+}

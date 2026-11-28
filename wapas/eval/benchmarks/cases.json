@@ -59,7 +59,7 @@
         "recovery_pathway_match"
       ],
       "name": "general-purpose LLM without supplied regulations",
-      "status": "NOT EXECUTED — no authorized AWS account/permissions"
+      "status": "NOT EXECUTED — AWS service denied in ap-south-1"
     },
     {
       "aws_dependent": true,
@@ -74,7 +74,7 @@
         "recovery_pathway_match"
       ],
       "name": "same LLM with relevant primary RBI regulations",
-      "status": "NOT EXECUTED — no authorized AWS account/permissions"
+      "status": "NOT EXECUTED — AWS service denied in ap-south-1"
     },
     {
       "aws_dependent": false,

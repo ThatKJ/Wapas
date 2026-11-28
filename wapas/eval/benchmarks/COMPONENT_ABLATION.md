@@ -6,8 +6,8 @@ This measures the effect of **local components** on field extraction from synthe
 |---|---|---|---|
 | `ABL-0` | Deterministic rules + manual field entry only (`extract.manual`) | **DEFINED** — not run as a separate production system | Baseline for local field handling; no model and no proposal validator |
 | `ABL-1` | `ABL-0` + local structured-proposal validation (`extract.validate`) + transcript-text parsing (`voice.fields_from_text`) | **EXECUTED LOCALLY** on synthetic datasets — `eval/eval_results.json` | **Structured-proposal validation** and **transcript-text parsing** accuracy only. These are NOT screenshot-extraction or speech-transcription accuracy. |
-| `ABL-2` | `ABL-1` + Amazon Bedrock Nova Lite extraction from screenshots/SMS images | **NOT EXECUTED — no authorized AWS account/permissions** | Would measure image-to-field extraction; no result claimed |
-| `ABL-3` | `ABL-2` + Amazon Transcribe for Hindi voice intake | **NOT EXECUTED — no authorized AWS account/permissions** | Would measure speech-to-text plus parsing; no result claimed |
+| `ABL-2` | `ABL-1` + Amazon Bedrock Nova Lite extraction from screenshots/SMS images | **NOT EXECUTED — AWS service denied in ap-south-1** | Would measure image-to-field extraction; no result claimed |
+| `ABL-3` | `ABL-2` + Amazon Transcribe for Hindi voice intake | **NOT EXECUTED — AWS service denied in ap-south-1** | Would measure speech-to-text plus parsing; no result claimed |
 
 ## Local result labels (corrected)
 

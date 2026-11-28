@@ -4,15 +4,15 @@ This is the **comparative decision-quality benchmark** requested for the prototy
 
 **Ground truth policy:** expected outcomes are authored independently from the implementation and frozen before any optimization. They are never edited to match observed program behaviour. Development cases and the blind holdout are stored separately (`engine/test/fixtures/cases.json` and `engine/test/fixtures/holdout.json`); their SHA-256 digests are recorded in `engine/test/fixtures/FROZEN.md`. The parser-correctness fixes for `voice_05` and `voice_10` changed the **parser**, not the expectations.
 
-**Status:** no authorized LLM/AWS account is available. A, B and C are defined but **NOT EXECUTED**. D was executed locally on frozen synthetic fixtures only. **No AI accuracy, latency or cost figure is claimed.**
+**Status:** the AWS account is authenticated, but Bedrock model invocation in `ap-south-1` returned `ValidationException: Operation not allowed` for Nova Lite and Nova Micro, and Titan Text Express is end-of-life. A and B are therefore **NOT EXECUTED** with a real LLM. C is **NOT EXECUTED** because no independent participants are available. D was executed locally on frozen synthetic fixtures only. **No AI accuracy, latency or cost figure is claimed.**
 
 ## Arms
 
 | Arm | Definition | Ground truth | Status | Metrics to collect |
 |---|---|---|---|---|
-| **A** | General-purpose LLM given only the user's case facts and the question, **without** supplied regulations. | Frozen dev cases + blind holdout | **NOT EXECUTED — no authorized LLM/AWS account or permissions** | exact decision match; monetary result; deadlines; uncertainty handling; citation correctness; recovery pathway match; refusals |
-| **B** | **Same LLM** with the relevant **primary RBI regulations** supplied in the prompt (2017 circular paras 9–10; RBC (CB) 3rd Amendment Directions 2026 paras 76K/76Q; plus the applicable compensation provisions). | Frozen dev cases + blind holdout | **NOT EXECUTED — no authorized LLM/AWS account or permissions** | identical metrics to A, plus citation-grounding rate and unsupported-claim rate |
-| **C** | **Manual workflow** using official guidance only: a person follows the RBI documents and produces the same decision sheet, with no Wapas code and no model. | Frozen dev cases + blind holdout | **DEFINED — NOT EXECUTED** (requires independent human operators and a controlled scoring protocol) | identical metrics to A/B; operator time; inter-operator agreement |
+| **A** | General-purpose LLM given only the user's case facts and the question, **without** supplied regulations. | Frozen dev cases + blind holdout | **NOT EXECUTED — Bedrock invoke denied in ap-south-1 (`Operation not allowed`)** | exact decision match; monetary result; deadlines; uncertainty handling; citation correctness; recovery pathway match; refusals |
+| **B** | **Same LLM** with the relevant **primary RBI regulations** supplied in the prompt (2017 circular paras 9–10; RBC (CB) 3rd Amendment Directions 2026 paras 76K/76Q; plus the applicable compensation provisions). | Frozen dev cases + blind holdout | **NOT EXECUTED — same Bedrock access blocker as A** | identical metrics to A, plus citation-grounding rate and unsupported-claim rate |
+| **C** | **Manual workflow** using official guidance only: a person follows the RBI documents and produces the same decision sheet, with no Wapas code and no model. | Frozen dev cases + blind holdout | **DEFINED — NOT EXECUTED** (no independent human operators available) | identical metrics to A/B; operator time; inter-operator agreement |
 | **D** | **Wapas**: deterministic rules and user-confirmed fields; no model in the decision path. Screenshot/voice helpers only propose fields and are optional. | Frozen dev cases + blind holdout | **EXECUTED LOCALLY** on synthetic fixtures: TS/Python differential, fixture and invariant suites; see `engine/test/TEST_MATRIX.md`. Not an accuracy claim about real cases or AWS services. | identical metrics to A/B/C; deterministic repeatability; TS/Python parity |
 
 ## Comparison protocol (to run only when A/B/C are authorized)
@@ -31,6 +31,6 @@ This is the **comparative decision-quality benchmark** requested for the prototy
 
 ## Reporting rules
 
-- Every AWS/LLM-dependent row stays **NOT EXECUTED — no authorized AWS account/permissions** until that service is actually exercised and the evidence is retained.
+- Every AWS/LLM-dependent row stays **NOT EXECUTED** until that service is actually exercised and the evidence is retained. Current blocker: Bedrock invoke denied in `ap-south-1`; see `artifacts/aws_integration_attempts.json`.
 - Do not fabricate latency, cost, accuracy or speedup numbers.
 - Local numbers are labelled by what they actually measure; see `eval/README.md`.

@@ -46,7 +46,7 @@ Corrected interpretation of the 12-case / 72-field results:
 
 Two independent expectation defects were corrected by fixing the parser, not the ground truth: `voice_05` falsely detected `SBI` inside the VPA `safe.merchant@oksbi` (bank matching now requires whole words; expected `bank: null` retained), and `voice_10` captured a trailing `.` in the VPA (now stripped; expected `merchant@indus` retained).
 
-Comparative benchmark (`eval/benchmarks/A_B_C_D.md`): A = general-purpose LLM without regulations, B = same LLM with primary RBI regulations, C = manual official-guidance workflow, D = Wapas. A/B are **NOT EXECUTED — no authorized LLM/AWS account or permissions**; C is defined but not executed (no independent operators); D was executed locally on frozen synthetic fixtures only. Local component ablation is kept separate in `eval/benchmarks/COMPONENT_ABLATION.md`. No latency, cost or accuracy numbers were fabricated.
+Comparative benchmark (`eval/benchmarks/A_B_C_D.md`): A = general-purpose LLM without regulations, B = same LLM with primary RBI regulations, C = manual official-guidance workflow, D = Wapas. A/B are **NOT EXECUTED — Bedrock invoke denied in ap-south-1**; C is defined but not executed (no independent operators); D was executed locally on frozen synthetic fixtures only. Local component ablation is kept separate in `eval/benchmarks/COMPONENT_ABLATION.md`. No latency, cost or accuracy numbers were fabricated.
 
 ## AWS readiness
 

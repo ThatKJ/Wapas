@@ -148,12 +148,17 @@ def main() -> int:
     cache = resources["ApiCachePolicy"]["Properties"]["CachePolicyConfig"]
     if any(cache.get(key) != 0 for key in ("DefaultTTL", "MaxTTL", "MinTTL")):
         raise SystemExit("API cache policy must keep TTL at zero for case data")
-    headers = cache["ParametersInCacheKeyAndForwardedToOrigin"]["HeadersConfig"]["Headers"]
-    if not {"authorization", "content-type", "origin"} <= {str(h) for h in headers}:
-        raise SystemExit("API cache policy must forward auth and origin headers")
-    q = cache["ParametersInCacheKeyAndForwardedToOrigin"]["QueryStringsConfig"]
-    if str(q.get("QueryStringBehavior")) != "none":
+    cache_params = cache["ParametersInCacheKeyAndForwardedToOrigin"]
+    if str(cache_params["HeadersConfig"]["HeaderBehavior"]) != "none":
+        raise SystemExit("API cache policy must not put headers in the cache key when TTL is zero")
+    if str(cache_params["QueryStringsConfig"]["QueryStringBehavior"]) != "none":
         raise SystemExit("API cache policy must not forward query strings (helper tokens use fragments)")
+    origin_policy = resources["ApiOriginRequestPolicy"]["Properties"]["OriginRequestPolicyConfig"]
+    headers = origin_policy["HeadersConfig"]["Headers"]
+    if not {"authorization", "content-type", "origin"} <= {str(h) for h in headers}:
+        raise SystemExit("API origin request policy must forward auth and origin headers")
+    if str(origin_policy["QueryStringsConfig"]["QueryStringBehavior"]) != "none":
+        raise SystemExit("API origin request policy must not forward query strings")
     app_source = (ROOT / "backend" / "app.py").read_text(encoding="utf-8")
     if "cache-control" not in app_source or "no-store" not in app_source:
         raise SystemExit("API responses must send cache-control: no-store")

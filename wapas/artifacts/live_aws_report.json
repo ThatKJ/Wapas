@@ -1,0 +1,515 @@
+{
+  "api": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev",
+  "region": "ap-south-1",
+  "checks": [
+    {
+      "name": "health",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "engine_version",
+      "ok": true,
+      "detail": "1.0.0"
+    },
+    {
+      "name": "rule_packs",
+      "ok": true,
+      "detail": "2026-11-28.1"
+    },
+    {
+      "name": "no_store_cache_headers",
+      "ok": true,
+      "detail": "no-store"
+    },
+    {
+      "name": "referrer_policy",
+      "ok": true,
+      "detail": "no-referrer"
+    },
+    {
+      "name": "create_case_a",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "create_case_b",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "persistence_fresh_session",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "missing_token_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "cross_case_owner_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "patch_case",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "assess",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "simulate",
+      "ok": true,
+      "detail": "status=200, keys=['asOf', 'changes', 'deadlines', 'engineVersion', 'gaps']"
+    },
+    {
+      "name": "packet",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "reminders_ics_fallback",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "bank_reply",
+      "ok": true,
+      "detail": "UNCLASSIFIED_RULE_ONLY"
+    },
+    {
+      "name": "helper_invite_fragment",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "invitation_not_direct_credential",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "query_helper_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "helper_exchange",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "helper_read",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "helper_cross_case_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "read_only_helper_no_write",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "invitation_no_replay",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "helper_revoke",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "revoked_helper_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "screenshot_upload",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "extract_optional_fallback",
+      "ok": true,
+      "detail": "status=503, fallback=manual"
+    },
+    {
+      "name": "voice_upload",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "transcribe_optional_fallback",
+      "ok": true,
+      "detail": "status=503, fallback=manual"
+    },
+    {
+      "name": "delete_case",
+      "ok": true,
+      "detail": "status=204"
+    },
+    {
+      "name": "deleted_case_unavailable",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "delete_case_b",
+      "ok": true,
+      "detail": "status=204"
+    },
+    {
+      "name": "health_reliability",
+      "ok": true,
+      "detail": "20/20"
+    }
+  ],
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 205.6
+    },
+    {
+      "method": "GET",
+      "path": "/rules/packs",
+      "status": 200,
+      "ms": 248.2
+    },
+    {
+      "method": "POST",
+      "path": "/cases",
+      "status": 201,
+      "ms": 312.2
+    },
+    {
+      "method": "POST",
+      "path": "/cases",
+      "status": 201,
+      "ms": 313.3
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 200,
+      "ms": 323.6
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 401,
+      "ms": 255.7
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 401,
+      "ms": 301.1
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 200,
+      "ms": 591.6
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/assess",
+      "status": 200,
+      "ms": 259.6
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/simulate",
+      "status": 200,
+      "ms": 281.0
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/packet",
+      "status": 200,
+      "ms": 291.3
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/reminders",
+      "status": 200,
+      "ms": 302.9
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/bank-reply",
+      "status": 200,
+      "ms": 245.6
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/helpers",
+      "status": 200,
+      "ms": 356.8
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 401,
+      "ms": 281.9
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 401,
+      "ms": 275.7
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/helper-exchange",
+      "status": 200,
+      "ms": 407.0
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 200,
+      "ms": 276.0
+    },
+    {
+      "method": "GET",
+      "path": "/cases/956ad613b518af1d",
+      "status": 401,
+      "ms": 281.8
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 403,
+      "ms": 269.8
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/helper-exchange",
+      "status": 401,
+      "ms": 268.3
+    },
+    {
+      "method": "DELETE",
+      "path": "/cases/166b4e12929ba10f/helpers",
+      "status": 200,
+      "ms": 367.5
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 401,
+      "ms": 291.4
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/uploads",
+      "status": 200,
+      "ms": 587.4
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/extract",
+      "status": 503,
+      "ms": 611.8
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/uploads",
+      "status": 200,
+      "ms": 984.6
+    },
+    {
+      "method": "POST",
+      "path": "/cases/166b4e12929ba10f/transcribe",
+      "status": 503,
+      "ms": 360.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 204,
+      "ms": 882.6
+    },
+    {
+      "method": "GET",
+      "path": "/cases/166b4e12929ba10f",
+      "status": 404,
+      "ms": 277.3
+    },
+    {
+      "method": "DELETE",
+      "path": "/cases/956ad613b518af1d",
+      "status": 204,
+      "ms": 461.7
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 253.7
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 231.0
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 252.9
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 234.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 245.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 230.2
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 235.9
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 244.3
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 214.6
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 216.7
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 223.0
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 205.3
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 180.1
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 169.3
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 176.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 197.9
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 222.3
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 239.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 229.2
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 239.1
+    }
+  ],
+  "bedrock_extract": {
+    "status": 503,
+    "fallback": "manual",
+    "fields": {
+      "utr": null,
+      "amount_paise": null,
+      "txn_at": null,
+      "payee_vpa": null,
+      "bank": null,
+      "app": null
+    },
+    "warnings": [
+      "manual.utr",
+      "manual.amount_paise",
+      "manual.txn_at",
+      "manual.payee_vpa",
+      "manual.bank",
+      "manual.app"
+    ]
+  },
+  "transcribe": {
+    "status": 503,
+    "fallback": "manual",
+    "error": "transcription unavailable",
+    "audio_bytes": 146355
+  },
+  "latency": {
+    "samples": 20,
+    "ok": 20,
+    "p50_ms": 230.2,
+    "p95_ms": 252.9,
+    "max_ms": 253.7
+  },
+  "summary": {
+    "total": 34,
+    "passed": 34
+  }
+}

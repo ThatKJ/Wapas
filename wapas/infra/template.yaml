@@ -9,6 +9,14 @@ Parameters:
   SesSender:
     Type: String
     Description: Verified SES sender address or domain in ap-south-1
+  IncludeCloudFront:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Set false only while AWS account verification blocks new CloudFront distributions
+
+Conditions:
+  WithCloudFront: !Equals [!Ref IncludeCloudFront, 'true']
 
 Globals:
   Function:
@@ -32,7 +40,9 @@ Resources:
       CodeUri: ../backend
       # Explicit name lets the scheduler target be derived without a self-Ref.
       FunctionName: !Sub 'wapas-${Stage}'
-      ReservedConcurrentExecutions: 5
+      # No reserved concurrency: this account's ap-south-1 limit is 10, which
+      # requires at least 10 unreserved executions. Usage is bounded by the
+      # prototype's low traffic and deterministic core fallback.
       Events:
         Any:
           Type: Api
@@ -120,6 +130,7 @@ Resources:
 
   WebBucket:
     Type: AWS::S3::Bucket
+    Condition: WithCloudFront
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
@@ -129,6 +140,7 @@ Resources:
 
   WebOac:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: WithCloudFront
     Properties:
       OriginAccessControlConfig:
         Name: !Sub 'wapas-oac-${Stage}'
@@ -138,6 +150,7 @@ Resources:
 
   ApiCachePolicy:
     Type: AWS::CloudFront::CachePolicy
+    Condition: WithCloudFront
     Properties:
       CachePolicyConfig:
         Name: !Sub 'wapas-api-${Stage}'
@@ -146,13 +159,25 @@ Resources:
         MinTTL: 0
         ParametersInCacheKeyAndForwardedToOrigin:
           CookiesConfig: { CookieBehavior: none }
-          HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type, origin] }
+          HeadersConfig: { HeaderBehavior: none }
           QueryStringsConfig: { QueryStringBehavior: none }
           EnableAcceptEncodingGzip: false
           EnableAcceptEncodingBrotli: false
 
+  ApiOriginRequestPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Condition: WithCloudFront
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub 'wapas-api-origin-${Stage}'
+        Comment: Forward auth and content headers to API Gateway without caching them
+        CookiesConfig: { CookieBehavior: none }
+        HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type, origin] }
+        QueryStringsConfig: { QueryStringBehavior: none }
+
   WebDistribution:
     Type: AWS::CloudFront::Distribution
+    Condition: WithCloudFront
     Properties:
       DistributionConfig:
         Enabled: true
@@ -165,7 +190,7 @@ Resources:
           - Id: Api
             DomainName: !Sub '${WapasApi}.execute-api.ap-south-1.amazonaws.com'
             OriginPath: !Sub '/${Stage}'
-            CustomOriginConfig: { HTTPPort: 80, HTTPSPort: 443, OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv12] }
+            CustomOriginConfig: { HTTPPort: 80, HTTPSPort: 443, OriginProtocolPolicy: https-only, OriginSSLProtocols: ['TLSv1.2'] }
         DefaultCacheBehavior:
           TargetOriginId: WebBucket
           ViewerProtocolPolicy: redirect-to-https
@@ -178,26 +203,31 @@ Resources:
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS]
             CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
           - PathPattern: /cases
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, POST, OPTIONS]
             CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
           - PathPattern: /cases/*
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
             CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
           - PathPattern: /assess
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS, POST]
             CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
           - PathPattern: /simulate
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS, POST]
             CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
           - PathPattern: /rules/*
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https
@@ -206,6 +236,7 @@ Resources:
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    Condition: WithCloudFront
     Properties:
       Bucket: !Ref WebBucket
       PolicyDocument:
@@ -220,5 +251,9 @@ Resources:
 
 Outputs:
   ApiUrl: { Value: !Sub 'https://${WapasApi}.execute-api.ap-south-1.amazonaws.com/${Stage}' }
-  WebUrl: { Value: !Sub 'https://${WebDistribution.DomainName}' }
-  WebBucket: { Value: !Ref WebBucket }
+  WebUrl:
+    Condition: WithCloudFront
+    Value: !Sub 'https://${WebDistribution.DomainName}'
+  WebBucket:
+    Condition: WithCloudFront
+    Value: !Ref WebBucket

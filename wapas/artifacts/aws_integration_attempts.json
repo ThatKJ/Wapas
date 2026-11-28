@@ -1,0 +1,53 @@
+{
+  "region": "ap-south-1",
+  "account_context": "root identity, authenticated via aws login; no credentials recorded",
+  "cloudfront": {
+    "operation": "CloudFormation CREATE AWS::CloudFront::Distribution",
+    "result": "BLOCKED",
+    "error_type": "AccessDenied",
+    "error": "Your account must be verified before you can add new CloudFront resources. To verify your account, please contact AWS Support and include this error message.",
+    "request_id": "5835b70a-fc3b-4e15-bb62-a33e88559472"
+  },
+  "bedrock": {
+    "region": "ap-south-1",
+    "model": "amazon.nova-lite-v1:0",
+    "operation": "bedrock-runtime:InvokeModel",
+    "successful_invocations": 0,
+    "attempts": [
+      {
+        "model": "amazon.nova-lite-v1:0",
+        "error_type": "ValidationException",
+        "error": "Operation not allowed"
+      },
+      {
+        "model": "amazon.nova-micro-v1:0",
+        "error_type": "ValidationException",
+        "error": "Operation not allowed"
+      },
+      {
+        "model": "amazon.titan-text-express-v1",
+        "error_type": "ResourceNotFoundException",
+        "error": "This model version has reached the end of its life"
+      }
+    ],
+    "consequence": "Real Bedrock screenshot extraction and LLM A/B arms were not executed. API extract returned 503 with manual fallback, as designed."
+  },
+  "transcribe": {
+    "region": "ap-south-1",
+    "language": "hi-IN",
+    "audio": {
+      "source": "macOS say -v Lekha (hi_IN), converted with ffmpeg to AAC/m4a",
+      "bytes": 146355,
+      "provenance": "synthetic"
+    },
+    "operation": "transcribe:StartTranscriptionJob",
+    "error_type": "SubscriptionRequiredException",
+    "error": "The AWS Access Key Id needs a subscription for the service",
+    "consequence": "Real Hindi speech transcription was not executed. API transcribe returned 503 with manual fallback, as designed."
+  },
+  "ses": {
+    "sender_parameter": "no-reply@wapas.invalid",
+    "result": "NOT EXERCISED",
+    "consequence": "Optional. Reminders returned an ICS calendar file with no recipient email; no SES send was attempted."
+  }
+}
