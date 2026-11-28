@@ -1,0 +1,21 @@
+=== 2026-11-28T21:01:32Z final local verification ===
+ℹ tests 136
+ℹ pass 136
+ℹ fail 0
+Ran 8 tests in 7.083s
+OK
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+Ran 2 tests in 0.064s
+OK
+Ran 55 tests in 1.027s
+OK
+typecheck: clean (tsc -p engine --noEmit, exit 0)
+browser journey: 0 issues; report at artifacts/browser_report.json
+ui audit: 0 issues; report at artifacts/ui_audit.json
+    "proposal_exact_case_match_rate": 1.0,
+  "status": "LOCAL_ONLY_SYNTHETIC_EVAL",
+    "transcript_exact_case_match_rate": 1.0,
+cfn-lint: clean
+sam validate: clean

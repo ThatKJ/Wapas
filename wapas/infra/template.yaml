@@ -29,6 +29,11 @@ Resources:
     Type: AWS::Serverless::Api
     Properties:
       StageName: !Ref Stage
+      # Binary responses are base64-decoded by API Gateway if binary assets are
+      # ever added to the public allowlist. Current assets are UTF-8 text only.
+      BinaryMediaTypes:
+        - image/*
+        - application/octet-stream
       # No CORS block: CloudFront serves the static app and the API from one
       # distribution, so browser calls are same-origin. A DomainName-based
       # AllowOrigin would create a WapasApi <-> WebDistribution dependency cycle.
@@ -60,6 +65,10 @@ Resources:
         Variables:
           CASES_TABLE: !Ref CasesTable
           EVIDENCE_BUCKET: !Ref EvidenceBucket
+          # Application-level usage controls for the $5 Demo Day target.
+          # Visibility-only AWS Budget alerts complement, but are not, a hard cap.
+          AI_DAILY_CAP: '20'
+          AI_PER_CASE_CAP: '3'
           BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
           SES_SENDER: !Ref SesSender
           SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn

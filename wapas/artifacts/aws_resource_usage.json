@@ -1,49 +1,49 @@
 {
   "window_utc": {
-    "start": "2026-11-28T19:00:00+00:00",
-    "end": "2026-11-29T03:00:00+00:00"
+    "start": "2026-11-27T21:00:00+00:00",
+    "end": "2026-11-28T21:00:00+00:00"
   },
   "lambda": {
     "invocations": [
-      136.0,
-      3
+      314.0,
+      7
     ],
     "errors": [
       2.0,
-      3
+      7
     ],
     "max_duration_ms": [
-      2097.85,
-      3
+      3312.21,
+      7
     ]
   },
   "api_gateway": {
     "requests": [
-      136.0,
-      3
+      314.0,
+      7
     ],
     "latency_avg_ms": [
-      315.378,
-      3
+      470.665,
+      7
     ],
     "client_errors_4xx": [
-      27.0,
-      3
+      40.0,
+      7
     ],
     "server_errors_5xx": [
       6.0,
-      3
+      7
     ]
   },
   "dynamodb": {
     "table": "wapas-CasesTable-AG712X80TLL8",
     "reads": [
-      37.5,
-      5
+      52.0,
+      11
     ],
     "writes": [
-      31.0,
-      5
+      44.0,
+      11
     ]
   },
   "bedrock": {
@@ -55,7 +55,15 @@
   "s3_evidence_bucket": "wapas-evidencebucket-wp9hwt2wn7ht",
   "cost_visibility": {
     "cost_explorer": "AccessDeniedException \u2014 user not enabled for cost explorer access",
-    "budgets": "none configured",
-    "observed_cost": "not available from AWS APIs; no cost claimed"
+    "budget": {
+      "name": "wapas-demo-day-5usd",
+      "monthly_limit_usd": "5.0",
+      "actual_spend_usd": "0.0",
+      "health": "HEALTHY",
+      "alert": "80% of $5 to SNS topic wapas-cost-alerts (no subscriber configured)",
+      "type": "visibility alert only \u2014 not a hard spending limit"
+    },
+    "observed_cost": "not available from AWS APIs; no cost claimed",
+    "user_verified_credits": "$139.97 USD remaining, 111 days, expires 2027-03-18"
   }
 }

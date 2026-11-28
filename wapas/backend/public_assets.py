@@ -1,0 +1,77 @@
+"""Explicitly approved public frontend assets served by the API Gateway Lambda.
+
+Only paths in ``PUBLIC_FILES`` can ever be returned. There is no directory
+listing, no suffix guessing and no filesystem path derived from a request, so
+traversal and backend-source disclosure are structurally impossible.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import shutil
+from pathlib import Path
+from typing import Any
+
+# request path -> (path relative to web/, MIME type)
+PUBLIC_FILES: dict[str, tuple[str, str]] = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/tests.html": ("tests.html", "text/html; charset=utf-8"),
+    "/tests.js": ("tests.js", "text/javascript; charset=utf-8"),
+    "/engine/index.js": ("engine/index.js", "text/javascript; charset=utf-8"),
+    "/engine/bank_reply.js": ("engine/bank_reply.js", "text/javascript; charset=utf-8"),
+    "/engine/types.js": ("engine/types.js", "text/javascript; charset=utf-8"),
+    "/rules/packs.json": ("rules/packs.json", "application/json; charset=utf-8"),
+    "/fixtures/cases.json": ("fixtures/cases.json", "application/json; charset=utf-8"),
+}
+
+BINARY_MIMES = ("image/", "font/", "application/octet-stream")
+SECURITY_HEADERS = {
+    "cache-control": "public, max-age=300",
+    "referrer-policy": "no-referrer",
+    "x-content-type-options": "nosniff",
+}
+
+
+def stage(web_dir: Path, out_dir: Path) -> dict[str, str]:
+    """Copy the allowlisted assets only. Returns a path -> sha256 manifest."""
+    manifest: dict[str, str] = {}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for request_path, (relative, _mime) in PUBLIC_FILES.items():
+        source = (web_dir / relative).resolve()
+        if source.parent != web_dir.resolve() and web_dir.resolve() not in source.parents:
+            raise SystemExit(f"asset outside web root: {relative}")
+        if source.is_symlink() or not source.is_file():
+            raise SystemExit(f"missing or non-regular public asset: {relative}")
+        target = out_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        manifest[request_path] = hashlib.sha256(source.read_bytes()).hexdigest()
+    (out_dir / "manifest.json").write_text(
+        __import__("json").dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+    return manifest
+
+
+def static_response(method: str, path: str, base_dir: Path) -> dict[str, Any] | None:
+    """Return an API Gateway proxy response for public assets, else None."""
+    if method not in ("GET", "HEAD"):
+        return None
+    entry = PUBLIC_FILES.get(path)
+    if entry is None:
+        return None
+    relative, mime = entry
+    source = base_dir / relative
+    if not source.is_file() or source.is_symlink():
+        return None
+    raw = source.read_bytes()
+    headers = {"content-type": mime, **SECURITY_HEADERS}
+    is_base64 = mime.startswith(BINARY_MIMES)
+    body = base64.b64encode(raw).decode("ascii") if is_base64 else raw.decode("utf-8")
+    return {
+        "statusCode": 200,
+        "headers": headers,
+        "body": "" if method == "HEAD" else body,
+        "isBase64Encoded": is_base64,
+    }

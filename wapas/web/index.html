@@ -58,10 +58,17 @@
         <div class="row buttons">
           <button class="button secondary" id="loadSynthetic" type="button" data-i18n="intake.synthetic">नकली (synthetic) नमूना लोड करें</button>
           <button class="button secondary" id="extractFields" type="button" data-i18n="intake.extract">फ़ील्ड सुझाव दें</button>
+          <button class="button secondary" id="ocrFields" type="button" data-i18n="intake.ocr">छवि से OCR (डिवाइस पर)</button>
         </div>
         <p class="stamp" id="uploadStatus" role="status" aria-live="polite"></p>
         <img id="uploadPreview" alt="Uploaded screenshot preview" hidden>
         <div id="extractResult" aria-live="polite"></div>
+      </div>
+      <div class="card" id="typedCard">
+        <h2 data-i18n="intake.typedTitle">या हिंदी/अंग्रेज़ी पाठ चिपकाएँ</h2>
+        <p class="hint" data-i18n="intake.typedLede">SMS या बैंक मैसेज का पाठ यहाँ चिपकाएँ। पाठ सर्वर पर केवल फ़ील्ड निकालने के लिए भेजा जाता है; हर फ़ील्ड आप ही पुष्टि करते हैं। ऑडियो अपलोड नहीं होता।</p>
+        <label class="field"><span data-i18n="intake.typedLabel">लेनदेन का पाठ</span><textarea id="hindiText" rows="4" data-i18n-placeholder="intake.typedPlaceholder" placeholder="जैसे: UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, test@upi, HDFC Bank"></textarea></label>
+        <button class="button secondary" id="parseHindi" type="button" data-i18n="intake.parse">पाठ से फ़ील्ड सुझाव दें</button>
       </div>
       <p class="hint" data-i18n="intake.confirm">यह ऑफ़लाइन डेमो है: नकली नमूने से सुझाव मिलते हैं; कोई AI मॉडल नहीं चलता और कुछ भेजा नहीं जाता। निर्णय नियम करते हैं।</p>
       <button class="button secondary" id="useSample" type="button" data-i18n="intake.sample">नमूना केस भरें</button>

@@ -17,11 +17,14 @@ import secrets
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import engine
+from public_assets import static_response
 
+PUBLIC_DIR = Path(__file__).resolve().parent / "public"
 MAX_EVIDENCE_BYTES = 2 * 1024 * 1024
 HELPER_INVITE_TTL_SECONDS = 15 * 60
 HELPER_SESSION_TTL_SECONDS = 30 * 60
@@ -294,7 +297,7 @@ def _valid_email(email: str) -> bool:
 
 
 def route(method: str, path: str, body: dict, headers: dict[str, str],
-          query: dict[str, Any] | None = None) -> tuple[int, dict]:
+          query: dict[str, Any] | None = None, base_path: str = "") -> tuple[int, dict]:
     if not isinstance(body, dict):
         raise ApiError(400, "body must be a JSON object")
     path = path.rstrip("/") or "/"
@@ -302,6 +305,15 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"]}
     if path == "/rules/packs" and method == "GET":
         return 200, engine.PACKS
+    if path == "/intake" and method == "POST":
+        # Deterministic Hindi/English typed-text intake. No AWS service, no
+        # model: it only proposes fields for the user to confirm.
+        import voice
+
+        text = body.get("text", "")
+        if not isinstance(text, str):
+            text = ""
+        return 200, voice.fields_from_text(text[:5000])
     if path in ("/assess", "/simulate") and method == "POST":
         if path == "/assess":
             facts = body.get("facts")
@@ -493,7 +505,9 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         case.pop("helper_session_expires_at", None)
         _save_case(case)
         # Fragment is never sent to the server or written to access logs.
-        return 200, {"helper_url": f"/#helper={invite}&case={case_id}",
+        # base_path preserves the API Gateway stage prefix so the link opens
+        # the app at /<stage>/ and its relative API calls stay same-origin.
+        return 200, {"helper_url": f"{base_path}/#helper={invite}&case={case_id}",
                      "scope": case["helper_scope"], "expires_in": HELPER_INVITE_TTL_SECONDS}
     if action == "helpers" and method == "DELETE":
         if not _is_owner(case, headers):
@@ -575,10 +589,28 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
 
 
 def handle_event(event: dict) -> dict:
-    """API Gateway proxy handler."""
+    """API Gateway proxy handler for both the public app and the JSON API."""
     headers = {k.lower(): str(v) for k, v in (event.get("headers") or {}).items()}
     method = event.get("httpMethod", "GET")
     path = urlparse(event.get("path", "/")).path
+    # requestContext.path includes the stage; event.path does not. The prefix
+    # keeps helper links, browser imports and API calls at the same stage.
+    rc_path = str((event.get("requestContext") or {}).get("path") or "")
+    base_path = ""
+    if rc_path and rc_path != path:
+        if rc_path.endswith(path):
+            base_path = rc_path[:-len(path)].rstrip("/")
+        elif path == "/" and not rc_path.endswith("/"):
+            # API Gateway reports /dev (no slash) for the stage root.
+            base_path = rc_path.rstrip("/")
+    static = static_response(method, path, PUBLIC_DIR)
+    if static is not None:
+        # A stage URL without a trailing slash would otherwise resolve relative
+        # imports against the parent path. Pin the document base explicitly.
+        if base_path and path in ("/", "/index.html") and not static["isBase64Encoded"]:
+            static["body"] = static["body"].replace(
+                "<head>", f'<head>\n    <base href="{base_path}/">', 1)
+        return static
     raw = event.get("body") or ""
     if event.get("isBase64Encoded"):
         raw = base64.b64decode(raw).decode()
@@ -586,7 +618,8 @@ def handle_event(event: dict) -> dict:
         body = json.loads(raw) if raw else {}
         if not isinstance(body, dict):
             raise ApiError(400, "body must be a JSON object")
-        status, payload = route(method, path, body, headers, event.get("queryStringParameters") or {})
+        status, payload = route(method, path, body, headers,
+                                event.get("queryStringParameters") or {}, base_path)
     except ApiError as exc:
         status, payload = exc.status, {"error": exc.message}
     except (KeyError, TypeError, ValueError, AttributeError, json.JSONDecodeError):

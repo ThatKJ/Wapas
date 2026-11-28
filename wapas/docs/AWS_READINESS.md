@@ -1,84 +1,99 @@
-# AWS readiness and deployment status
+# AWS deployment status — public prototype
 
-Status: **CORE STACK DEPLOYED AND VERIFIED in `ap-south-1`; CloudFront distribution BLOCKED by AWS account verification.** The deployed API Gateway URL below is interim verification evidence only. **The required deliverable is the generated CloudFront HTTPS URL, which does not exist yet.** No cost figure is claimed.
+**Status: LIVE PUBLIC PROTOTYPE.** The complete Wapas frontend and API are served by one AWS HTTPS URL. CloudFront is still blocked by account verification, but it is no longer required: the generated API Gateway stage URL is the accepted deliverable URL.
 
-## Account and cost context
+**Public URL:** <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev> (also works as `/dev/`).
 
-- Authenticated identity: account `623234913135`, ARN `arn:aws:iam::623234913135:root`. IAM policy simulation rejects a root ARN, so permissions were confirmed by live read/write calls instead. No credentials or session tokens were printed or stored in the repository.
-- `ap-south-1` is supported and used for every resource.
-- No pre-existing `wapas` stack was present before deployment.
-- Cost Explorer: `AccessDeniedException — User not enabled for cost explorer access`. No budgets are configured. Remaining credits are therefore **not machine-readable** and are not claimed.
-- Deployment is restricted to Free-Tier-compatible services only (API Gateway, Lambda, DynamoDB on-demand, S3, IAM, CloudFront). No paid-plan upgrade was made.
+## Account and cost gate
 
-## Toolchain and official validation (completed)
+- User manually verified in the AWS Billing Console: account `thatkj`, **Free Plan**, **$139.97 USD** credits, **111 days** remaining, expiry **2027-03-18**. Only eligible Free Plan services were used.
+- AWS identity used for deployment: account `623234913135`, ARN `arn:aws:iam::623234913135:root`. Root credentials should not be used going forward; create an appropriately scoped deployment identity with temporary credentials.
+- Internal project target: **≤ $5 through Demo Day**. Application-level controls: `AI_DAILY_CAP=20`, `AI_PER_CASE_CAP=3` in the Lambda environment; daily atomic DynamoDB counters; 2 MB evidence cap; 3 MB request-body cap.
+- An AWS Budget `wapas-demo-day-5usd` (monthly $5, 80% actual-spend notification to SNS topic `wapas-cost-alerts`) exists. This is a **visibility alert, not a hard spending limit**. No email subscriber is configured; the account owner must subscribe one to receive notifications.
+- Cost Explorer remains denied (`AccessDeniedException — User not enabled for cost explorer access`). The budget reports `ActualSpend = 0.0 USD` and `HEALTHY`; no cost figure is inferred from API call counts.
+- No paid-plan upgrade, subscription or unapproved expenditure was made.
 
-| Check | Result |
-|---|---|
-| SAM CLI | `1.174.1`; cfn-lint `1.58.0`; boto3 `1.44.5` — official PyPI installs, no sudo |
-| `cfn-lint infra/template.yaml` | exit 0 |
-| `sam validate --template infra/template.yaml --region ap-south-1 --lint` | exit 0 — valid SAM template |
-| `sam build` | succeeded; Lambda package contains `app.py`, `engine.py`, `extract.py`, `voice.py`, `bank_reply.py`, `remind.py`, `rules/packs.json` |
-| `python3 scripts/validate_infra.py` | OK — 11 resources, no dependency cycles, no query forwarding, packaged Lambda files |
+## Deployed architecture
 
-Official validation caught three real defects that the offline validator alone had missed; all are fixed:
+```text
+Browser (desktop / mobile)
+  └─ HTTPS GET /dev[/] ──────► API Gateway REST API p26f7xi088 (edge endpoint, stage dev)
+       ├─ static assets ─────► Lambda wapas-dev (Python 3.12) — explicit 11-file allowlist
+       └─ /health, /cases, /assess, … ─► same Lambda router
+                                  ├─ DynamoDB wapas-CasesTable-AG712X80TLL8 (on demand)
+                                  ├─ S3 wapas-evidencebucket-wp9hwt2wn7ht (evidence, presigned upload)
+                                  ├─ IAM roles + EventBridge/Scheduler role (ICS reminders)
+                                  └─ CloudWatch metrics/logs
+```
 
-1. CloudFront `HeaderBehavior: whitelist` on a cache policy with TTL 0 → invalid. Auth/content headers are now forwarded by a separate `ApiOriginRequestPolicy`; the cache policy has `HeaderBehavior: none` and zero TTL.
-2. `ReservedConcurrentExecutions: 5` → invalid because this account's Lambda concurrency limit is 10 and at least 10 executions must remain unreserved. Reservation removed.
-3. `OriginSSLProtocols: [TLSv12]` → invalid enum; now `['TLSv1.2']`.
+- Stack `wapas`, `UPDATE_COMPLETE`, last updated `2026-11-28T21:00Z` (final env-cap deployment); region `ap-south-1`; 11 resources.
+- `AWS::Serverless::Api` serves `/` and `/{proxy+}` with `ANY`; `BinaryMediaTypes` covers image assets. `IncludeCloudFront=false` keeps the optional conditional distribution out of the stack; no bypass was attempted.
+- Frontend files are staged from `web/` into gitignored `backend/public/` by `scripts/stage_public.py` using an explicit allowlist in `backend/public_assets.py`. No directory listing, no path derived from a request, no backend source, evidence object or research artifact is reachable.
+- HTML served at the stage root gets `<base href="/dev/">`, so both `/dev` and `/dev/` resolve relative modules and same-origin API calls. Helper invitations are stage-prefixed (`/dev/#helper=…&case=…`).
+- Responses carry correct MIME types, `no-referrer`, `nosniff` and 5-minute public caching for static assets; API responses carry `no-store`.
 
-An `IncludeCloudFront` condition (`WithCloudFront`) lets the core stack deploy while CloudFront creation is blocked. It defaults to `true` and was set to `false` for the current deployment.
+## Verification evidence
 
-## Deployed core stack
+| Check | Result | Evidence |
+|---|---|---|
+| Live API + static host | **48/48** | `artifacts/live_aws_report.json` |
+| Live desktop + mobile browser journey | **0 issues**, 14 steps per viewport, 28 screenshots | `artifacts/live_browser_report.json`, `artifacts/live_screenshots/` |
+| Live OCR / typed intake / helper isolation | **16/16** | `artifacts/live_features_report.json` |
+| TypeScript engine + invariants | **136/136** (10,000 invariants per language) | `artifacts/local_verification.txt` |
+| Python engine / bank reply / API | **8/8**, **2/2**, **55/55** | `artifacts/local_verification.txt` |
+| Browser journey + UI audit (local) | 0 issues each | `artifacts/browser_report.json`, `artifacts/ui_audit.json` |
+| `cfn-lint`, `sam validate --lint`, infra validator | all clean | `artifacts/local_verification.txt` |
+| Synthetic eval (local deterministic proposals) | 12/12 cases, 72/72 fields | `eval/eval_results.json` |
 
-- Stack name: `wapas`, status `UPDATE_COMPLETE`, last updated `2026-11-28T20:25:12Z`.
-- Interim API URL (NOT the deliverable): `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev`
-- Lambda `wapas-dev`; DynamoDB `wapas-CasesTable-AG712X80TLL8`; S3 `wapas-evidencebucket-wp9hwt2wn7ht`; IAM roles `WapasFunctionRole` and `SchedulerRole`; API Gateway stage `dev`; Lambda permissions and CloudWatch metrics.
-- SAM artifact bucket: `wapas-sam-artifacts-623234913135-ap-south-1`.
-- No `WebBucket`, `WebOac`, `WebDistribution`, `WebUrl` or `WebBucket` output exists because CloudFront resources are conditional and were not created.
+Live checks cover persistence in a fresh session, owner authorization and cross-case isolation, assess/simulate/packet/reminders/bank-reply, helper fragment → single-use exchange → scoped bearer → read-only write refusal → replay refusal → revoke, stage-prefixed helper URLs, static allowlist and MIME types, backend-source 404, typed Hindi intake, real S3 upload and case deletion cleanup, and 20-call reliability.
 
-## Live verification and measured latency
+**Measured live health latency:** p50 **165.3 ms**, p95 **206.8 ms**, max **209.4 ms**, 20/20 OK (final run). Earlier run: p50 230.2 ms, p95 252.9 ms, max 253.7 ms.
 
-`artifacts/live_aws_report.json`: **34/34 checks passed** against the deployed API. It covers persistence in a fresh session, owner authorization and cross-case isolation, deterministic assess/simulate/packet/reminders/bank-reply, fragment invitation → single-use exchange → scoped bearer → read-only write refusal → replay refusal → revoke, `no-store` and `no-referrer` headers, real S3 upload and cleanup, optional-service fallbacks, case deletion, and 20-call health reliability.
+**Measured screenshot-to-field extraction:** Tesseract.js 5.1.1 ran fully in headless Chromium on the labelled synthetic receipt; **3/3 checked fields exact** (`UTR=UPIREF123456789`, `Rs 18,500.00` → `1850000` paise, `2027-01-10T10:00`), **5.4 s** on the final run (3.9 s in the isolated feasibility benchmark). The image was never uploaded; OCR text only proposes fields and every field requires explicit user confirmation. An earlier benchmark on a second synthetic receipt also read VPA, bank and app.
 
-Measured live health latency: **p50 230.2 ms, p95 252.9 ms, max 253.7 ms, 20/20 OK**. Screenshot: `artifacts/live_api_health.png`.
+**Measured typed Hindi text intake:** the deterministic server parser returned **3/3 exact fields** in the live browser, with no speech model. Hindi typed text replaces unavailable Transcribe; audio upload is not used.
 
-Local suites after the deployment fixes: TypeScript 136/136, Python engine 8/8, bank reply 13/13 + 2/2, API 49/49, typecheck clean, browser journey 0 issues, UI audit 0 issues, offline infra OK.
+**Measured regulatory correctness:** 120 frozen development fixtures + 12 blind holdout cases, 10,000 deterministic invariants per language, cross-language digests, and live assess/simulate checks. Bank replies are classified locally; the bank, not the app, decides outcomes and no answer promises money.
 
-Observed AWS resource usage is recorded in `artifacts/aws_resource_usage.json` for window `2026-11-28T19:00Z`–`2026-11-29T03:00Z`: Lambda 136 invocations / 2 errors / max 2097.85 ms, API Gateway 136 requests / avg 315.378 ms / 27 4XX / 6 5XX, DynamoDB 37.5 reads / 31 writes, 1 Bedrock invocation attempted. The errors are from pre-fix runs; the post-fix live run had **0 Lambda errors**. API Gateway 5XX in that window include intentional `503 {"fallback":"manual"}` responses when optional services were denied. No cost is inferred from these counts.
+**Measured security:** traversal, source disclosure, query-string helper credentials, cross-case tokens, replayed invitations, revoked helpers and read-only helper writes were all refused in live checks; static host leak grep returned 0.
 
-## Optional AWS services — blocked, deterministic core unaffected
+## Optional AWS services — blocked, core unaffected
 
 Recorded verbatim in `artifacts/aws_integration_attempts.json`:
 
-- **CloudFront:** `AccessDenied — Your account must be verified before you can add new CloudFront resources. To verify your account, please contact AWS Support and include this error message.` Request ID `5835b70a-fc3b-4e15-bb62-a33e88559472`.
-- **Bedrock:** `amazon.nova-lite-v1:0` and `amazon.nova-micro-v1:0` → `ValidationException: Operation not allowed`; `amazon.titan-text-express-v1` → end-of-life. Real screenshot extraction and LLM A/B arms were **not executed**; the API returned the designed manual fallback with no invented fields.
-- **Transcribe:** `SubscriptionRequiredException — The AWS Access Key Id needs a subscription for the service`. Hindi audio was generated synthetically (`say -v Lekha`, 146,355 bytes, AAC/m4a) but real transcription was **not executed**; the API returned `503 {"fallback":"manual"}`.
-- **SES:** not exercised. Sender is `no-reply@wapas.invalid`; reminders use ICS calendar export only. Email is optional and never a deploy blocker.
+- **CloudFront:** `AccessDenied — Your account must be verified before you can add new CloudFront resources`; request ID `5835b70a-fc3b-4e15-bb62-a33e88559472`. No further attempts; not required for the deliverable.
+- **Bedrock:** `amazon.nova-lite-v1:0` / `amazon.nova-micro-v1:0` → `ValidationException: Operation not allowed`; Titan Text Express end-of-life. No retries. The API returns the designed `503 {"fallback":"manual"}` with no invented fields.
+- **Transcribe:** `SubscriptionRequiredException — The AWS Access Key Id needs a subscription for the service`. No retries; deterministic typed intake is live.
+- **SES:** not exercised; sender `no-reply@wapas.invalid`; reminders use downloadable ICS.
+- **Cost Explorer:** access denied; user verified billing manually.
 
-## Helper-token security correction (retained)
+AI benchmark arms A (general LLM), B (LLM + regulations), C (manual official guidance) and real-model screenshot/speech accuracy remain **NOT EXECUTED**. The only executed extraction measurement is browser-local OCR and local structured-proposal validation. Arm C has no independent participants; manual comparison is not claimed.
 
-- `POST /cases/{id}/helpers` returns `/#helper=<invite>&case=<id>` with a 15-minute invite; the fragment is never sent to a server and is cleared with `history.replaceState()`.
-- `POST /cases/{id}/helper-exchange` exchanges it once for a 30-minute scoped bearer token. Query-string helper credentials are rejected; CloudFront will forward no query strings.
-- Responses keep `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
-- DynamoDB `Decimal` values are normalized before use; a regression test covers timestamp expiry through the helper exchange.
+## Observed resource consumption
 
-## Remaining gates and exact next actions
+`artifacts/aws_resource_usage.json` for `2026-11-27T21:00Z`–`2026-11-28T21:00Z`: Lambda 314 invocations / 2 errors (both from earlier pre-fix attempts; final live runs had 0 errors) / max 3312.21 ms; API Gateway 314 requests / avg 470.665 ms / 40 4XX / 6 5XX (intentional optional-service fallbacks); DynamoDB 52 reads / 44 writes; Bedrock 1 attempted invocation. **These counts are not a cost figure.** AWS Budget reported `0.0 USD` actual spend; the user-verified credit balance remains the authoritative cost observation.
 
-1. **User action:** contact AWS Support with the exact CloudFront error and request ID `5835b70a-fc3b-4e15-bb62-a33e88559472` to verify the account. This cannot be bypassed from the CLI.
-2. After verification: update stack `wapas` with `--parameter-overrides Stage=dev SesSender=no-reply@wapas.invalid IncludeCloudFront=true`, then `aws s3 sync wapas/web s3://$WEB_BUCKET --delete` using the `WebBucket` output.
-3. Capture the generated `WebUrl` and run the full desktop/mobile browser journey against it, retaining screenshots and the browser/UI reports.
-4. If Bedrock and Transcribe access becomes available, rerun real extraction, Hindi transcription, and A/B benchmark batches; otherwise keep them marked **NOT EXECUTED**.
-5. Administrative: complete Builder Center student verification for all four members and confirm organiser-approved private-repository access. Keep the generated URL live through **2026-12-17**.
-6. Repository remains private. No public push, no PR, no competition submission, no paid-plan upgrade.
+## Remaining gates
 
-## Deployment commands used (reference)
+1. Subscribe an email address to SNS topic `wapas-cost-alerts` to actually receive the $5 budget notification (visibility only; not a cap).
+2. Use a scoped deployment identity with temporary credentials instead of root credentials.
+3. Complete Builder Center student verification for all four members and confirm organiser-approved private-repository access.
+4. Keep the URL live through **2026-12-17**; record URL, repo link, brief, build summary, demo video and submission confirmation at submit time.
+5. If Bedrock/Transcribe access is ever granted, rerun A/B/C arms and real speech accuracy; otherwise keep them marked NOT EXECUTED.
+6. Repository stays private. No public push, PR or competition submission has been performed.
+
+## Deployment commands (reference)
 
 ```sh
 export PATH="$HOME/Library/Python/3.14/bin:$PATH"
 export AWS_REGION=ap-south-1 AWS_DEFAULT_REGION=ap-south-1 SAM_CLI_TELEMETRY=0
-sam validate --template infra/template.yaml --region ap-south-1 --lint
+cd wapas
+npm install --no-audit --no-fund
+npm run verify:all
 cfn-lint infra/template.yaml
+sam validate --template infra/template.yaml --region ap-south-1 --lint
 python3 scripts/validate_infra.py
+python3 scripts/stage_public.py
 sam build --template infra/template.yaml --build-dir "$TMP/wapas-sam-build"
 sam package --template-file "$TMP/wapas-sam-build/template.yaml" \
   --output-template-file "$TMP/wapas-packaged.yaml" \
@@ -87,6 +102,9 @@ sam deploy --template-file "$TMP/wapas-packaged.yaml" --stack-name wapas \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides Stage=dev SesSender=no-reply@wapas.invalid IncludeCloudFront=false \
   --region ap-south-1 --no-fail-on-empty-changeset
+python3 scripts/verify_live.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev
+python3 tests/browser_journey.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev \
+  --report artifacts/live_browser_report.json --shots artifacts/live_screenshots
+python3 tests/live_features.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev
+python3 scripts/collect_usage.py
 ```
-
-Until CloudFront is verified and the generated URL is captured, there is **no functional deliverable URL, no real-model accuracy/latency/cost figure, and no live browser result**.

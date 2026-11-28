@@ -6,8 +6,10 @@ artifacts/browser_report.json; screenshots to artifacts/screenshots/.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
+import sys
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -33,10 +35,16 @@ def serve() -> tuple[ThreadingHTTPServer, str]:
     return server, f"http://127.0.0.1:{server.server_port}"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Wapas browser journey (local or live AWS)")
+    parser.add_argument("--base", help="Public HTTPS base URL; omit for the local static server")
+    parser.add_argument("--report", default=str(ART / "browser_report.json"))
+    parser.add_argument("--shots", default=str(SHOTS))
+    args = parser.parse_args(argv)
     ART.mkdir(exist_ok=True)
-    SHOTS.mkdir(parents=True, exist_ok=True)
-    server, base = serve()
+    shots = Path(args.shots).resolve()
+    shots.mkdir(parents=True, exist_ok=True)
+    server, base = (None, args.base.rstrip("/")) if args.base else serve()
     report: dict[str, Any] = {"base": base, "desktop": [], "mobile": [], "console_errors": [], "page_errors": []}
     issues: list[dict[str, str]] = []
 
@@ -44,7 +52,7 @@ def main() -> int:
         issues.append({"area": area, "issue": message})
 
     def shot(page: Any, name: str) -> str:
-        path = SHOTS / f"{name}.png"
+        path = shots / f"{name}.png"
         page.screenshot(path=str(path), full_page=True)
         return str(path.relative_to(ROOT))
 
@@ -60,7 +68,7 @@ def main() -> int:
             ctx = browser.new_context(viewport=size, device_scale_factor=1, accept_downloads=True)
             page = ctx.new_page()
             hook(page, label)
-            page.goto(base, wait_until="networkidle")
+            page.goto(base + "/", wait_until="networkidle")
             report[label].append({"step": "act", "screenshot": shot(page, f"{label}-01-act")})
             if label == "desktop":
                 if not page.locator("#screen-act").is_visible():
@@ -173,7 +181,7 @@ def main() -> int:
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
         page = ctx.new_page()
         hook(page, "upload-real")
-        page.goto(base, wait_until="networkidle")
+        page.goto(base + "/", wait_until="networkidle")
         page.locator("#toIntake").click()
         png = ART / "synthetic-upload.png"
         if not png.exists():
@@ -206,7 +214,7 @@ def main() -> int:
         ctx = browser.new_context(viewport={"width": 390, "height": 844})
         page = ctx.new_page()
         hook(page, "refresh")
-        page.goto(base, wait_until="networkidle")
+        page.goto(base + "/", wait_until="networkidle")
         page.locator("#toIntake").click()
         page.locator("#loadSynthetic").click()
         page.wait_for_timeout(150)
@@ -257,7 +265,7 @@ def main() -> int:
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
         page = ctx.new_page()
         hook(page, "keyboard")
-        page.goto(base, wait_until="networkidle")
+        page.goto(base + "/", wait_until="networkidle")
         page.keyboard.press("Tab")
         focused = page.evaluate("document.activeElement && document.activeElement.tagName")
         report["keyboard"] = {"first_focus": focused}
@@ -283,13 +291,17 @@ def main() -> int:
         ctx.close()
         browser.close()
 
+    if server is not None:
+        server.shutdown()
     report["issues"] = issues
-    (ART / "browser_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"browser journey: {len(issues)} issues; report at artifacts/browser_report.json")
+    out = Path(args.report).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"browser journey: {len(issues)} issues; report at {out.relative_to(ROOT)}")
     for item in issues:
         print(f"- {item['area']}: {item['issue']}")
     return 0 if not issues else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

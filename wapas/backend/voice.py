@@ -51,6 +51,15 @@ def fields_from_text(text: str) -> dict[str, Any]:
         if when:
             out["txn_at"] = when.group(0)
             confidence["txn_at"] = 0.5
+        else:
+            months = {"jan": "01", "feb": "02", "mar": "03", "apr": "04", "may": "05",
+                      "jun": "06", "jul": "07", "aug": "08", "sep": "09", "oct": "10",
+                      "nov": "11", "dec": "12"}
+            named = re.search(r"(\d{1,2})\s+([A-Za-z]{3})\w*\s+(\d{4})(?:\s+(\d{1,2}:\d{2}))?", text, re.I)
+            if named and named.group(2).lower() in months:
+                out["txn_at"] = (f"{named.group(3)}-{months[named.group(2).lower()]}-"
+                                 f"{int(named.group(1)):02d}T{named.group(4) or '00:00'}")
+                confidence["txn_at"] = 0.65
     # Whole-word match: a bank token inside a VPA (e.g. "...@oksbi") is not a
     # bank statement and must not become an extracted bank field.
     banks = {"HDFC": "HDFC", "ICICI": "ICICI", "SBI": "SBI", "AXIS": "Axis",

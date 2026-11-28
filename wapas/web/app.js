@@ -25,10 +25,16 @@ const I18N = {
   "intake.sample": ["नमूना केस भरें", "Fill a sample case"],
   "intake.next": ["जानकारी कन्फ़र्म करें", "Confirm details"],
   "intake.uploadTitle": ["स्क्रीनशॉट से फ़ील्ड निकालें (वैकल्पिक)", "Suggest fields from a screenshot (optional)"],
-  "intake.uploadLede": ["यह डेमो ऑफ़लाइन है: कोई AI मॉडल नहीं चलता। नमूना चुनने पर आपको सुझाव दिखते हैं; आप ही उन्हें कन्फ़र्म करते हैं।", "This demo is offline: no AI model runs. A synthetic sample produces suggestions; you confirm every field."],
+  "intake.uploadLede": ["छवि आपके डिवाइस पर रहती है। OCR ब्राउज़र में चलता है; नमूना चुनने पर भी सुझाव मिलते हैं। हर फ़ील्ड आप ही कन्फ़र्म करते हैं।", "The image stays on your device. OCR runs in the browser; the labelled sample also gives suggestions. You confirm every field."],
   "intake.file": ["स्क्रीनशॉट / SMS छवि (.png, .jpg, .webp)", "Screenshot / SMS image (.png, .jpg, .webp)"],
   "intake.synthetic": ["नकली (synthetic) नमूना लोड करें", "Load synthetic sample"],
   "intake.extract": ["फ़ील्ड सुझाव दें", "Suggest fields"],
+  "intake.ocr": ["छवि से OCR (डिवाइस पर)", "OCR the image (on device)"],
+  "intake.typedTitle": ["या हिंदी/अंग्रेज़ी पाठ चिपकाएँ", "Or paste Hindi / English text"],
+  "intake.typedLede": ["SMS या बैंक मैसेज का पाठ यहाँ चिपकाएँ। पाठ सर्वर पर केवल फ़ील्ड निकालने के लिए भेजा जाता है; हर फ़ील्ड आप ही पुष्टि करते हैं। ऑडियो अपलोड नहीं होता।", "Paste an SMS or bank message. Text is sent only to propose fields; you confirm each one. No audio is uploaded."],
+  "intake.typedLabel": ["लेनदेन का पाठ", "Transaction text"],
+  "intake.typedPlaceholder": ["जैसे: UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, test@upi, HDFC Bank", "e.g. UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, test@upi, HDFC Bank"],
+  "intake.parse": ["पाठ से फ़ील्ड सुझाव दें", "Suggest fields from text"],
   "intake.noFile": ["पहले एक छवि चुनें या नकली नमूना लोड करें।", "Choose an image or load the synthetic sample first."],
   "intake.working": ["स्थानीय रूप से जाँच रहे हैं…", "Checking locally…"],
   "intake.noModel": ["कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।", "No model is configured; no field was read automatically. Fill in the fields below."],
@@ -178,8 +184,8 @@ function applyHelperMode() {
   if (!state.helper) return;
   $("#helperBanner").hidden = false;
   for (const id of ["inAmount", "inDate", "inUtr", "inAlert", "inBank", "inAccount", "inHolder", "inUsed",
-    "daySlider", "regimeToggle", "screenshotFile", "loadSynthetic", "extractFields", "bankReplyText",
-    "bankSample", "analyseReply"]) {
+    "daySlider", "regimeToggle", "screenshotFile", "loadSynthetic", "extractFields", "ocrFields",
+    "hindiText", "parseHindi", "bankReplyText", "bankSample", "analyseReply"]) {
     const el = $(`#${id}`);
     if (el) el.disabled = true;
   }
@@ -359,20 +365,69 @@ function loadSyntheticSample() {
   }, "image/png");
 }
 
-async function suggestFields() {
-  if (!state.upload) { setStatus(t("intake.noFile")); return; }
-  setStatus(t("intake.working"));
-  await new Promise(resolve => setTimeout(resolve, 30));
-  // Offline demo: only the labelled synthetic fixture yields proposals. A real
-  // uploaded image never gets invented fields or a hidden model call.
-  const proposal = state.upload.synthetic ? SYNTHETIC_PROPOSALS : {
+function emptyProposal() {
+  return {
     fields: Object.fromEntries(EXTRACT_FIELDS.map(k => [k, null])),
     confidence: Object.fromEntries(EXTRACT_FIELDS.map(k => [k, 0])),
     warnings: EXTRACT_FIELDS.map(k => `manual.${k}`),
   };
+}
+
+// Browser-only OCR. The image is never uploaded; Tesseract reads it in this tab.
+let ocrLoad = null;
+async function browserOcr(file) {
+  if (!window.Tesseract) {
+    ocrLoad ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+    await ocrLoad;
+  }
+  const result = await window.Tesseract.recognize(file, "eng");
+  return result.data.text || "";
+}
+
+function proposalsFromOcr(text) {
+  const proposal = emptyProposal();
+  const f = proposal.fields, c = proposal.confidence;
+  const utr = text.match(/(?:UPI\s*(?:Ref(?:erence)?\.?)?|UTR)\s*[:#]?\s*([A-Z0-9]{8,24})/i);
+  if (utr) { f.utr = utr[1]; c.utr = 0.8; }
+  const amount = text.match(/(?:₹|Rs\.?|रुपये|रुपए)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (amount) {
+    const rupees = Number(amount[1].replaceAll(",", ""));
+    if (Number.isFinite(rupees) && rupees > 0 && rupees <= 10000000) {
+      f.amount_paise = Math.round(rupees * 100); c.amount_paise = 0.85;
+    }
+  }
+  const vpa = text.match(/[\w.\-]+@[\w.\-]+/);
+  if (vpa) { f.payee_vpa = vpa[0].replace(/[.\-]+$/, ""); c.payee_vpa = 0.8; }
+  const iso = text.match(/\b(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})\b/);
+  const date = iso || text.match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:[,\s]+(\d{1,2}:\d{2}))?/);
+  if (iso) {
+    f.txn_at = `${iso[1]}T${iso[2]}`;
+    c.txn_at = 0.75;
+  } else if (date) {
+    const months = {Jan:"01",Feb:"02",Mar:"03",Apr:"04",May:"05",Jun:"06",Jul:"07",Aug:"08",Sep:"09",Oct:"10",Nov:"11",Dec:"12"};
+    const month = months[date[2].slice(0, 3).replace(/^./, x => x.toUpperCase())];
+    if (month) {
+      f.txn_at = `${date[3]}-${month}-${date[1].padStart(2, "0")}T${date[4] ?? "00:00"}`;
+      c.txn_at = 0.7;
+    }
+  }
+  const bank = text.match(/\b(HDFC|ICICI|SBI|Axis|Kotak|Yes\s+Bank|IndusInd)\b/i);
+  if (bank) { f.bank = "commercial"; c.bank = 0.6; }
+  const app = text.match(/\b(GPay|PhonePe|Paytm|BHIM)\b/i);
+  if (app) { f.app = app[1]; c.app = 0.7; }
+  proposal.warnings = [...EXTRACT_FIELDS.map(k => `ocr.check.${k}`), "ocr.untrusted.proposals"];
+  return proposal;
+}
+
+function renderProposal(proposal) {
   state.extraction = proposal;
   state.extractionConfirmed = false;
-  setStatus(state.upload.synthetic ? t("intake.syntheticResult") : t("intake.noModel"));
   const box = $("#extractResult");
   box.replaceChildren();
   const card = makeEl("div", "card");
@@ -408,6 +463,46 @@ async function suggestFields() {
   confirm.onclick = confirmFields;
   card.append(confirm);
   box.append(card);
+}
+
+async function suggestFields(useOcr = false) {
+  if (!state.upload) { setStatus(t("intake.noFile")); return; }
+  if (useOcr) {
+    setStatus("OCR…");
+    try {
+      renderProposal(proposalsFromOcr(await browserOcr(state.upload.file)));
+      setStatus(state.lang === "hi" ? "OCR पाठ — हर फ़ील्ड पुष्टि करें" : "OCR text — confirm every field");
+    } catch {
+      renderProposal(emptyProposal());
+      setStatus(state.lang === "hi" ? "OCR उपलब्ध नहीं — मैन्युअल रूप से भरें" : "OCR unavailable — enter manually");
+    }
+    return;
+  }
+  setStatus(t("intake.working"));
+  await new Promise(resolve => setTimeout(resolve, 30));
+  // Offline demo: only the labelled synthetic fixture yields proposals. Real
+  // uploads are never sent to a model; use the OCR button for local OCR.
+  const proposal = state.upload.synthetic ? SYNTHETIC_PROPOSALS : emptyProposal();
+  renderProposal(proposal);
+  setStatus(state.upload.synthetic ? t("intake.syntheticResult") : t("intake.noModel"));
+}
+
+async function parseHindiText() {
+  const text = $("#hindiText").value;
+  if (!text.trim()) { setStatus(t("intake.noFile")); return; }
+  setStatus("intake…");
+  try {
+    const res = await fetch("intake", {
+      method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({text}),
+    });
+    if (!res.ok) throw new Error(`intake ${res.status}`);
+    renderProposal(await res.json());
+    setStatus(state.lang === "hi" ? "पाठ पढ़ा गया — हर फ़ील्ड पुष्टि करें" : "Text parsed — confirm every field");
+  } catch {
+    renderProposal(emptyProposal());
+    setStatus(state.lang === "hi" ? "पाठ पढ़ा नहीं जा सका — मैन्युअल रूप से भरें" : "Text parsing unavailable — enter manually");
+  }
 }
 
 function confirmFields() {
@@ -483,6 +578,8 @@ $("#analyseReply").onclick = analyseReply;
 $("#bankToGaps").onclick = () => show("gaps");
 $("#loadSynthetic").onclick = loadSyntheticSample;
 $("#extractFields").onclick = () => { void suggestFields(); };
+$("#ocrFields").onclick = () => { void suggestFields(true); };
+$("#parseHindi").onclick = () => { void parseHindiText(); };
 $("#screenshotFile").onchange = (e) => { void setUpload(e.target.files?.[0]); };
 $("#toGaps").onclick = () => show("gaps");
 $("#toPacket").onclick = () => show("packet");
@@ -505,7 +602,7 @@ async function initHelper() {
     state.helperScope = "read";
   } else if (caseId) {
     try {
-      const res = await fetch(`/cases/${encodeURIComponent(caseId)}/helper-exchange`, {
+      const res = await fetch(`cases/${encodeURIComponent(caseId)}/helper-exchange`, {
         method: "POST", headers: {"content-type": "application/json"},
         body: JSON.stringify({invite}),
       });

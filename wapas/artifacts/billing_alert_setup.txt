@@ -1,0 +1,56 @@
+=== billing alert attempt 2026-11-28T20:59:52Z ===
+sns create-topic: {
+    "TopicArn": "arn:aws:sns:us-east-1:623234913135:wapas-cost-alerts"
+}
+describe-budgets:
+{
+    "Budgets": [
+        {
+            "BudgetName": "wapas-demo-day-5usd",
+            "BudgetLimit": {
+                "Amount": "5.0",
+                "Unit": "USD"
+            },
+            "CostTypes": {
+                "IncludeTax": true,
+                "IncludeSubscription": true,
+                "UseBlended": false,
+                "IncludeRefund": false,
+                "IncludeCredit": false,
+                "IncludeUpfront": true,
+                "IncludeRecurring": true,
+                "IncludeOtherSubscription": true,
+                "IncludeSupport": true,
+                "IncludeDiscount": true,
+                "UseAmortized": false
+            },
+            "TimeUnit": "MONTHLY",
+            "TimePeriod": {
+                "Start": "2026-11-01T05:30:00+05:30",
+                "End": "2087-06-15T05:30:00+05:30"
+            },
+            "CalculatedSpend": {
+                "ActualSpend": {
+                    "Amount": "0.0",
+                    "Unit": "USD"
+                }
+            },
+            "BudgetType": "COST",
+            "LastUpdatedTime": "2026-11-29T02:29:55.199000+05:30",
+            "HealthStatus": {
+                "Status": "HEALTHY",
+                "LastUpdatedTime": "2026-11-29T02:29:55.026000+05:30"
+            }
+        }
+    ]
+}
+{
+    "Notifications": [
+        {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 80.0,
+            "NotificationState": "OK"
+        }
+    ]
+}

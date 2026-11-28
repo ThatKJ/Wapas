@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import base64
+import json
+import tempfile
 import time
 import unittest
 from decimal import Decimal
+from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import app
+import public_assets
 
 FACTS = {
     "transactions": [{"id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 1850000}],
@@ -28,6 +32,28 @@ class ApiTest(unittest.TestCase):
         status, packs = app.route("GET", "/rules/packs", {}, {})
         self.assertEqual(status, 200)
         self.assertIn("R2027", packs["regimes"])
+
+    def test_typed_hindi_intake_proposes_only(self) -> None:
+        status, result = app.route("POST", "/intake", {
+            "text": "UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027 10:00, "
+                    "test@upi, HDFC Bank, GPay",
+        }, {})
+        self.assertEqual(status, 200)
+        self.assertEqual(result["fields"]["utr"], "UPIREF123456789")
+        self.assertEqual(result["fields"]["amount_paise"], 1850000)
+        self.assertEqual(result["fields"]["payee_vpa"], "test@upi")
+        self.assertEqual(result["fields"]["app"], "GPay")
+        self.assertEqual(result["fields"]["txn_at"], "2027-01-10T10:00")
+        self.assertTrue(result["warnings"])  # every field still needs confirmation
+        status, empty = app.route("POST", "/intake", {}, {})
+        self.assertEqual(status, 200)
+        self.assertTrue(all(v is None for v in empty["fields"].values()))
+        status, invalid = app.route("POST", "/intake", {"text": 42}, {})
+        self.assertEqual(status, 200)
+        self.assertTrue(all(v is None for v in invalid["fields"].values()))
+        with self.assertRaises(app.ApiError) as rejected:
+            app.route("GET", "/intake", {}, {})
+        self.assertEqual(rejected.exception.status, 404)
 
     def test_case_lifecycle_and_auth(self) -> None:
         status, created = app.route("POST", "/cases", {"facts": FACTS, "lang": "hi"}, {})
@@ -1011,6 +1037,84 @@ class ExtraHardeningTest(unittest.TestCase):
             self.assertEqual(app._CASES[case_id].get("ai_calls", {}).get(day, 0), 0)
         finally:
             sys.modules.pop("extract", None)
+
+class PublicAssetTest(unittest.TestCase):
+    def setUp(self):
+        self._old = app.PUBLIC_DIR
+        app.PUBLIC_DIR = Path(app.__file__).resolve().parent.parent / "web"
+
+    def tearDown(self):
+        app.PUBLIC_DIR = self._old
+
+    @staticmethod
+    def _get(path, method="GET", **extra):
+        event = {"httpMethod": method, "path": path}
+        event.update(extra)
+        return app.handle_event(event)
+
+    def test_allowlisted_assets_with_mime_types(self):
+        for path, (_relative, mime) in public_assets.PUBLIC_FILES.items():
+            res = self._get(path)
+            self.assertEqual(res["statusCode"], 200, path)
+            self.assertEqual(res["headers"]["content-type"], mime, path)
+            self.assertEqual(res["headers"]["referrer-policy"], "no-referrer", path)
+            self.assertFalse(res["isBase64Encoded"], path)
+            self.assertTrue(res["body"], path)
+            head = self._get(path, "HEAD")
+            self.assertEqual(head["statusCode"], 200, path)
+            self.assertEqual(head["body"], "", path)
+        self.assertIn("Wapas", self._get("/")["body"])
+
+    def test_no_source_or_traversal_disclosure(self):
+        for path in ("/backend/app.py", "/backend/public_assets.py", "/../backend/app.py",
+                     "/%2e%2e/backend/app.py", "/fixtures/../../backend/app.py",
+                     "/artifacts/browser_report.json", "/research/RUN_STATE.md",
+                     "/app.py", "/engine/../../app.py", "/public/manifest.json"):
+            res = self._get(path)
+            self.assertNotEqual(res["statusCode"], 200, path)
+            self.assertNotIn("text/html", res["headers"]["content-type"], path)
+        # API paths still route to JSON, never to a static asset.
+        api = self._get("/health")
+        self.assertEqual(api["statusCode"], 200)
+        self.assertIn("application/json", api["headers"]["content-type"])
+
+    def test_stage_document_base_is_injected(self):
+        for stage_path in ("/dev", "/dev/"):
+            res = app.handle_event({
+                "httpMethod": "GET", "path": "/",
+                "requestContext": {"path": stage_path},
+            })
+            self.assertEqual(res["statusCode"], 200, stage_path)
+            self.assertIn('<base href="/dev/">', res["body"], stage_path)
+        plain = self._get("/")
+        self.assertNotIn("<base ", plain["body"])
+
+    def test_helper_link_keeps_stage_prefix(self):
+        status, created = app.route("POST", "/cases", {"facts": FACTS, "lang": "hi"}, {})
+        self.assertEqual(status, 201)
+        case_id, token = created["case_id"], created["case_token"]
+        res = app.handle_event({
+            "httpMethod": "POST", "path": f"/cases/{case_id}/helpers",
+            "headers": {"authorization": f"Bearer {token}"}, "body": "{}",
+            "requestContext": {"path": f"/dev/cases/{case_id}/helpers"},
+        })
+        self.assertEqual(res["statusCode"], 200)
+        payload = json.loads(res["body"])
+        self.assertTrue(payload["helper_url"].startswith(f"/dev/#helper="), payload["helper_url"])
+        self.assertIn(f"case={case_id}", payload["helper_url"])
+
+    def test_binary_asset_uses_base64_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pixel.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64)
+            app.PUBLIC_DIR = root
+            with patch.dict(public_assets.PUBLIC_FILES, {"/pixel.png": ("pixel.png", "image/png")}):
+                res = self._get("/pixel.png")
+            self.assertEqual(res["statusCode"], 200)
+            self.assertTrue(res["isBase64Encoded"])
+            self.assertEqual(res["headers"]["content-type"], "image/png")
+            self.assertEqual(base64.b64decode(res["body"]), (root / "pixel.png").read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

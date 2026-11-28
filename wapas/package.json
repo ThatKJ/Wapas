@@ -13,8 +13,9 @@
     "test:eval": "python3 eval/evaluate_local.py",
     "typecheck": "tsc -p engine --noEmit",
     "build:engine": "node scripts/build_engine.mjs",
+    "stage:public": "python3 scripts/stage_public.py",
     "validate:infra": "python3 scripts/validate_infra.py",
-    "verify": "npm run test && npm run test:bank-reply && npm run test:api && npm run build:engine && npm run validate:infra",
+    "verify": "npm run test && npm run test:bank-reply && npm run test:api && npm run build:engine && npm run stage:public && npm run validate:infra",
     "verify:all": "npm run verify && npm run typecheck && npm run test:browser && npm run test:ui && npm run test:eval",
     "snapshots": "node --experimental-strip-types engine/test/dump_snapshots.ts"
   },
