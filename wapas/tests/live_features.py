@@ -106,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
 
             # 3. Typed Hindi/English text intake (deterministic server parser).
             page.locator("#toIntake").click()
+            page.locator('[data-intake-mode="paste"]').click()
             page.locator("#hindiText").fill(TEXT)
             page.locator("#parseHindi").click()
             page.wait_for_function(

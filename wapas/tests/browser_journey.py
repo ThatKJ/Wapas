@@ -91,6 +91,10 @@ def main(argv: list[str] | None = None) -> int:
             if page.locator("[data-extract-field]").count() != 6:
                 note(label, "Synthetic extraction did not show six confirmable fields")
             report[label].append({"step": "extraction", "screenshot": shot(page, f"{label}-02b-extraction")})
+            page.locator('[data-intake-mode="paste"]').click()
+            if not page.locator("#confirmFields").is_visible():
+                note(label, "Suggested fields are hidden after switching to paste mode")
+            page.locator('[data-intake-mode="upload"]').click()
             page.locator("#confirmFields").click()
             if page.locator("#inAmount").input_value() != "18500":
                 note(label, "Confirmed extraction did not populate the amount input")

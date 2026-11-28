@@ -1,0 +1,24 @@
+{
+    "Status": "UPDATE_COMPLETE",
+    "Parameters": [
+        {
+            "ParameterKey": "Stage",
+            "ParameterValue": "dev"
+        },
+        {
+            "ParameterKey": "IncludeCloudFront",
+            "ParameterValue": "false"
+        },
+        {
+            "ParameterKey": "SesSender",
+            "ParameterValue": "no-reply@wapas.invalid"
+        }
+    ],
+    "Outputs": [
+        {
+            "OutputKey": "ApiUrl",
+            "OutputValue": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev"
+        }
+    ],
+    "LastUpdated": "2026-11-28T21:00:52.010000+00:00"
+}

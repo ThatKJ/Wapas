@@ -1,0 +1,11 @@
+{
+  "commit": "3c4096db3561bfb30cef3c46b3e8720207e7b188",
+  "stack": "wapas",
+  "region": "ap-south-1",
+  "preflight": [
+    "cfn-lint",
+    "sam validate --lint",
+    "validate_infra"
+  ],
+  "status": "passed"
+}

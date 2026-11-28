@@ -1535,6 +1535,7 @@ details.technical[open] .technical-caret { transform: rotate(90deg); }
 .intake-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
 .intake-layout > * { min-width: 0; }
 .intake-progress { margin-bottom: 18px; }
+#extractResult:not(:empty) { margin-top: 20px; }
 .progress-line { height: 6px; }
 .progress-line span { transition: width 240ms ease; }
 .upload-drop {
