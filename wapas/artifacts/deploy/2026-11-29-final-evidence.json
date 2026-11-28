@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-29",
+  "commit": "1725a71d5f8da188474231a40f62e84d1bba35e8",
+  "rollback_checkpoint": "1725a71d5f8da188474231a40f62e84d1bba35e8",
+  "visual_foundation_commit": "db1d4e8",
+  "stack": "wapas",
+  "region": "ap-south-1",
+  "public_url": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev",
+  "stack_status": "UPDATE_COMPLETE",
+  "last_updated": "2026-11-28T23:00:17.487000+00:00",
+  "local_verification": {
+    "npm_verify_all": "passed",
+    "browser_issues": 0,
+    "ui_issues": 0,
+    "capture_screens": 40,
+    "capture_issues": 0
+  },
+  "live_verification": {
+    "api_checks": "48/48",
+    "browser_issues": 0,
+    "console_errors": 0,
+    "page_errors": 0,
+    "feature_checks": "16/16",
+    "feature_names": [
+      "bare_stage_root",
+      "bare_stage_app",
+      "bare_stage_no_console_errors",
+      "browser_ocr_complete",
+      "browser_ocr_latency_recorded",
+      "ocr_confirmation_populates_case",
+      "typed_hindi_intake",
+      "typed_confirmation_populates_case",
+      "fresh_context_helper_exchange",
+      "helper_read_only_view",
+      "helper_fragment_cleared",
+      "helper_lands_on_timeline",
+      "stranger_no_helper_banner",
+      "stranger_no_owner_token",
+      "helper_token_scoped_read",
+      "helper_token_write_refused"
+    ]
+  },
+  "url_preserved": true,
+  "pushed": false
+}

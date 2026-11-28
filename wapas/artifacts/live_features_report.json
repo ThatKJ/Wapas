@@ -24,7 +24,7 @@
     {
       "name": "browser_ocr_latency_recorded",
       "ok": true,
-      "detail": "5403 ms"
+      "detail": "4340 ms"
     },
     {
       "name": "ocr_confirmation_populates_case",
@@ -90,7 +90,7 @@
   "ocr": {
     "engine": "Tesseract.js 5.1.1 in headless Chromium",
     "image": "in-app labelled synthetic receipt (canvas PNG)",
-    "elapsed_ms": 5403,
+    "elapsed_ms": 4340,
     "fields": {
       "utr": "UPIREF123456789",
       "amount_paise": "1850000",
