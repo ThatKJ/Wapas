@@ -44,6 +44,17 @@ def diff_days(a: str, b: str) -> int:
     return (d(b) - d(a)).days
 
 
+def inr(paise: int | None) -> str:
+    if paise is None:
+        return "unknown"
+    return f"₹{paise // 100}.{paise % 100:02d}"
+
+
+def json_inputs(values: dict) -> dict:
+    """Match JSON.stringify: keys whose value is undefined are omitted."""
+    return {k: v for k, v in values.items() if v is not None}
+
+
 def is_working_day(value: str) -> bool:
     day = d(value)
     if day.weekday() == 6:
@@ -96,7 +107,7 @@ def make_citer(bank_category: str):
             return f"RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), {fallback}"
         if bank_category in ("commercial", "unknown"):
             return f"{citation_prefix(bank_category)}, {fallback}"
-        return f"{citation_prefix(bank_category)}, paragraph numbering per your bank type's directions"
+        return f"{citation_prefix(bank_category)}, paragraph numbering per your bank type's directions ({_key})"
     return cite
 
 
@@ -195,12 +206,15 @@ def build_2017(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                               "Last day of the 4-7 working day limited-liability window", c("limited", "para 7(ii)"), reported, True))
     deadlines.append(deadline(ctx, "R2017.shadow_reversal", "R2017",
                               nth_working_day_after(reported, p["bankDeadlines"]["shadowReversalWorkingDays"]) if reported else "",
-                              "Bank should complete shadow reversal (10 working days)", c("shadowReversal", "para 9"),
-                              response_event if reported else None, True))
+                              "Bank should complete shadow reversal (10 working days)" if reported
+                              else "Shadow reversal: starts when you report to the bank",
+                              c("shadowReversal", "para 9"), response_event if reported else None,
+                              bool(reported)))
     deadlines.append(deadline(ctx, "R2017.resolution", "R2017",
                               add_days(reported, p["bankDeadlines"]["resolutionCalendarDays"]) if reported else "",
-                              "Bank resolution deadline (90 days)", c("resolution", "para 10"),
-                              response_event if reported else None))
+                              "Bank resolution deadline (90 days)" if reported
+                              else "Resolution: starts when you report to the bank",
+                              c("resolution", "para 10"), response_event if reported else None))
 
     def zero_conditions() -> list[dict]:
         return [cond("Unauthorised electronic transaction", True),
@@ -224,7 +238,8 @@ def build_2017(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                                      conditions=[cond("Reported in working days 4-7", True, c("limited", "para 7(ii)"))]
                                      + [cond(r, None) for r in reasons],
                                      cite=c("limited", "para 7(ii) and Table 1"),
-                                     note=None if liability is not None else "Cap depends on your account type."))
+                                     note="Cap depends on your account type." if liability is None
+                                     else f"{inr(liability)} is the table cap for this account type."))
 
     def branches(force: bool) -> None:
         fault = facts.get("fault", "unknown")
@@ -241,10 +256,12 @@ def build_2017(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
             if alert and reported:
                 window = working_window(start, reported, zero_limit, uncertainty)
                 status = "likely" if window[0] and not window[1] else ("conditional" if window[0] else "window_closed")
-            elif not reported and alert and diff_days(start, ctx.as_of) <= zero_limit:
-                status = "conditional"
+            elif not reported and alert:
+                status = ("conditional" if diff_days(start, ctx.as_of) <= zero_limit
+                          and is_working_day(ctx.as_of) else "window_closed")
             ctx.add_trace("R17-window", c("zeroThirdParty", "para 6(b)"), inputs,
-                          f"{window[2]} working days elapsed; within={window[0]}; uncertain={window[1]}" if window
+                          (f"{window[2]} working days elapsed; "
+                           f"within={str(window[0]).lower()}; uncertain={str(window[1]).lower()}") if window
                           else "no report or alert recorded")
             pathways.append(ctx.path(id="R2017.zero_liability.third_party", kind="zero_liability", regime="R2017",
                                      status=adjust(status, force), txnIds=[t["id"] for t in txns],
@@ -309,7 +326,9 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                                 "conflict.duplicate_txn", "conflict.recovered_exceeds_loss"])
 
     def adjust(status: str) -> str:
-        if conflicting and status in ("likely", "window_closed", "not_applicable"):
+        # R2027 conflict handling downgrades only "likely"; closed/unsupported
+        # windows keep their status (unlike the R2017 conflict helper).
+        if conflicting and status == "likely":
             return "conditional"
         return status
 
@@ -345,7 +364,8 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
             elif not reported and ctx.as_of > report_due:
                 status = "window_closed"
             ctx.add_trace("R27-window", c("zeroThirdParty", "para 76M"),
-                          {"earliest": earliest[0], "reported": reported, "daysBank": days_bank, "reportDue": report_due},
+                          json_inputs({"earliest": earliest[0], "reported": reported,
+                                       "daysBank": days_bank, "reportDue": report_due}),
                           f"zero-liability window: {status}")
             pathways.append(ctx.path(id="R2027.zero_liability.third_party", kind="zero_liability", regime="R2027",
                                      status="conditional" if force and status == "likely" else adjust(status),
@@ -395,9 +415,10 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
             amount = (min((net * comp["ratePercent"]) // 100, comp["capPaise"])
                       if valid and not unsupported and status in ("likely", "conditional") else None)
             ctx.add_trace("R27-compensation", c("compensation", "paras 76N, 76T(1)"),
-                          {"grossPaise": total, "recoveredPaise": recovered, "daysBank": days_bank,
-                           "daysNcrp": days_ncrp, "holder": facts.get("holderType"),
-                           "usedBefore": facts.get("compensationUsedBefore")},
+                          json_inputs({"grossPaise": total, "recoveredPaise": recovered, "daysBank": days_bank,
+                                       "daysNcrp": days_ncrp, "holder": facts.get("holderType")})
+                          | ({} if "compensationUsedBefore" not in facts
+                             else {"usedBefore": facts["compensationUsedBefore"]}),
                           f"{status}; {'no amount' if amount is None else '₹' + format(amount / 100, '.2f')}")
             pathways.append(ctx.path(id="R2027.compensation", kind="compensation", regime="R2027",
                                      status="conditional" if force and status == "likely" else adjust(status),
@@ -477,10 +498,14 @@ def assess(facts: dict, as_of: str) -> dict:
         pathways += a
         deadlines += b
     guidance = PACKS["guidance"]
+    guidance_conditions = {
+        "freeze_restoration": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+        "ombudsman": "Escalate after the bank's response or deadline",
+    }
     for ident, kind, key in (("freeze_restoration", "freeze_restoration", "freeze"), ("ombudsman", "ombudsman", "ombudsman")):
         pathways.append(ctx.path(id=ident, kind=kind, regime=None, status="guidance",
                                  txnIds=[t["id"] for t in txns],
-                                 conditions=[cond(guidance[key]["title"], True)],
+                                 conditions=[cond(guidance_conditions[ident], True)],
                                  cite=guidance[key]["cite"], citeVerified=True, note=guidance[key]["body"]))
     return {"engineVersion": ENGINE_VERSION, "asOf": as_of, "hypothetical": False,
             "regimes": [{"txnId": t["id"], "regime": regime_for(t)} for t in txns],

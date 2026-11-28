@@ -19,7 +19,7 @@ The browser demo at `/tests.html` runs the same fixtures against the generated b
 
 ## API notes
 
-- `POST /cases/{id}/uploads` accepts `content_type` in `image/png`, `image/jpeg`, `image/webp`, `audio/mp4`, `audio/webm` and the evidence kinds `screenshot`, `sms`, `bank_reply`, `voice`. With `bytes` (base64) it stores immediately and returns a SHA-256 digest; decoded size is capped at 2 MB. Without bytes it returns a 5-minute presigned S3 PUT URL when `EVIDENCE_BUCKET` is set.
+- `POST /cases/{id}/uploads` accepts `content_type` in `image/png`, `image/jpeg`, `image/webp`, `audio/mp4`, `audio/webm` and the evidence kinds `screenshot`, `sms`, `bank_reply`, `voice`. With `bytes` (base64) it stores immediately and returns a SHA-256 digest; decoded size is capped at 2 MB. Without bytes it returns a 5-minute presigned S3 POST form with a `content-length-range` condition of 0–2 MB when `EVIDENCE_BUCKET` is set, so oversized objects cannot be uploaded in the first place.
 - `POST /cases/{id}/extract` returns strict `{fields, confidence, warnings}` after validation. Model text is untrusted, never decides rights, and the S3 object is deleted in a `finally` block. If Bedrock is unavailable, the API returns `503` with `fallback: "manual"`. In the no-AWS local demo it returns the same deterministic empty-field shape with HTTP 200 so manual entry remains usable.
 - Field confirmation is deliberately not automated. Extracted values are stored on the case as `extracted_fields` with `user_confirmed: false`; only user-confirmed facts may be copied into `facts`.
 - AI use is capped by `AI_DAILY_CAP` (default 300) and `AI_PER_CASE_CAP` (default 20). Local counters live in the process; on AWS they use the shared cases table under the reserved key `__ai_counter__`.

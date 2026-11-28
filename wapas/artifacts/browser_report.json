@@ -1,0 +1,178 @@
+{
+  "base": "http://127.0.0.1:63700",
+  "desktop": [
+    {
+      "step": "act",
+      "screenshot": "artifacts/screenshots/desktop-01-act.png"
+    },
+    {
+      "step": "intake",
+      "screenshot": "artifacts/screenshots/desktop-02-intake.png"
+    },
+    {
+      "step": "extraction",
+      "screenshot": "artifacts/screenshots/desktop-02b-extraction.png"
+    },
+    {
+      "step": "questions",
+      "screenshot": "artifacts/screenshots/desktop-03-questions.png"
+    },
+    {
+      "step": "timeline",
+      "verdict": "संभवतः वापसी: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
+      "screenshot": "artifacts/screenshots/desktop-04-timeline.png"
+    },
+    {
+      "step": "counterfactual",
+      "diff": "दिन 2 → दिन 6: संभवतः वापसी: ₹18,500 → अधिकार समाप्त · para 76M",
+      "screenshot": "artifacts/screenshots/desktop-05-counterfactual.png"
+    },
+    {
+      "step": "trace",
+      "screenshot": "artifacts/screenshots/desktop-06-trace.png"
+    },
+    {
+      "step": "bank_reply",
+      "class": "REJECTED_NEGLIGENCE",
+      "label": "खारिज — ग्राहक-दोष का दावा",
+      "screenshot": "artifacts/screenshots/desktop-06b-bank-reply.png"
+    },
+    {
+      "step": "gaps",
+      "screenshot": "artifacts/screenshots/desktop-07-gaps.png"
+    },
+    {
+      "step": "packet",
+      "length": 953,
+      "screenshot": "artifacts/screenshots/desktop-08-packet.png"
+    },
+    {
+      "step": "calendar",
+      "file": "artifacts/desktop-reminders.ics",
+      "bytes": 517
+    },
+    {
+      "step": "privacy",
+      "screenshot": "artifacts/screenshots/desktop-09-privacy.png"
+    },
+    {
+      "step": "english",
+      "screenshot": "artifacts/screenshots/desktop-10-english.png"
+    },
+    {
+      "step": "reset",
+      "overflow_px": 0
+    }
+  ],
+  "mobile": [
+    {
+      "step": "act",
+      "screenshot": "artifacts/screenshots/mobile-01-act.png"
+    },
+    {
+      "step": "intake",
+      "screenshot": "artifacts/screenshots/mobile-02-intake.png"
+    },
+    {
+      "step": "extraction",
+      "screenshot": "artifacts/screenshots/mobile-02b-extraction.png"
+    },
+    {
+      "step": "questions",
+      "screenshot": "artifacts/screenshots/mobile-03-questions.png"
+    },
+    {
+      "step": "timeline",
+      "verdict": "संभवतः वापसी: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
+      "screenshot": "artifacts/screenshots/mobile-04-timeline.png"
+    },
+    {
+      "step": "counterfactual",
+      "diff": "दिन 2 → दिन 6: संभवतः वापसी: ₹18,500 → अधिकार समाप्त · para 76M",
+      "screenshot": "artifacts/screenshots/mobile-05-counterfactual.png"
+    },
+    {
+      "step": "trace",
+      "screenshot": "artifacts/screenshots/mobile-06-trace.png"
+    },
+    {
+      "step": "bank_reply",
+      "class": "REJECTED_NEGLIGENCE",
+      "label": "खारिज — ग्राहक-दोष का दावा",
+      "screenshot": "artifacts/screenshots/mobile-06b-bank-reply.png"
+    },
+    {
+      "step": "gaps",
+      "screenshot": "artifacts/screenshots/mobile-07-gaps.png"
+    },
+    {
+      "step": "packet",
+      "length": 953,
+      "screenshot": "artifacts/screenshots/mobile-08-packet.png"
+    },
+    {
+      "step": "calendar",
+      "file": "artifacts/mobile-reminders.ics",
+      "bytes": 517
+    },
+    {
+      "step": "privacy",
+      "screenshot": "artifacts/screenshots/mobile-09-privacy.png"
+    },
+    {
+      "step": "english",
+      "screenshot": "artifacts/screenshots/mobile-10-english.png"
+    },
+    {
+      "step": "reset",
+      "overflow_px": 0
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "upload_real": {
+    "values": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "screenshot": "artifacts/screenshots/desktop-14-real-upload.png"
+  },
+  "bank_empty": {
+    "screenshot": "artifacts/screenshots/desktop-15-bank-empty.png"
+  },
+  "refresh": {
+    "screenshot": "artifacts/screenshots/mobile-16-refresh.png"
+  },
+  "tests_page": {
+    "summary": "120 / 120\nfixture cases pass in this browser · source: engine/rules/packs.json",
+    "screenshot": "artifacts/screenshots/desktop-11-tests.png"
+  },
+  "helper": {
+    "screenshot": "artifacts/screenshots/mobile-12-helper.png"
+  },
+  "keyboard": {
+    "first_focus": "BUTTON",
+    "tab_sequence": [
+      "A:1930 पर कॉल करें",
+      "A:ऑनलाइन रिपोर्ट दर्",
+      "BUTTON:✓ मैंने 1930 पर कॉ",
+      "BUTTON:✓ मैंने बैंक को सू",
+      "BUTTON:toIntake",
+      "BUTTON:शुरू",
+      "BUTTON:अधिकार",
+      "BUTTON:सबूत",
+      "BUTTON:पैकेट",
+      "BUTTON:गोपनीयता",
+      "BODY:ववापस Wapas\n    En",
+      "BUTTON:langToggle"
+    ]
+  },
+  "error_state": {
+    "screenshot": "artifacts/screenshots/desktop-13-invalid-amount.png"
+  },
+  "issues": []
+}

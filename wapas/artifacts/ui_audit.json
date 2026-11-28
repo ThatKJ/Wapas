@@ -1,0 +1,201 @@
+{
+  "base": "http://127.0.0.1:63774",
+  "viewports": {
+    "375": {
+      "steps": [
+        {
+          "screen": "act",
+          "overflow_px": 0
+        },
+        {
+          "screen": "intake",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-375-intake.png"
+        },
+        {
+          "screen": "questions",
+          "overflow_px": 0
+        },
+        {
+          "screen": "timeline",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-375-timeline.png"
+        },
+        {
+          "screen": "bank",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-375-bank.png"
+        },
+        {
+          "screen": "gaps",
+          "overflow_px": 0
+        },
+        {
+          "screen": "packet",
+          "overflow_px": 0
+        },
+        {
+          "screen": "privacy",
+          "overflow_px": 0
+        }
+      ],
+      "contrast": [
+        {
+          "selector": ".bottomnav button",
+          "ratio": 6.88,
+          "fontPx": 12.58
+        }
+      ],
+      "typography": {
+        "bodyPx": 18,
+        "lineHeight": 1.5499999999999998,
+        "h1Px": 29.75,
+        "minPx": 12.24,
+        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", system-ui, -apple-system, sans-serif"
+      },
+      "small_targets": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "states": {
+        "loading": "स्थानीय रूप से जाँच रहे हैं…",
+        "no_model": "कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।",
+        "error": "पहले एक छवि चुनें या नकली नमूना लोड करें।"
+      }
+    },
+    "390": {
+      "steps": [
+        {
+          "screen": "act",
+          "overflow_px": 0
+        },
+        {
+          "screen": "intake",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-390-intake.png"
+        },
+        {
+          "screen": "questions",
+          "overflow_px": 0
+        },
+        {
+          "screen": "timeline",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-390-timeline.png"
+        },
+        {
+          "screen": "bank",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-390-bank.png"
+        },
+        {
+          "screen": "gaps",
+          "overflow_px": 0
+        },
+        {
+          "screen": "packet",
+          "overflow_px": 0
+        },
+        {
+          "screen": "privacy",
+          "overflow_px": 0
+        }
+      ],
+      "contrast": [
+        {
+          "selector": ".bottomnav button",
+          "ratio": 6.88,
+          "fontPx": 12.58
+        }
+      ],
+      "typography": {
+        "bodyPx": 18,
+        "lineHeight": 1.5499999999999998,
+        "h1Px": 29.75,
+        "minPx": 12.24,
+        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", system-ui, -apple-system, sans-serif"
+      },
+      "small_targets": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "states": {
+        "loading": "स्थानीय रूप से जाँच रहे हैं…",
+        "no_model": "कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।",
+        "error": "पहले एक छवि चुनें या नकली नमूना लोड करें।"
+      }
+    },
+    "1440": {
+      "steps": [
+        {
+          "screen": "act",
+          "overflow_px": 0
+        },
+        {
+          "screen": "intake",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-1440-intake.png"
+        },
+        {
+          "screen": "questions",
+          "overflow_px": 0
+        },
+        {
+          "screen": "timeline",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-1440-timeline.png"
+        },
+        {
+          "screen": "bank",
+          "overflow_px": 0,
+          "screenshot": "artifacts/screenshots/ui-1440-bank.png"
+        },
+        {
+          "screen": "gaps",
+          "overflow_px": 0
+        },
+        {
+          "screen": "packet",
+          "overflow_px": 0
+        },
+        {
+          "screen": "privacy",
+          "overflow_px": 0
+        }
+      ],
+      "contrast": [
+        {
+          "selector": ".bottomnav button",
+          "ratio": 6.88,
+          "fontPx": 12.58
+        }
+      ],
+      "typography": {
+        "bodyPx": 18,
+        "lineHeight": 1.5499999999999998,
+        "h1Px": 35.7,
+        "minPx": 12.24,
+        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", system-ui, -apple-system, sans-serif"
+      },
+      "small_targets": [],
+      "focus": {
+        "tag": "BUTTON",
+        "id": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "states": {
+        "loading": "स्थानीय रूप से जाँच रहे हैं…",
+        "no_model": "कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।",
+        "error": "पहले एक छवि चुनें या नकली नमूना लोड करें।"
+      }
+    }
+  },
+  "issues": []
+}

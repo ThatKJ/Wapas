@@ -1,0 +1,2326 @@
+{
+  "version": "1.0.0",
+  "profiles": {
+    "h27": {
+      "asOf": "2027-02-10T09:00:00+05:30",
+      "facts": {
+        "transactions": [
+          {
+            "id": "H-T1",
+            "occurredAt": "2027-02-05T10:00:00+05:30",
+            "amountPaise": 3000000
+          }
+        ],
+        "bankCategory": "payments",
+        "accountType": "credit_card_le5l",
+        "holderType": "individual",
+        "fault": "customer",
+        "reportedToBankAt": "2027-02-07T10:00:00+05:30",
+        "reportedToNcrpAt": "2027-02-09T10:00:00+05:30",
+        "ncrpAckNumber": "98765432109876",
+        "compensationUsedBefore": false
+      }
+    },
+    "h17": {
+      "asOf": "2027-01-05T09:00:00+05:30",
+      "facts": {
+        "transactions": [
+          {
+            "id": "H-T1",
+            "occurredAt": "2026-12-28T10:00:00+05:30",
+            "amountPaise": 1200000,
+            "bankAlertAt": "2026-12-30T10:00:00+05:30"
+          }
+        ],
+        "bankCategory": "regional_rural",
+        "accountType": "current_other",
+        "holderType": "other",
+        "fault": "third_party",
+        "reportedToBankAt": "2027-01-04T10:00:00+05:30",
+        "reportedToNcrpAt": null,
+        "ncrpAckNumber": null,
+        "compensationUsedBefore": null
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "cat": "golden",
+      "profile": "h27",
+      "cite": "76T cap",
+      "why": "Holds out the 76T cap with a 30,000-paise loss and valid reports.",
+      "expect": {
+        "px": [
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "likely",
+            "a": 2500000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-24",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-12",
+            "state": "upcoming",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [],
+        "g": [],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H02",
+      "cat": "boundary",
+      "profile": "h27",
+      "cite": "76Q credit card",
+      "why": "Holds out the 76Q credit-card shadow-reversal deadline.",
+      "expect": {
+        "px": [
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "likely",
+            "a": 2500000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-24",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-12",
+            "state": "upcoming",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [],
+        "g": [],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H03",
+      "cat": "unknown-input",
+      "profile": "h27",
+      "cite": "non-commercial cite",
+      "why": "Holds out the non-commercial citation key suffix.",
+      "expect": {
+        "px": [
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "likely",
+            "a": 2500000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-24",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-12",
+            "state": "upcoming",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [],
+        "g": [],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H04",
+      "cat": "boundary",
+      "profile": "h27",
+      "cite": "76T NCRP day 6",
+      "set": {
+        "reportedToNcrpAt": "2027-02-11T10:00:00+05:30"
+      },
+      "why": "Holds out the first minute beyond the NCRP day-5 window.",
+      "expect": {
+        "px": [
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "window_closed",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": false,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": null
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "missed",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-24",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-12",
+            "state": "upcoming",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [],
+        "g": [],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H05",
+      "cat": "partial-recovery",
+      "profile": "h27",
+      "cite": "76N net",
+      "set": {
+        "recoveredPaise": 500000
+      },
+      "why": "Holds out net-after-recovery compensation arithmetic.",
+      "expect": {
+        "px": [
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "likely",
+            "a": 2125000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-24",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-12",
+            "state": "upcoming",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [],
+        "g": [],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H06",
+      "cat": "golden",
+      "profile": "h27",
+      "cite": "76L",
+      "set": {
+        "fault": "bank"
+      },
+      "why": "Holds out 76L zero liability irrespective of the report timestamps.",
+      "expect": {
+        "px": [
+          "R2027.zero_liability.bank",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.zero_liability.bank",
+            "k": "zero_liability",
+            "r": "R2027",
+            "s": "likely",
+            "a": 3000000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroBank)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Bank deficiency",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroBank)"
+              }
+            ],
+            "note": "Reporting time does not affect this pathway."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-24",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-12",
+            "state": "upcoming",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [],
+        "g": [],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H07",
+      "cat": "boundary",
+      "profile": "h17",
+      "cite": "2017 limited window",
+      "why": "Holds out the 2017 limited-liability working-day window.",
+      "expect": {
+        "px": [
+          "R2017.zero_liability.third_party",
+          "R2017.limited_liability",
+          "R2017.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2017.zero_liability.third_party",
+            "k": "zero_liability",
+            "r": "R2017",
+            "s": "window_closed",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Unauthorised electronic transaction",
+                "m": true
+              },
+              {
+                "t": "Reported within 3 working days of the bank's alert",
+                "m": false,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)"
+              },
+              {
+                "t": "Bank confirms third-party deficiency",
+                "m": null,
+                "c": "The bank decides (para 6)"
+              }
+            ],
+            "note": "Unmodelled bank holidays may move this boundary."
+          },
+          {
+            "id": "R2017.limited_liability",
+            "k": "limited_liability",
+            "r": "R2017",
+            "s": "likely",
+            "a": 0,
+            "cap": 1200000,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii) and Table 1",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Reported in working days 4-7",
+                "m": true,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)"
+              }
+            ],
+            "note": "₹12000.00 is the table cap for this account type."
+          },
+          {
+            "id": "R2017.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2017",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2017.report_bank",
+          "R2017.limited_window",
+          "R2017.shadow_reversal",
+          "R2017.resolution"
+        ],
+        "d": {
+          "R2017.report_bank": {
+            "due": "2027-01-02",
+            "state": "missed",
+            "label": "Report to the bank (3 working days from its alert)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "approx": true
+          },
+          "R2017.limited_window": {
+            "due": "2027-01-07",
+            "state": "met",
+            "label": "Last day of the 4-7 working day limited-liability window",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)",
+            "approx": true
+          },
+          "R2017.shadow_reversal": {
+            "due": "2027-01-16",
+            "state": "upcoming",
+            "label": "Bank should complete shadow reversal (10 working days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "approx": true
+          },
+          "R2017.resolution": {
+            "due": "2027-04-04",
+            "state": "upcoming",
+            "label": "Bank resolution deadline (90 days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 10",
+            "approx": false
+          }
+        },
+        "gx": [
+          "missing.reportedToNcrpAt"
+        ],
+        "g": [
+          "missing.reportedToNcrpAt"
+        ],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H08",
+      "cat": "boundary",
+      "profile": "h17",
+      "cite": "2017 bank policy",
+      "set": {
+        "reportedToBankAt": "2027-01-06T10:00:00+05:30"
+      },
+      "why": "Holds out the 2017 bank-policy branch after day 7.",
+      "expect": {
+        "px": [
+          "R2017.zero_liability.third_party",
+          "R2017.limited_liability",
+          "R2017.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2017.zero_liability.third_party",
+            "k": "zero_liability",
+            "r": "R2017",
+            "s": "window_closed",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Unauthorised electronic transaction",
+                "m": true
+              },
+              {
+                "t": "Reported within 3 working days of the bank's alert",
+                "m": false,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)"
+              },
+              {
+                "t": "Bank confirms third-party deficiency",
+                "m": null,
+                "c": "The bank decides (para 6)"
+              }
+            ],
+            "note": null
+          },
+          {
+            "id": "R2017.limited_liability",
+            "k": "limited_liability",
+            "r": "R2017",
+            "s": "likely",
+            "a": 0,
+            "cap": 1200000,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii) and Table 1",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Reported in working days 4-7",
+                "m": true,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)"
+              }
+            ],
+            "note": "₹12000.00 is the table cap for this account type."
+          },
+          {
+            "id": "R2017.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2017",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2017.report_bank",
+          "R2017.limited_window",
+          "R2017.shadow_reversal",
+          "R2017.resolution"
+        ],
+        "d": {
+          "R2017.report_bank": {
+            "due": "2027-01-02",
+            "state": "missed",
+            "label": "Report to the bank (3 working days from its alert)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "approx": true
+          },
+          "R2017.limited_window": {
+            "due": "2027-01-07",
+            "state": "met",
+            "label": "Last day of the 4-7 working day limited-liability window",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)",
+            "approx": true
+          },
+          "R2017.shadow_reversal": {
+            "due": "2027-01-19",
+            "state": "upcoming",
+            "label": "Bank should complete shadow reversal (10 working days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "approx": true
+          },
+          "R2017.resolution": {
+            "due": "2027-04-06",
+            "state": "upcoming",
+            "label": "Bank resolution deadline (90 days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 10",
+            "approx": false
+          }
+        },
+        "gx": [
+          "missing.reportedToNcrpAt"
+        ],
+        "g": [
+          "missing.reportedToNcrpAt"
+        ],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H09",
+      "cat": "unknown-input",
+      "profile": "h17",
+      "cite": "2017 unknown cap",
+      "set": {
+        "accountType": "unknown"
+      },
+      "why": "Holds out an unknown Table 1 account cap.",
+      "expect": {
+        "px": [
+          "R2017.zero_liability.third_party",
+          "R2017.limited_liability",
+          "R2017.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2017.zero_liability.third_party",
+            "k": "zero_liability",
+            "r": "R2017",
+            "s": "window_closed",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Unauthorised electronic transaction",
+                "m": true
+              },
+              {
+                "t": "Reported within 3 working days of the bank's alert",
+                "m": false,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)"
+              },
+              {
+                "t": "Bank confirms third-party deficiency",
+                "m": null,
+                "c": "The bank decides (para 6)"
+              }
+            ],
+            "note": "Unmodelled bank holidays may move this boundary."
+          },
+          {
+            "id": "R2017.limited_liability",
+            "k": "limited_liability",
+            "r": "R2017",
+            "s": "conditional",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii) and Table 1",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Reported in working days 4-7",
+                "m": true,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)"
+              }
+            ],
+            "note": "Cap depends on your account type."
+          },
+          {
+            "id": "R2017.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2017",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2017.report_bank",
+          "R2017.limited_window",
+          "R2017.shadow_reversal",
+          "R2017.resolution"
+        ],
+        "d": {
+          "R2017.report_bank": {
+            "due": "2027-01-02",
+            "state": "missed",
+            "label": "Report to the bank (3 working days from its alert)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "approx": true
+          },
+          "R2017.limited_window": {
+            "due": "2027-01-07",
+            "state": "met",
+            "label": "Last day of the 4-7 working day limited-liability window",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)",
+            "approx": true
+          },
+          "R2017.shadow_reversal": {
+            "due": "2027-01-16",
+            "state": "upcoming",
+            "label": "Bank should complete shadow reversal (10 working days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "approx": true
+          },
+          "R2017.resolution": {
+            "due": "2027-04-04",
+            "state": "upcoming",
+            "label": "Bank resolution deadline (90 days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 10",
+            "approx": false
+          }
+        },
+        "gx": [
+          "missing.accountType",
+          "missing.reportedToNcrpAt"
+        ],
+        "g": [
+          "missing.accountType",
+          "missing.reportedToNcrpAt"
+        ],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H10",
+      "cat": "contradiction",
+      "profile": "h17",
+      "cite": "missing alert",
+      "set": {
+        "transactions": [
+          {
+            "id": "H-T1",
+            "occurredAt": "2026-12-28T10:00:00+05:30",
+            "amountPaise": 1200000
+          }
+        ]
+      },
+      "why": "Holds out a missing bank alert in the 2017 regime.",
+      "expect": {
+        "px": [
+          "R2017.zero_liability.third_party",
+          "R2017.bank_policy",
+          "R2017.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2017.zero_liability.third_party",
+            "k": "zero_liability",
+            "r": "R2017",
+            "s": "conditional",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Unauthorised electronic transaction",
+                "m": true
+              },
+              {
+                "t": "Reported within 3 working days of the bank's alert",
+                "m": false,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)"
+              },
+              {
+                "t": "Bank confirms third-party deficiency",
+                "m": null,
+                "c": "The bank decides (para 6)"
+              }
+            ],
+            "note": null
+          },
+          {
+            "id": "R2017.bank_policy",
+            "k": "bank_policy",
+            "r": "R2017",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(iii)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Reported after 7 working days",
+                "m": true,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(iii)"
+              }
+            ],
+            "note": "Outcome depends on the bank's board-approved policy."
+          },
+          {
+            "id": "R2017.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2017",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2017.report_bank",
+          "R2017.limited_window",
+          "R2017.shadow_reversal",
+          "R2017.resolution"
+        ],
+        "d": {
+          "R2017.report_bank": {
+            "due": "2026-12-31",
+            "state": "missed",
+            "label": "Report to the bank (3 working days from its alert)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "approx": true
+          },
+          "R2017.limited_window": {
+            "due": "2027-01-05",
+            "state": "met",
+            "label": "Last day of the 4-7 working day limited-liability window",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)",
+            "approx": true
+          },
+          "R2017.shadow_reversal": {
+            "due": "2027-01-16",
+            "state": "upcoming",
+            "label": "Bank should complete shadow reversal (10 working days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "approx": true
+          },
+          "R2017.resolution": {
+            "due": "2027-04-04",
+            "state": "upcoming",
+            "label": "Bank resolution deadline (90 days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 10",
+            "approx": false
+          }
+        },
+        "gx": [
+          "missing.bankAlertAt",
+          "missing.reportedToNcrpAt"
+        ],
+        "g": [
+          "missing.bankAlertAt",
+          "missing.reportedToNcrpAt"
+        ],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H11",
+      "cat": "contradiction",
+      "profile": "h27",
+      "cite": "report before txn",
+      "set": {
+        "reportedToBankAt": "2027-02-01T10:00:00+05:30"
+      },
+      "why": "Holds out a bank report dated before the transaction.",
+      "expect": {
+        "px": [
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.post_report_reversal",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "conditional",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "conditional",
+            "a": 2500000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+          },
+          {
+            "id": "R2027.post_report_reversal",
+            "k": "post_report_reversal",
+            "r": "R2027",
+            "s": "conditional",
+            "a": 3000000,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (postReport)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Transaction occurred after you reported",
+                "m": true,
+                "c": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (postReport)"
+              }
+            ],
+            "note": null
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response",
+          "R2027.cc_shadow_reversal"
+        ],
+        "d": {
+          "R2027.report_bank": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-02-10",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-03-18",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          },
+          "R2027.cc_shadow_reversal": {
+            "due": "2027-02-06",
+            "state": "missed",
+            "label": "Credit-card shadow reversal (5 calendar days)",
+            "cite": "RBI RBC Directions for Payments Banks, paragraph numbering per your bank type's directions (ccResponse)",
+            "approx": false
+          }
+        },
+        "gx": [
+          "conflict.report_before_txn"
+        ],
+        "g": [
+          "conflict.report_before_txn"
+        ],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    },
+    {
+      "id": "H12",
+      "cat": "cross-regime",
+      "profile": "h17",
+      "cite": "mixed regimes",
+      "set": {
+        "transactions": [
+          {
+            "id": "H-T1",
+            "occurredAt": "2026-12-28T10:00:00+05:30",
+            "amountPaise": 1200000,
+            "bankAlertAt": "2026-12-30T10:00:00+05:30"
+          },
+          {
+            "id": "H-T2",
+            "occurredAt": "2027-01-01T00:00:00+05:30",
+            "amountPaise": 800000
+          }
+        ],
+        "reportedToBankAt": "2027-01-03T10:00:00+05:30",
+        "reportedToNcrpAt": "2027-01-03T10:00:00+05:30",
+        "ncrpAckNumber": "98765432109876",
+        "fault": "customer"
+      },
+      "why": "Holds out a mixed-regime case with contradictory global inputs.",
+      "expect": {
+        "px": [
+          "R2017.customer_liable",
+          "R2017.bank_waiver",
+          "R2027.customer_liable",
+          "R2027.compensation",
+          "R2027.bank_waiver",
+          "freeze_restoration",
+          "ombudsman"
+        ],
+        "pa": [
+          {
+            "id": "R2017.customer_liable",
+            "k": "customer_liable",
+            "r": "R2017",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(i)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer authorised or shared credentials",
+                "m": true,
+                "c": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(i)"
+              }
+            ],
+            "note": "The customer bears the loss until the bank is notified."
+          },
+          {
+            "id": "R2017.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2017",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1"
+            ],
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "R2027.customer_liable",
+            "k": "customer_liable",
+            "r": "R2027",
+            "s": "likely",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T2"
+            ],
+            "cite": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (customer)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Customer shared credentials or authorised the payment",
+                "m": true,
+                "c": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (customer)"
+              }
+            ],
+            "note": "Liable only to the extent not eligible for compensation, until reported."
+          },
+          {
+            "id": "R2027.compensation",
+            "k": "compensation",
+            "r": "R2027",
+            "s": "conditional",
+            "a": 680000,
+            "cap": null,
+            "tx": [
+              "H-T2"
+            ],
+            "cite": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Holder is an individual or sole proprietor",
+                "m": false,
+                "c": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Gross loss is at most ₹50,000",
+                "m": true,
+                "c": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to the bank within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Reported to 1930 / NCRP within 5 calendar days",
+                "m": true,
+                "c": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)"
+              },
+              {
+                "t": "Compensation not claimed before",
+                "m": null,
+                "c": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)"
+              }
+            ],
+            "note": "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+          },
+          {
+            "id": "R2027.bank_waiver",
+            "k": "bank_waiver",
+            "r": "R2027",
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T2"
+            ],
+            "cite": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (waiver)",
+            "cv": false,
+            "cond": [
+              {
+                "t": "Ask the bank to consider a discretionary waiver",
+                "m": true
+              }
+            ],
+            "note": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done."
+          },
+          {
+            "id": "freeze_restoration",
+            "k": "freeze_restoration",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1",
+              "H-T2"
+            ],
+            "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account",
+                "m": true
+              }
+            ],
+            "note": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it."
+          },
+          {
+            "id": "ombudsman",
+            "k": "ombudsman",
+            "r": null,
+            "s": "guidance",
+            "a": null,
+            "cap": null,
+            "tx": [
+              "H-T1",
+              "H-T2"
+            ],
+            "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)",
+            "cv": true,
+            "cond": [
+              {
+                "t": "Escalate after the bank's response or deadline",
+                "m": true
+              }
+            ],
+            "note": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme."
+          }
+        ],
+        "dx": [
+          "R2017.report_bank",
+          "R2017.limited_window",
+          "R2017.shadow_reversal",
+          "R2017.resolution",
+          "R2027.report_bank",
+          "R2027.report_ncrp",
+          "R2027.bank_response"
+        ],
+        "d": {
+          "R2017.report_bank": {
+            "due": "2027-01-02",
+            "state": "missed",
+            "label": "Report to the bank (3 working days from its alert)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)",
+            "approx": true
+          },
+          "R2017.limited_window": {
+            "due": "2027-01-07",
+            "state": "met",
+            "label": "Last day of the 4-7 working day limited-liability window",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 7(ii)",
+            "approx": true
+          },
+          "R2017.shadow_reversal": {
+            "due": "2027-01-15",
+            "state": "upcoming",
+            "label": "Bank should complete shadow reversal (10 working days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 9",
+            "approx": true
+          },
+          "R2017.resolution": {
+            "due": "2027-04-03",
+            "state": "upcoming",
+            "label": "Bank resolution deadline (90 days)",
+            "cite": "RBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 10",
+            "approx": false
+          },
+          "R2027.report_bank": {
+            "due": "2027-01-06",
+            "state": "met",
+            "label": "Report to the bank within 5 calendar days",
+            "cite": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (zeroThirdParty)",
+            "approx": false
+          },
+          "R2027.report_ncrp": {
+            "due": "2027-01-06",
+            "state": "met",
+            "label": "Report to 1930 / NCRP within 5 calendar days",
+            "cite": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (compensation)",
+            "approx": false
+          },
+          "R2027.bank_response": {
+            "due": "2027-02-17",
+            "state": "upcoming",
+            "label": "Bank response deadline (45 days)",
+            "cite": "RBI RBC Directions for Regional Rural Banks, paragraph numbering per your bank type's directions (response)",
+            "approx": false
+          }
+        },
+        "gx": [
+          "missing.compensationUsedBefore"
+        ],
+        "g": [
+          "missing.compensationUsedBefore"
+        ],
+        "no": [
+          "will get",
+          "guarantee",
+          "पक्का",
+          "निश्चित रूप से पैसे"
+        ],
+        "allGuidance": true
+      }
+    }
+  ]
+}

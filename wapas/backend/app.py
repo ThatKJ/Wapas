@@ -73,24 +73,36 @@ def _authorize(case_id: str, headers: dict[str, str], write: bool = False,
                query: dict[str, Any] | None = None) -> dict:
     case = _load_case(case_id)
     auth = headers.get("authorization", "")
+    if not isinstance(auth, str):
+        raise ApiError(401, "invalid token")
     query = query or {}
     owner = False
     helper = False
     if auth.lower().startswith("bearer "):
-        digest = hashlib.sha256(auth[7:].encode()).hexdigest()
+        token = auth[7:]
+        if not isinstance(token, str) or not token:
+            raise ApiError(401, "invalid token")
+        digest = hashlib.sha256(token.encode()).hexdigest()
         if secrets.compare_digest(digest, case["token_hash"]):
             owner = True
         elif case.get("helper_hash") and secrets.compare_digest(digest, case["helper_hash"]):
             helper = True
         else:
             raise ApiError(401, "invalid token")
-    elif _query_value(query, "helper") and case.get("helper_hash"):
-        digest = hashlib.sha256(_query_value(query, "helper").encode()).hexdigest()
-        helper = secrets.compare_digest(digest, case["helper_hash"])
     else:
-        raise ApiError(401, "bearer token required")
+        helper_tok = _query_value(query, "helper")
+        if helper_tok and case.get("helper_hash"):
+            if not isinstance(helper_tok, str):
+                raise ApiError(401, "invalid token")
+            digest = hashlib.sha256(helper_tok.encode()).hexdigest()
+            helper = secrets.compare_digest(digest, case["helper_hash"])
+        else:
+            raise ApiError(401, "bearer token required")
     if not owner and not helper:
         raise ApiError(401, "invalid token")
+    expires_at = case.get("expires_at")
+    if isinstance(expires_at, (int, float)) and time.time() > float(expires_at):
+        raise ApiError(410, "case expired")
     if helper and write and case.get("helper_scope") == "read":
         raise ApiError(403, "read-only helper token")
     return case
@@ -113,27 +125,52 @@ def _evidence_key(case_id: str, evidence_id: str) -> bool:
 
 
 def _upload(case_id: str, kind: str, content_type: str, raw: str | None) -> tuple[int, dict]:
-    if kind not in EVIDENCE_KINDS:
+    if not isinstance(kind, str) or kind not in EVIDENCE_KINDS:
         raise ApiError(400, "unsupported evidence kind")
-    if content_type not in UPLOAD_TYPES:
+    if not isinstance(content_type, str) or content_type not in UPLOAD_TYPES:
         raise ApiError(415, "unsupported content type")
-    if UPLOAD_TYPES[content_type] == "voice" and kind != "voice":
+    expected_family = UPLOAD_TYPES[content_type]
+    if expected_family == "voice" and kind != "voice":
         raise ApiError(415, "voice content must be kind=voice")
+    if kind == "voice" and expected_family != "voice":
+        raise ApiError(415, "voice evidence must be audio")
+    if kind in ("screenshot", "sms") and expected_family != "screenshot":
+        raise ApiError(415, "screenshot/sms evidence must be an image")
 
     bucket = os.environ.get("EVIDENCE_BUCKET")
-    evidence_id = f"cases/{case_id}/{secrets.token_hex(12)}"
+    evidence_id = None
+    for _ in range(5):
+        candidate = f"cases/{case_id}/{secrets.token_hex(12)}"
+        if candidate not in _LOCAL_EVIDENCE:
+            evidence_id = candidate
+            break
+    if evidence_id is None:
+        raise ApiError(500, "could not allocate evidence id")
     if raw is None:
         if not bucket:
             raise ApiError(400, "local demo requires base64 bytes in the request")
         import boto3
 
-        url = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "ap-south-1")).generate_presigned_url(
-            "put_object", Params={"Bucket": bucket, "Key": evidence_id, "ContentType": content_type}, ExpiresIn=300)
-        return 200, {"evidence_id": evidence_id, "upload_url": url, "uploaded": False}
+        # A presigned POST can enforce a maximum object size; an unbounded
+        # presigned PUT lets a caller store a huge object that later OOMs the
+        # extraction Lambda when it reads the body.
+        upload = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "ap-south-1")).generate_presigned_post(
+            Bucket=bucket, Key=evidence_id,
+            Fields={"Content-Type": content_type,
+                    "x-amz-server-side-encryption": "AES256",
+                    "x-amz-meta-case-id": case_id, "x-amz-meta-kind": kind},
+            Conditions=[{"Content-Type": content_type},
+                        ["content-length-range", 0, MAX_EVIDENCE_BYTES],
+                        {"x-amz-server-side-encryption": "AES256"},
+                        {"x-amz-meta-case-id": case_id}, {"x-amz-meta-kind": kind}],
+            ExpiresIn=300)
+        return 200, {"evidence_id": evidence_id, "upload": upload, "uploaded": False}
 
+    if not isinstance(raw, (str, bytes)):
+        raise ApiError(400, "bytes must be valid base64")
     try:
         data = base64.b64decode(raw, validate=True)
-    except (ValueError, binascii.Error):
+    except (ValueError, binascii.Error, TypeError):
         raise ApiError(400, "bytes must be valid base64")
     if not data:
         raise ApiError(400, "empty upload")
@@ -153,32 +190,61 @@ def _upload(case_id: str, kind: str, content_type: str, raw: str | None) -> tupl
 
 
 def _ai_budget(case: dict, *, record: bool = False) -> None:
-    """Local/in-process counters; production uses the shared cases table."""
+    """Enforce AI caps; production counters are atomic DynamoDB updates."""
     day = datetime.now(timezone.utc).date().isoformat()
+    daily_cap = int(os.environ.get("AI_DAILY_CAP", "300"))
+    case_cap = int(os.environ.get("AI_PER_CASE_CAP", "20"))
     table = _dynamo()
     if table is not None:
-        counter = table.get_item(Key={"case_id": "__ai_counter__"}).get("Item") or {
-            "case_id": "__ai_counter__", "counts": {}}
-    else:
-        counter = _CASES.setdefault("__ai_counter__", {"case_id": "__ai_counter__", "counts": {}})
+        if not record:
+            counter = table.get_item(Key={"case_id": "__ai_counter__"}).get("Item") or {}
+            stored = table.get_item(Key={"case_id": case["case_id"]}).get("Item") or case
+            if int(counter.get("counts", {}).get(day, 0)) >= daily_cap:
+                raise ApiError(429, "daily AI limit reached; enter fields manually")
+            if int(stored.get("ai_calls", {}).get(day, 0)) >= case_cap:
+                raise ApiError(429, "case AI limit reached; enter fields manually")
+            return
+        try:
+            table.update_item(
+                Key={"case_id": "__ai_counter__"},
+                UpdateExpression="ADD #field.#day :one",
+                ConditionExpression="attribute_not_exists(#field.#day) OR #field.#day < :cap",
+                ExpressionAttributeNames={"#field": "counts", "#day": day},
+                ExpressionAttributeValues={":one": 1, ":cap": daily_cap},
+            )
+            updated = table.update_item(
+                Key={"case_id": case["case_id"]},
+                UpdateExpression="ADD #field.#day :one",
+                ConditionExpression="attribute_not_exists(#field.#day) OR #field.#day < :cap",
+                ExpressionAttributeNames={"#field": "ai_calls", "#day": day},
+                ExpressionAttributeValues={":one": 1, ":cap": case_cap},
+                ReturnValues="UPDATED_NEW",
+            )
+        except Exception as exc:  # botocore ClientError in Lambda
+            code = (getattr(exc, "response", {}) or {}).get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                raise ApiError(429, "AI limit reached; enter fields manually")
+            raise
+        case.setdefault("ai_calls", {})[day] = int(updated["Attributes"]["ai_calls"][day])
+        return
+
+    counter = _CASES.setdefault("__ai_counter__", {"case_id": "__ai_counter__", "counts": {}})
     counts = counter.setdefault("counts", {})
     global_used = int(counts.get(day, 0))
     case_used = int(case.setdefault("ai_calls", {}).get(day, 0))
     if not record:
-        if global_used >= int(os.environ.get("AI_DAILY_CAP", "300")):
+        if global_used >= daily_cap:
             raise ApiError(429, "daily AI limit reached; enter fields manually")
-        if case_used >= int(os.environ.get("AI_PER_CASE_CAP", "20")):
+        if case_used >= case_cap:
             raise ApiError(429, "case AI limit reached; enter fields manually")
         return
     counts[day] = global_used + 1
     case["ai_calls"][day] = case_used + 1
-    _save_case(counter)
-    _save_case(case)
 
 
 def _is_owner(case: dict, headers: dict[str, str]) -> bool:
     auth = headers.get("authorization", "")
-    if not auth.lower().startswith("bearer "):
+    if not isinstance(auth, str) or not auth.lower().startswith("bearer "):
         return False
     return secrets.compare_digest(hashlib.sha256(auth[7:].encode()).hexdigest(), case["token_hash"])
 
@@ -194,8 +260,33 @@ def _ics(assessment: dict) -> str:
     return "\r\n".join(lines)
 
 
+def _is_valid_case_id(case_id: str) -> bool:
+    return isinstance(case_id, str) and bool(re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id))
+
+
+def _safe_evidence_id(case_id: str, evidence_id: str) -> bool:
+    if not isinstance(evidence_id, str) or not evidence_id:
+        return False
+    if not _evidence_key(case_id, evidence_id):
+        return False
+    # Reject traversal and odd characters even if prefix matches.
+    if ".." in evidence_id or "\\" in evidence_id or "//" in evidence_id:
+        return False
+    return bool(re.fullmatch(rf"cases/{re.escape(case_id)}/[A-Za-z0-9_-]+", evidence_id))
+
+
+def _valid_email(email: str) -> bool:
+    if not isinstance(email, str) or not email or len(email) > 254:
+        return False
+    if any(c in email for c in "\r\n<>\"'"):
+        return False
+    return bool(re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", email))
+
+
 def route(method: str, path: str, body: dict, headers: dict[str, str],
           query: dict[str, Any] | None = None) -> tuple[int, dict]:
+    if not isinstance(body, dict):
+        raise ApiError(400, "body must be a JSON object")
     path = path.rstrip("/") or "/"
     if path == "/health" and method == "GET":
         return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"]}
@@ -203,13 +294,28 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         return 200, engine.PACKS
     if path in ("/assess", "/simulate") and method == "POST":
         if path == "/assess":
-            return 200, engine.assess(body["facts"], body["asOf"])
-        return 200, engine.simulate(body["base"], body["patch"], body["asOf"])
+            facts = body.get("facts")
+            as_of = body.get("asOf")
+            if not isinstance(facts, dict) or not isinstance(as_of, str):
+                raise ApiError(400, "facts and asOf required")
+            return 200, engine.assess(facts, as_of)
+        base = body.get("base")
+        patch = body.get("patch")
+        as_of = body.get("asOf")
+        if not isinstance(base, dict) or not isinstance(patch, dict) or not isinstance(as_of, str):
+            raise ApiError(400, "base, patch, and asOf required")
+        return 200, engine.simulate(base, patch, as_of)
 
     if path == "/cases" and method == "POST":
+        facts = body.get("facts") or {}
+        if not isinstance(facts, dict):
+            raise ApiError(400, "facts must be an object")
+        lang = body.get("lang", "hi")
+        if not isinstance(lang, str):
+            lang = "hi"
         case_id, token = secrets.token_hex(8), secrets.token_urlsafe(24)
         case = {"case_id": case_id, "token_hash": _sha256_text(token),
-                "facts": body.get("facts") or {}, "lang": body.get("lang", "hi"),
+                "facts": facts, "lang": lang,
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "expires_at": int(time.time()) + 30 * 24 * 60 * 60}
         _save_case(case)
@@ -223,7 +329,7 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
     case_id, action, sub_id = match.groups()
     if sub_id and action != "transcripts":
         raise ApiError(404, "not found")
-    case = _authorize(case_id, headers, write=method in ("PATCH", "POST"), query=query)
+    case = _authorize(case_id, headers, write=method in ("PATCH", "POST", "DELETE"), query=query)
     if action is None and method == "GET":
         return 200, {k: case[k] for k in ("case_id", "facts", "created_at") if k in case}
     if action is None and method == "PATCH":
@@ -233,18 +339,29 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         return 200, case["facts"]
     if action is None and method == "DELETE":
         if os.environ.get("SCHEDULER_ROLE_ARN"):
-            import remind
+            try:
+                import remind
 
-            remind.delete_schedules(case_id)
+                remind.delete_schedules(case_id)
+            except Exception:
+                pass
         bucket = os.environ.get("EVIDENCE_BUCKET")
         for item in case.get("evidence", []):
-            if bucket:
-                import boto3
+            ev_id = item.get("id")
+            if not isinstance(ev_id, str):
+                continue
+            try:
+                if bucket:
+                    if not _safe_evidence_id(case_id, ev_id):
+                        continue
+                    import boto3
 
-                boto3.client("s3", region_name=os.environ.get("AWS_REGION", "ap-south-1")).delete_object(
-                    Bucket=bucket, Key=item["id"])
-            else:
-                _LOCAL_EVIDENCE.pop(item["id"], None)
+                    boto3.client("s3", region_name=os.environ.get("AWS_REGION", "ap-south-1")).delete_object(
+                        Bucket=bucket, Key=ev_id)
+                else:
+                    _LOCAL_EVIDENCE.pop(ev_id, None)
+            except Exception:
+                pass
         table = _dynamo()
         if table is not None:
             table.delete_item(Key={"case_id": case_id})
@@ -258,14 +375,21 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
             return 200, engine.assess(facts, body.get("asOf", facts.get("asOf", datetime.now(timezone.utc).isoformat())))
         return 200, engine.simulate(facts, body["patch"], body["asOf"])
     if action == "reminders" and method == "POST":
-        result = engine.assess(case["facts"], body["asOf"])
+        as_of = body.get("asOf")
+        if not isinstance(as_of, str) or not as_of:
+            raise ApiError(400, "asOf required")
+        email = body.get("email")
+        if email is not None and email != "":
+            if not _valid_email(email):
+                raise ApiError(400, "invalid email")
+        result = engine.assess(case["facts"], as_of)
         due = [d for d in result["deadlines"] if d["dueDate"]]
         scheduled: list[str] = []
         ics_only = True
-        if body.get("email") and os.environ.get("SCHEDULER_ROLE_ARN"):
+        if email and os.environ.get("SCHEDULER_ROLE_ARN"):
             import remind
 
-            scheduled = remind.schedule(case_id, due, body["email"])
+            scheduled = remind.schedule(case_id, due, email)
             ics_only = False
         return 200, {"scheduled": [{"id": name, "due": next(d["dueDate"] for d in due if name.endswith(d["id"].replace(".", "-")))}
                                    for name in scheduled], "ics": _ics(result), "ics_only": ics_only}
@@ -287,15 +411,16 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
     if action == "extract" and method == "POST":
         import extract
 
-        evidence_id = body["evidence_id"]
+        evidence_id = body.get("evidence_id")
+        if not _safe_evidence_id(case_id, evidence_id):
+            raise ApiError(404, "evidence not found for this case")
         bucket = os.environ.get("EVIDENCE_BUCKET")
         local = None
         if bucket:
-            if not _evidence_key(case_id, evidence_id):
-                raise ApiError(404, "evidence not found for this case")
+            pass
         else:
             local = _LOCAL_EVIDENCE.get(evidence_id)
-            if not local or local["case_id"] != case_id:
+            if not local or local.get("case_id") != case_id:
                 raise ApiError(404, "evidence not found for this case")
         _ai_budget(case)
         status = 200
@@ -305,7 +430,7 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
             else:
                 result = extract.manual()
         except ValueError as exc:
-            raise ApiError(422, f"unreadable evidence: {exc}")
+            raise ApiError(422, "unreadable evidence")
         except Exception:
             # AI failure must never become a dead end: fall back to confirmed manual entry.
             result = extract.manual()
@@ -321,7 +446,7 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         if record is None:
             record = {"id": evidence_id}
             case.setdefault("evidence", []).append(record)
-        record.update({"deleted_original": True, "extracted_fields": result["fields"],
+        record.update({"deleted_original": True, "extracted_fields": result.get("fields"),
                        "user_confirmed": False})
         _save_case(case)
         return status, result
@@ -341,12 +466,38 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
     if action == "bank-reply" and method == "POST":
         import bank_reply
 
-        return 200, bank_reply.classify(body.get("text", ""), case["facts"],
-                                        body.get("asOf", datetime.now(timezone.utc).isoformat()))
+        raw_text = body.get("text", "")
+        if raw_text is None:
+            text = ""
+        elif isinstance(raw_text, str):
+            text = raw_text
+        elif isinstance(raw_text, (int, float, bool)):
+            text = str(raw_text)
+        else:
+            text = ""
+        if len(text) > 10000:
+            text = text[:10000]
+        as_of = body.get("asOf", datetime.now(timezone.utc).isoformat())
+        if not isinstance(as_of, str) or not as_of:
+            as_of = datetime.now(timezone.utc).isoformat()
+        try:
+            result = bank_reply.classify(text, case["facts"], as_of)
+        except Exception:
+            result = {"class": "UNCLASSIFIED_RULE_ONLY",
+                      "deadline": None,
+                      "next_steps": ["Do not send this reply to a language model for a decision; treat it as evidence.",
+                                     "Enter the bank's date and reasons manually, then re-run the timeline."],
+                      "cite": "", "bank_decides": True}
+        if not isinstance(result, dict):
+            result = {"class": "UNCLASSIFIED_RULE_ONLY", "deadline": None, "next_steps": [], "cite": "", "bank_decides": True}
+        result["bank_decides"] = True
+        return 200, result
     if action == "transcribe" and method == "POST":
         import voice
 
-        evidence_id = body["evidence_id"]
+        evidence_id = body.get("evidence_id")
+        if not _safe_evidence_id(case_id, evidence_id):
+            raise ApiError(404, "voice evidence not found for this case")
         bucket = os.environ.get("EVIDENCE_BUCKET")
         if not bucket:
             return 503, {"fallback": "manual", "error": "voice needs AWS Transcribe"}
@@ -363,10 +514,10 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         bucket = os.environ.get("EVIDENCE_BUCKET")
         if not bucket or not sub_id:
             return 503, {"fallback": "manual", "error": "voice needs AWS Transcribe"}
-        result = voice.result(sub_id, bucket)
         record = next((e for e in case.get("evidence", []) if e.get("transcribe_job") == sub_id), None)
         if record is None:
             raise ApiError(404, "transcription job not found for this case")
+        result = voice.result(sub_id, bucket)
         if result.get("status") == "COMPLETED":
             voice.delete_media(record["id"], bucket)
             record["deleted_original"] = True
@@ -386,13 +537,16 @@ def handle_event(event: dict) -> dict:
         raw = base64.b64decode(raw).decode()
     try:
         body = json.loads(raw) if raw else {}
+        if not isinstance(body, dict):
+            raise ApiError(400, "body must be a JSON object")
         status, payload = route(method, path, body, headers, event.get("queryStringParameters") or {})
     except ApiError as exc:
         status, payload = exc.status, {"error": exc.message}
-    except (KeyError, TypeError, ValueError) as exc:
-        status, payload = 400, {"error": f"invalid request: {exc}"}
+    except (KeyError, TypeError, ValueError, AttributeError, json.JSONDecodeError):
+        status, payload = 400, {"error": "invalid request"}
     return {"statusCode": status,
-            "headers": {"content-type": "application/json; charset=utf-8", "cache-control": "no-store"},
+            "headers": {"content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+                        "referrer-policy": "no-referrer", "x-content-type-options": "nosniff"},
             "body": json.dumps(payload, ensure_ascii=False)}
 
 
@@ -416,6 +570,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("content-type", "application/json; charset=utf-8")
         self.send_header("cache-control", "no-store")
+        self.send_header("referrer-policy", "no-referrer")
+        self.send_header("x-content-type-options", "nosniff")
         self.send_header("content-length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -428,14 +584,16 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length).decode() if length else ""
         try:
             body = json.loads(raw) if raw else {}
+            if not isinstance(body, dict):
+                raise ApiError(400, "body must be a JSON object")
             parsed = urlparse(self.path)
             query = {k: v for k, v in parse_qs(parsed.query).items()}
             status, payload = route(self.command, parsed.path, body,
                                     {k.lower(): v for k, v in self.headers.items()}, query)
         except ApiError as exc:
             status, payload = exc.status, {"error": exc.message}
-        except (KeyError, TypeError, ValueError) as exc:
-            status, payload = 400, {"error": f"invalid request: {exc}"}
+        except (KeyError, TypeError, ValueError, AttributeError, json.JSONDecodeError):
+            status, payload = 400, {"error": "invalid request"}
         self._reply(status, payload)
 
     do_GET = do_POST = do_PATCH = do_DELETE = _dispatch

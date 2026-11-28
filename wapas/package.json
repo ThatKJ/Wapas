@@ -7,10 +7,15 @@
     "test:ts": "node --test --experimental-strip-types engine/test/engine.test.ts",
     "test:py": "python3 backend/test_engine.py",
     "test:api": "python3 backend/test_api.py",
+    "test:bank-reply": "node --test --experimental-strip-types engine/test/bank_reply.test.ts && python3 backend/test_bank_reply.py",
+    "test:browser": "python3 tests/browser_journey.py",
+    "test:ui": "python3 tests/ui_audit.py",
+    "test:eval": "python3 eval/evaluate_local.py",
     "typecheck": "tsc -p engine --noEmit",
     "build:engine": "node scripts/build_engine.mjs",
     "validate:infra": "python3 scripts/validate_infra.py",
-    "verify": "npm run test && npm run test:api && npm run build:engine && npm run validate:infra",
+    "verify": "npm run test && npm run test:bank-reply && npm run test:api && npm run build:engine && npm run validate:infra",
+    "verify:all": "npm run verify && npm run typecheck && npm run test:browser && npm run test:ui && npm run test:eval",
     "snapshots": "node --experimental-strip-types engine/test/dump_snapshots.ts"
   },
   "devDependencies": { "typescript": "^5.9.3" }

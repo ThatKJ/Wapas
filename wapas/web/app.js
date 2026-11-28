@@ -1,4 +1,5 @@
 import { assess, simulate, packs } from "./engine/index.js";
+import { classifyBankReply } from "./engine/bank_reply.js";
 
 const I18N = {
   "act.eyebrow": ["सबसे पहले ये दो काम करें", "Do these two things first"],
@@ -19,9 +20,33 @@ const I18N = {
   "intake.amount": ["राशि (₹)", "Amount (₹)"],
   "intake.date": ["लेनदेन की तारीख और समय", "Transaction date and time"],
   "intake.alert": ["बैंक का alert कब आया? (2017 नियमों में ज़रूरी)", "When did the bank alert arrive? (needed for 2017 rules)"],
-  "intake.confirm": ["AI स्क्रीनशॉट पढ़ सकता है, परंतु निर्णय नियम करते हैं — AI नहीं।", "AI can read a screenshot, but rules make the decision — not AI."],
+  "intake.confirm": ["यह ऑफ़लाइन डेमो है: नकली नमूने से सुझाव मिलते हैं; कोई AI मॉडल नहीं चलता और कुछ भेजा नहीं जाता। निर्णय नियम करते हैं।", "This is an offline demo: a labelled synthetic fixture supplies suggestions; no AI model runs and nothing is sent. Rules make the decision."],
+  "intake.referenceOnly": ["पेयी VPA, बैंक और ऐप केवल संदर्भ के लिए हैं; निर्णय इनसे नहीं होता।", "Payee VPA, bank and app are reference-only; rules do not decide from them."],
   "intake.sample": ["नमूना केस भरें", "Fill a sample case"],
   "intake.next": ["जानकारी कन्फ़र्म करें", "Confirm details"],
+  "intake.uploadTitle": ["स्क्रीनशॉट से फ़ील्ड निकालें (वैकल्पिक)", "Suggest fields from a screenshot (optional)"],
+  "intake.uploadLede": ["यह डेमो ऑफ़लाइन है: कोई AI मॉडल नहीं चलता। नमूना चुनने पर आपको सुझाव दिखते हैं; आप ही उन्हें कन्फ़र्म करते हैं।", "This demo is offline: no AI model runs. A synthetic sample produces suggestions; you confirm every field."],
+  "intake.file": ["स्क्रीनशॉट / SMS छवि (.png, .jpg, .webp)", "Screenshot / SMS image (.png, .jpg, .webp)"],
+  "intake.synthetic": ["नकली (synthetic) नमूना लोड करें", "Load synthetic sample"],
+  "intake.extract": ["फ़ील्ड सुझाव दें", "Suggest fields"],
+  "intake.noFile": ["पहले एक छवि चुनें या नकली नमूना लोड करें।", "Choose an image or load the synthetic sample first."],
+  "intake.working": ["स्थानीय रूप से जाँच रहे हैं…", "Checking locally…"],
+  "intake.noModel": ["कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।", "No model is configured; no field was read automatically. Fill in the fields below."],
+  "intake.syntheticResult": ["ये सुझाव एक नकली नमूने से हैं — OCR/AI नहीं। कन्फ़र्म करने पर ही निर्णय इनका उपयोग करेगा।", "These suggestions come from a synthetic fixture — not OCR/AI. Rules use them only after you confirm."],
+  "intake.confirmFields": ["मैं इन फ़ील्डों की पुष्टि करता/करती हूँ", "I confirm these fields"],
+  "intake.confirmed": ["पुष्टि हुई। सुझाव अब नियम-इनपुट हैं; आप इन्हें बदल सकते हैं।", "Confirmed. The suggestions are now rule inputs; you can still change them."],
+  "b.eyebrow": ["बैंक का जवाब", "Bank reply"],
+  "b.title": ["जवाब पढ़ें, निर्णय बैंक का", "Read the reply; the bank decides"],
+  "b.lede": ["यह केवल नियम-आधारित मार्गदर्शिका है। यह निश्चित नहीं करती कि पैसे मिलेंगे या नहीं; कोई मॉडल नहीं चलता।", "Rule-based routing only. It does not promise money; no model runs."],
+  "b.text": ["बैंक ने क्या लिखा? (पाठ)", "What did the bank write? (text)"],
+  "b.placeholder": ["उदाहरण: We reject the claim because the OTP was shared.", "Example: We reject the claim because the OTP was shared."],
+  "b.sample": ["नमूना जवाब भरें", "Fill sample reply"],
+  "b.analyse": ["जवाब वर्गीकृत करें", "Classify reply"],
+  "b.next": ["अगला: सबूत", "Next: evidence"],
+  "b.empty": ["पहले बैंक का जवाब लिखें या नमूना भरें।", "Enter the bank reply or fill the sample first."],
+  "b.bankDecides": ["अंतिम निर्णय बैंक का है; यह केवल अगला कदम दिखाता है।", "The bank makes the final decision; this only shows a next step."],
+  "b.deadline": ["निर्धारित तारीख़", "deadline"],
+  "b.noDeadline": ["कोई सत्यापित निर्धारित तारीख़ नहीं", "no verified deadline"],
   "q.eyebrow": ["कुछ और सवाल", "A few more questions"],
   "q.title": ["आपके अधिकार किन नियमों से चलेंगे?", "Which rules apply to you?"],
   "q.bank": ["बैंक का प्रकार", "Bank type"],
@@ -42,6 +67,7 @@ const I18N = {
   "t.why": ["क्यों? (RBI पैराग्राफ)", "Why? (RBI paragraph)"],
   "t.trace": ["निर्णय का हिसाब", "Decision trace"],
   "t.next": ["अगला: सबूत", "Next: evidence"],
+  "t.bank": ["बैंक ने जवाब दिया?", "Bank replied?"],
   "g.eyebrow": ["फ़ाइल तैयार करने से पहले", "Before filing"],
   "g.title": ["क्या-क्या गायब है?", "What is missing?"],
   "g.next": ["केस पैकेट बनाएँ", "Build the case packet"],
@@ -52,7 +78,7 @@ const I18N = {
   "p.ics": ["कैलेंडर फ़ाइल (.ics)", "Calendar file (.ics)"],
   "pr.eyebrow": ["गोपनीयता", "Privacy"],
   "pr.title": ["आपका डेटा, आपका नियंत्रण", "Your data, your control"],
-  "pr.lede": ["यह डेमो ब्राउज़र में चलता है; कोई सूचना भेजी नहीं जाती। स्क्रीनशॉट को AI पढ़ने के बाद मूल फ़ाइल हटा दी जाती है। हर निर्णय नियमों से आता है, AI से नहीं।", "This demo runs in your browser; nothing is sent. Every decision comes from rules, not AI."],
+  "pr.lede": ["यह डेमो ब्राउज़र में चलता है; कोई सूचना भेजी नहीं जाती। चुनी गई फ़ाइल केवल इसी टैब में रहती है और रीफ़्रेश पर हट जाती है। हर निर्णय नियमों से आता है, AI से नहीं।", "This demo runs in your browser; nothing is sent. A chosen file stays only in this tab and is cleared on refresh. Every decision comes from rules, not AI."],
   "pr.reset": ["केस हटाएँ / रीसेट करें", "Delete case / reset"],
   "pr.tests": ["नियम-परीक्षण देखें", "View rule tests"],
   "pr.helper": ["सहायक दृश्य (केवल पढ़ें)", "Helper view (read-only)"],
@@ -64,6 +90,47 @@ const I18N = {
   "nav.privacy": ["गोपनीयता", "Privacy"],
 };
 
+// Rule outputs stay canonical in the engine; only the presentation is translated.
+// The raw class is kept in data-class so tests and traces are unaffected.
+const BANK_CLASS_I18N = {
+  NO_REPLY_YET: ["अभी कोई जवाब नहीं", "No reply yet"],
+  SILENT_PAST_DEADLINE: ["निर्धारित समय बीत गया — कोई जवाब नहीं", "Past deadline — no reply"],
+  REJECTED_NEGLIGENCE: ["खारिज — ग्राहक-दोष का दावा", "Rejected — customer-fault allegation"],
+  REJECTED_NO_REASON: ["खारिज — कारण नहीं बताया", "Rejected — no reason given"],
+  REJECTED_WITH_REASON: ["खारिज — कारण बताया गया", "Rejected — reason given"],
+  PARTIAL: ["आंशिक भुगतान", "Partial payment"],
+  RESOLVED: ["पूरी राशि वापस", "Fully resolved"],
+  UNCLASSIFIED_RULE_ONLY: ["अस्पष्ट — केवल नियम-मार्गदर्शन", "Unclassified — rule guidance only"],
+};
+const BANK_STEP_I18N = {
+  "Send a written reminder to the bank quoting the deadline and ask for a reasoned decision.":
+    "निर्धारित तारीख़ का उल्लेख करके बैंक को लिखित अनुस्मारक भेजें और कारणसहित निर्णय माँगें।",
+  "Keep the delivery proof. Escalate to the RBI Ombudsman after the applicable waiting period.":
+    "डिलीवरी का प्रमाण रखें। लागू प्रतीक्षा अवधि के बाद RBI लोकपाल के पास जाएँ।",
+  "Keep the credit and record the exact amount and date.":
+    "जमा राशि रखें और सही राशि व तारीख़ दर्ज करें।",
+  "Ask in writing for the balance under the cited paragraph and for reasons for the short payment.":
+    "उद्धृत पैराग्राफ के अंतर्गत शेष राशि और कम भुगतान के कारण लिखित रूप में माँगें।",
+  "Confirm the full amount in your account statement and keep the bank message.":
+    "खाते के स्टेटमेंट में पूरी राशि जाँचें और बैंक का संदेश रखें।",
+  "Cancel unused reminders, but keep the case packet until the statement arrives.":
+    "अनावश्यक अनुस्मारक रद्द करें, पर स्टेटमेंट आने तक केस पैकेट रखें।",
+  "Ask the bank to state the specific paragraph and evidence for its customer-fault finding.":
+    "बैंक से वह विशिष्ट पैराग्राफ और सबूत माँगें जिसके आधार पर उसने ग्राहक-दोष माना है।",
+  "Reply with your timeline and 1930 acknowledgement; the bank decides, but must give reasons.":
+    "अपनी समयरेखा और 1930 की पावती के साथ जवाब दें; निर्णय बैंक का है, पर कारण देने होंगे।",
+  "Ask for the missing written reasons and the paragraph the bank relied on.":
+    "गायब लिखित कारण और बैंक द्वारा अवलंबित पैराग्राफ माँगें।",
+  "If the reply is late or unreasoned, escalate to the RBI Ombudsman with the case packet.":
+    "यदि जवाब देर से आया या बिना कारण का है, तो केस पैकेट के साथ RBI लोकपाल के पास जाएँ।",
+  "Do not send this reply to a language model for a decision; treat it as evidence.":
+    "इस जवाब को निर्णय के लिए किसी भाषा मॉडल को न भेजें; इसे सबूत मानें।",
+  "Enter the bank's date and reasons manually, then re-run the timeline.":
+    "बैंक की तारीख़ और कारण मैन्युअली दर्ज करें, फिर समयरेखा दोबारा चलाएँ।",
+};
+const bankLabel = (c) => (BANK_CLASS_I18N[c] ?? [c, c])[state.lang === "hi" ? 0 : 1];
+const bankStep = (s) => state.lang === "hi" ? (BANK_STEP_I18N[s] ?? s) : s;
+
 const state = {
   lang: "hi", regime: "R2027", day: 2, baseDay: 2,
   helper: new URLSearchParams(location.search).has("helper"),
@@ -72,6 +139,7 @@ const state = {
   bankCategory: "commercial", accountType: "savings", fault: "customer",
   holderType: "individual", usedBefore: false,
   events: { ncrp: null, bank: null },
+  upload: null, extraction: null, extractionConfirmed: false,
 };
 
 const $ = (s) => document.querySelector(s);
@@ -102,17 +170,20 @@ function renderI18n() {
   document.documentElement.lang = state.lang;
   document.body.classList.toggle("hi", state.lang === "hi");
   $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   $("#langToggle").textContent = state.lang === "hi" ? "English" : "हिन्दी";
   renderTimeline();
 }
 function applyHelperMode() {
   if (!state.helper) return;
   $("#helperBanner").hidden = false;
-  for (const id of ["inAmount", "inDate", "inUtr", "inAlert", "inBank", "inAccount", "inHolder", "inUsed", "daySlider"]) {
+  for (const id of ["inAmount", "inDate", "inUtr", "inAlert", "inBank", "inAccount", "inHolder", "inUsed",
+    "daySlider", "regimeToggle", "screenshotFile", "loadSynthetic", "extractFields", "bankReplyText",
+    "bankSample", "analyseReply"]) {
     const el = $(`#${id}`);
     if (el) el.disabled = true;
   }
-  $$('input[name="fault"], #toIntake, #toQuestions, #useSample').forEach(el => { el.disabled = true; });
+  $$('input[name="fault"], #toIntake, #toQuestions, #useSample, .tick').forEach(el => { el.disabled = true; });
 }
 function show(name) {
   $$(".screen").forEach(s => { s.hidden = s.id !== `screen-${name}`; });
@@ -178,7 +249,7 @@ function renderTimeline() {
     { day: state.day, label: state.lang === "hi" ? "1930 + बैंक" : "1930 + bank" },
     { day: 12, label: state.lang === "hi" ? "आज" : "Today" },
   ];
-  $("#events").innerHTML = pins.map(pin => `<span class="pin" style="left:${pos(pin.day)}"><b>${addDays(state.txnDate.slice(0, 10), pin.day)}</b>${pin.label}</span>`).join("");
+  $("#events").innerHTML = pins.map(pin => `<span class="pin ${pin.day <= 0 ? "edge-left" : pin.day >= 12 ? "edge-right" : ""}" style="left:${pos(pin.day)}"><b>${addDays(state.txnDate.slice(0, 10), pin.day)}</b>${pin.label}</span>`).join("");
   $("#trace").innerHTML = result.trace.map(x => `<div class="trace-row"><code>${x.ruleId} · ${x.cite}</code><br>${x.result}</div>`).join("") +
     p.conditions.map(c => `<div class="trace-row">${c.met === true ? "✓" : c.met === false ? "✗" : "?"} ${c.text}${c.cite ? ` <code>${c.cite}</code>` : ""}</div>`).join("");
   $("#allPaths").innerHTML = `<div class="card"><h2>${state.lang === "hi" ? "सभी रास्ते" : "All remaining paths"}</h2>` +
@@ -201,6 +272,7 @@ async function renderPacket() {
     `${hi ? "विषय" : "Subject"}: ${hi ? "अनधिकृत लेनदेन — क्षतिपूर्ति / शून्य देयता के लिए आवेदन" : "Unauthorised transaction — claim under RBI rules"}\n\n` +
     `${hi ? "मेरे पास निम्नलिखित अधिकार हैं" : "My position under the applicable RBI rules"}: ${headline}\n${sub}\n\n` +
     `${hi ? "तथ्य" : "Facts"}: ${facts.transactions[0].occurredAt} · ${rupees(facts.transactions[0].amountPaise)} · UTR ${facts.utr || facts.transactions[0].id}\n` +
+    `${hi ? "फ़ील्ड स्रोत" : "Field source"}: ${state.extractionConfirmed ? (hi ? "उपयोगकर्ता ने सुझाव कन्फ़र्म किए" : "user-confirmed suggestions") : (hi ? "मैन्युअल प्रविष्टि" : "manual entry")}\n` +
     `${hi ? "बैंक को सूचना" : "Reported to bank"}: ${facts.reportedToBankAt}\n${hi ? "1930 / NCRP" : "1930 / NCRP"}: ${facts.reportedToNcrpAt} · ACK ${facts.ncrpAckNumber}\n\n` +
     `${hi ? "समय सीमा" : "Deadlines"}:\n${deadlines}\n\n` +
     `${hi ? "अनुरोध" : "Request"}: ${hi ? "उपरोक्त RBI पैराग्राफ के अनुसार निर्णय दें; अस्वीकार का कारण लिखें।" : "Decide under the cited RBI paragraphs and give written reasons for any rejection."}\n\n` +
@@ -225,6 +297,148 @@ async function renderPacket() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+}
+
+/* local-only extraction and bank-reply helpers (no model, no AWS) */
+const EXTRACT_FIELDS = ["utr", "amount_paise", "txn_at", "payee_vpa", "bank", "app"];
+const SYNTHETIC_PROPOSALS = {
+  fields: { utr: "UPIREF123456789", amount_paise: 1850000, txn_at: "2027-01-10T10:00",
+    payee_vpa: "synthetic-payee@upi", bank: "commercial", app: "UPI" },
+  confidence: { utr: 0.95, amount_paise: 0.92, txn_at: 0.9, payee_vpa: 0.75, bank: 0.7, app: 0.8 },
+  warnings: ["synthetic.fixture", "check.payee_vpa", "check.bank"],
+};
+
+function makeEl(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function setStatus(message) { $("#uploadStatus").textContent = message; }
+
+async function setUpload(file, synthetic = false) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { setStatus(t("intake.noFile")); return; }
+  if (file.size > 2 * 1024 * 1024) { setStatus(t("intake.noFile")); return; }
+  const bytes = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+  const preview = $("#uploadPreview");
+  if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.dataset.url = url;
+  preview.hidden = false;
+  state.upload = { name: file.name, type: file.type, size: file.size, sha256: hex, file, synthetic };
+  state.extraction = null;
+  state.extractionConfirmed = false;
+  $("#extractResult").replaceChildren();
+  setStatus(`${file.name} · ${file.size} bytes · SHA-256 ${hex.slice(0, 24)}…`);
+}
+
+function loadSyntheticSample() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 560; canvas.height = 240;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#0F5E5A"; ctx.font = "bold 26px sans-serif";
+  ctx.fillText("SYNTHETIC SAMPLE — NOT A REAL PAYMENT", 20, 38);
+  ctx.fillStyle = "#1D1B16"; ctx.font = "22px sans-serif";
+  ctx.fillText("UTR: UPIREF123456789", 20, 90);
+  ctx.fillText("Amount: Rs 18,500", 20, 130);
+  ctx.fillText("Date: 2027-01-10 10:00", 20, 170);
+  ctx.fillText("Payee: synthetic-payee@upi", 20, 210);
+  canvas.toBlob(blob => {
+    const file = new File([blob], "synthetic-sample.png", { type: "image/png" });
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      $("#screenshotFile").files = transfer.files;
+    } catch { /* state.upload is enough for this offline demo */ }
+    void setUpload(file, true);
+  }, "image/png");
+}
+
+async function suggestFields() {
+  if (!state.upload) { setStatus(t("intake.noFile")); return; }
+  setStatus(t("intake.working"));
+  await new Promise(resolve => setTimeout(resolve, 30));
+  // Offline demo: only the labelled synthetic fixture yields proposals. A real
+  // uploaded image never gets invented fields or a hidden model call.
+  const proposal = state.upload.synthetic ? SYNTHETIC_PROPOSALS : {
+    fields: Object.fromEntries(EXTRACT_FIELDS.map(k => [k, null])),
+    confidence: Object.fromEntries(EXTRACT_FIELDS.map(k => [k, 0])),
+    warnings: EXTRACT_FIELDS.map(k => `manual.${k}`),
+  };
+  state.extraction = proposal;
+  state.extractionConfirmed = false;
+  setStatus(state.upload.synthetic ? t("intake.syntheticResult") : t("intake.noModel"));
+  const box = $("#extractResult");
+  box.replaceChildren();
+  const card = makeEl("div", "card");
+  card.append(makeEl("h2", "", state.lang === "hi" ? "सुझाव — पुष्टि करें" : "Suggestions — confirm each field"));
+  for (const key of EXTRACT_FIELDS) {
+    const wrap = makeEl("div", "extract-field");
+    const head = makeEl("span", "extract-field-head");
+    head.append(makeEl("b", "", key), document.createTextNode(" "),
+      makeEl("span", "confidence", `confidence ${Number(proposal.confidence[key] ?? 0).toFixed(2)}`));
+    wrap.append(head);
+    const label = makeEl("label", "field");
+    label.append(makeEl("span", "", key));
+    const input = makeEl("input");
+    input.dataset.extractField = key;
+    input.type = key === "amount_paise" ? "number" : key === "txn_at" ? "datetime-local" : "text";
+    input.value = proposal.fields[key] ?? "";
+    input.min = key === "amount_paise" ? "1" : "";
+    if (state.helper) input.disabled = true;
+    label.append(input);
+    wrap.append(label);
+    card.append(wrap);
+  }
+  const warnings = makeEl("ul", "warning-list");
+  for (const warning of proposal.warnings) warnings.append(makeEl("li", "", warning));
+  card.append(warnings);
+  card.append(makeEl("p", "hint", t("intake.referenceOnly")));
+  const confirm = makeEl("button", "button primary", t("intake.confirmFields"));
+  confirm.id = "confirmFields";
+  confirm.type = "button";
+  const nothingSuggested = EXTRACT_FIELDS.every(key => !proposal.fields[key]);
+  confirm.disabled = state.helper || nothingSuggested;
+  if (nothingSuggested) confirm.textContent = state.lang === "hi" ? "मैन्युअल रूप से भरें" : "Fill in manually";
+  confirm.onclick = confirmFields;
+  card.append(confirm);
+  box.append(card);
+}
+
+function confirmFields() {
+  const values = Object.fromEntries(EXTRACT_FIELDS.map(key =>
+    [key, $(`[data-extract-field="${key}"]`)?.value?.trim() ?? ""]));
+  const amount = Number(values.amount_paise);
+  if (Number.isFinite(amount) && amount > 0) $("#inAmount").value = String(Math.round(amount / 100));
+  if (values.txn_at) $("#inDate").value = values.txn_at;
+  if (values.utr) $("#inUtr").value = values.utr;
+  const bankSelect = $("#inBank");
+  if (values.bank && [...bankSelect.options].some(o => o.value === values.bank)) bankSelect.value = values.bank;
+  state.extractionConfirmed = true;
+  state.extraction = { ...state.extraction, fields: values, user_confirmed: true };
+  setStatus(t("intake.confirmed"));
+}
+
+function analyseReply() {
+  const text = $("#bankReplyText").value;
+  const out = $("#bankReplyOut");
+  out.replaceChildren();
+  if (!text.trim()) { out.append(makeEl("p", "", t("b.empty"))); return; }
+  const result = classifyBankReply(text, factsFor(state.day), asOf());
+  const card = makeEl("div", "bank-result");
+  const label = makeEl("div", "class", bankLabel(result.class));
+  label.dataset.class = result.class;
+  card.append(label);
+  card.append(makeEl("p", "", `${t("b.bankDecides")} ${result.deadline ? `${t("b.deadline")} ${result.deadline}` : t("b.noDeadline")} · ${result.cite}`));
+  const steps = makeEl("ol");
+  for (const step of result.next_steps) steps.append(makeEl("li", "", bankStep(step)));
+  card.append(steps);
+  out.append(card);
 }
 
 /* wiring */
@@ -263,6 +477,13 @@ $("#regimeToggle").onclick = () => {
   renderTimeline();
 };
 $("#showTrace").onclick = () => { const d = $("#traceBox"); d.open = !d.open; };
+$("#toBank").onclick = () => show("bank");
+$("#bankSample").onclick = () => { $("#bankReplyText").value = "We reject the claim because the OTP was shared."; };
+$("#analyseReply").onclick = analyseReply;
+$("#bankToGaps").onclick = () => show("gaps");
+$("#loadSynthetic").onclick = loadSyntheticSample;
+$("#extractFields").onclick = () => { void suggestFields(); };
+$("#screenshotFile").onchange = (e) => { void setUpload(e.target.files?.[0]); };
 $("#toGaps").onclick = () => show("gaps");
 $("#toPacket").onclick = () => show("packet");
 $("#resetCase").onclick = () => location.reload();

@@ -21,16 +21,17 @@ Resources:
     Type: AWS::Serverless::Api
     Properties:
       StageName: !Ref Stage
-      Cors:
-        AllowMethods: "'GET,POST,PATCH,DELETE,OPTIONS'"
-        AllowHeaders: "'content-type,authorization'"
-        AllowOrigin: "'*'"
+      # No CORS block: CloudFront serves the static app and the API from one
+      # distribution, so browser calls are same-origin. A DomainName-based
+      # AllowOrigin would create a WapasApi <-> WebDistribution dependency cycle.
 
   WapasFunction:
     Type: AWS::Serverless::Function
     Properties:
       Handler: app.lambda_handler
       CodeUri: ../backend
+      # Explicit name lets the scheduler target be derived without a self-Ref.
+      FunctionName: !Sub 'wapas-${Stage}'
       ReservedConcurrentExecutions: 5
       Events:
         Any:
@@ -52,7 +53,7 @@ Resources:
           BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
           SES_SENDER: !Ref SesSender
           SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
-          REMINDER_LAMBDA_ARN: !GetAtt WapasFunction.Arn
+          REMINDER_LAMBDA_ARN: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:wapas-${Stage}'
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref CasesTable }
         - S3CrudPolicy: { BucketName: !Ref EvidenceBucket }
@@ -89,7 +90,7 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: [lambda:InvokeFunction]
-                Resource: !GetAtt WapasFunction.Arn
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:wapas-${Stage}'
 
   CasesTable:
     Type: AWS::DynamoDB::Table
@@ -145,7 +146,7 @@ Resources:
         MinTTL: 0
         ParametersInCacheKeyAndForwardedToOrigin:
           CookiesConfig: { CookieBehavior: none }
-          HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type] }
+          HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type, origin] }
           QueryStringsConfig: { QueryStringBehavior: all }
           EnableAcceptEncodingGzip: false
           EnableAcceptEncodingBrotli: false
@@ -172,6 +173,16 @@ Resources:
           CachedMethods: [GET, HEAD, OPTIONS]
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
         CacheBehaviors:
+          - PathPattern: /health
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachePolicyId: !Ref ApiCachePolicy
+          - PathPattern: /cases
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, POST, OPTIONS]
+            CachePolicyId: !Ref ApiCachePolicy
           - PathPattern: /cases/*
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https

@@ -1,0 +1,295 @@
+"""Browser-level journey checks and screenshot capture for Wapas.
+
+Runs a real Chromium via Playwright against a temporary local static server.
+No AWS and no external service is contacted. Results are saved to
+artifacts/browser_report.json; screenshots to artifacts/screenshots/.
+"""
+from __future__ import annotations
+
+import json
+import re
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+ART = ROOT / "artifacts"
+SHOTS = ART / "screenshots"
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_: Any) -> None:
+        pass
+
+
+def serve() -> tuple[ThreadingHTTPServer, str]:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(WEB)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_port}"
+
+
+def main() -> int:
+    ART.mkdir(exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    server, base = serve()
+    report: dict[str, Any] = {"base": base, "desktop": [], "mobile": [], "console_errors": [], "page_errors": []}
+    issues: list[dict[str, str]] = []
+
+    def note(area: str, message: str) -> None:
+        issues.append({"area": area, "issue": message})
+
+    def shot(page: Any, name: str) -> str:
+        path = SHOTS / f"{name}.png"
+        page.screenshot(path=str(path), full_page=True)
+        return str(path.relative_to(ROOT))
+
+    def hook(page: Any, label: str) -> None:
+        page.on("console", lambda msg: report["console_errors"].append(f"{label}: {msg.text}")
+                if msg.type == "error" else None)
+        page.on("pageerror", lambda exc: report["page_errors"].append(f"{label}: {exc}"))
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for label, size in (("desktop", {"width": 1440, "height": 900}),
+                            ("mobile", {"width": 390, "height": 844})):
+            ctx = browser.new_context(viewport=size, device_scale_factor=1, accept_downloads=True)
+            page = ctx.new_page()
+            hook(page, label)
+            page.goto(base, wait_until="networkidle")
+            report[label].append({"step": "act", "screenshot": shot(page, f"{label}-01-act")})
+            if label == "desktop":
+                if not page.locator("#screen-act").is_visible():
+                    note(label, "Act Now screen is not visible on load")
+                page.locator("#toIntake").click()
+            else:
+                page.locator("#toIntake").click()
+            page.wait_for_timeout(100)
+            report[label].append({"step": "intake", "screenshot": shot(page, f"{label}-02-intake")})
+            page.locator("#loadSynthetic").click()
+            page.wait_for_timeout(150)
+            if not page.locator("#uploadPreview").is_visible():
+                note(label, "Synthetic screenshot preview did not appear")
+            page.locator("#extractFields").click()
+            page.wait_for_timeout(150)
+            if page.locator("[data-extract-field]").count() != 6:
+                note(label, "Synthetic extraction did not show six confirmable fields")
+            report[label].append({"step": "extraction", "screenshot": shot(page, f"{label}-02b-extraction")})
+            page.locator("#confirmFields").click()
+            if page.locator("#inAmount").input_value() != "18500":
+                note(label, "Confirmed extraction did not populate the amount input")
+            if page.locator("#inUtr").input_value() != "UPIREF123456789":
+                note(label, "Confirmed extraction did not populate the UTR input")
+            page.locator("#toQuestions").click()
+            page.wait_for_timeout(100)
+            report[label].append({"step": "questions", "screenshot": shot(page, f"{label}-03-questions")})
+            page.locator("#inBank").select_option("commercial")
+            page.locator("#inAccount").select_option("savings")
+            page.locator("#inHolder").select_option("individual")
+            page.locator("#inUsed").select_option("false")
+            page.locator("input[name=fault][value=third_party]").check()
+            page.locator("#toTimeline").click()
+            page.wait_for_timeout(150)
+            verdict = page.locator("#verdict").inner_text()
+            if not verdict.strip():
+                note(label, "Timeline verdict is empty")
+            if page.locator(".path-row").count() == 0:
+                note(label, "Timeline shows no pathways")
+            report[label].append({"step": "timeline", "verdict": verdict,
+                                  "screenshot": shot(page, f"{label}-04-timeline")})
+            page.locator("#daySlider").fill("6")
+            page.locator("#daySlider").dispatch_event("input")
+            page.wait_for_timeout(100)
+            diff = page.locator("#diff").inner_text()
+            if not diff.strip():
+                note(label, "Counterfactual diff is empty after moving report day to 6")
+            report[label].append({"step": "counterfactual", "diff": diff,
+                                  "screenshot": shot(page, f"{label}-05-counterfactual")})
+            page.locator("#showTrace").click()
+            if not page.locator("#traceBox").evaluate("(e) => e.open"):
+                note(label, "Trace disclosure did not open")
+            report[label].append({"step": "trace", "screenshot": shot(page, f"{label}-06-trace")})
+            page.locator("#toBank").click()
+            page.locator("#bankSample").click()
+            page.locator("#analyseReply").click()
+            bank_class = page.locator("#bankReplyOut .class").get_attribute("data-class")
+            if bank_class != "REJECTED_NEGLIGENCE":
+                note(label, f"Bank reply classifier returned {bank_class!r} for the sample reply")
+            bank_label = page.locator("#bankReplyOut .class").inner_text()
+            if not any("\u0900" <= ch <= "\u097f" for ch in bank_label):
+                note(label, f"Hindi UI did not translate the bank-reply class: {bank_label!r}")
+            if page.locator("#bankReplyOut ol li").count() < 2:
+                note(label, "Bank reply translated next steps did not render")
+            report[label].append({"step": "bank_reply", "class": bank_class, "label": bank_label,
+                                  "screenshot": shot(page, f"{label}-06b-bank-reply")})
+            page.locator("#bankToGaps").click()
+            page.wait_for_timeout(100)
+            if page.locator("#gapList li").count() == 0:
+                note(label, "Evidence gaps list is empty")
+            report[label].append({"step": "gaps", "screenshot": shot(page, f"{label}-07-gaps")})
+            page.locator("[data-go=packet]").click()
+            page.wait_for_timeout(150)
+            packet = page.locator("#packetText").inner_text()
+            if "1930" not in packet and "NCRP" not in packet:
+                note(label, "Case packet missing 1930/NCRP field sheet content")
+            report[label].append({"step": "packet", "length": len(packet),
+                                  "screenshot": shot(page, f"{label}-08-packet")})
+            try:
+                with page.expect_download(timeout=3000) as info:
+                    page.locator("#downloadIcs").click()
+                dl = info.value
+                path = ART / f"{label}-reminders.ics"
+                dl.save_as(str(path))
+                text = path.read_text(encoding="utf-8")
+                if "BEGIN:VCALENDAR" not in text:
+                    note(label, "Downloaded .ics is not a calendar")
+                report[label].append({"step": "calendar", "file": str(path.relative_to(ROOT)),
+                                      "bytes": path.stat().st_size})
+            except Exception as exc:  # noqa: BLE001 - report, do not abort journey
+                note(label, f"Calendar download failed: {type(exc).__name__}")
+            page.locator("[data-go=privacy]").click()
+            page.wait_for_timeout(100)
+            report[label].append({"step": "privacy", "screenshot": shot(page, f"{label}-09-privacy")})
+            page.locator("#langToggle").click()
+            page.wait_for_timeout(100)
+            if page.locator("html").get_attribute("lang") != "en":
+                note(label, "Language toggle did not switch html lang to en")
+            report[label].append({"step": "english", "screenshot": shot(page, f"{label}-10-english")})
+            page.locator("#resetCase").click()
+            page.wait_for_timeout(300)
+            if not page.locator("#screen-act").is_visible():
+                note(label, "Case deletion/reset did not return to Act Now")
+            overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            if overflow > 1:
+                note(label, f"Horizontal overflow of {overflow}px")
+            report[label].append({"step": "reset", "overflow_px": overflow})
+            ctx.close()
+
+        # Real uploaded file must never trigger invented fields or a model call.
+        ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+        page = ctx.new_page()
+        hook(page, "upload-real")
+        page.goto(base, wait_until="networkidle")
+        page.locator("#toIntake").click()
+        png = ART / "synthetic-upload.png"
+        if not png.exists():
+            from PIL import Image, ImageDraw
+            img = Image.new("RGB", (420, 180), "white")
+            draw = ImageDraw.Draw(img)
+            draw.text((12, 12), "SYNTHETIC UPLOAD - no OCR available", fill="black")
+            img.save(png)
+        page.locator("#screenshotFile").set_input_files(str(png))
+        page.wait_for_timeout(150)
+        page.locator("#extractFields").click()
+        page.wait_for_timeout(150)
+        values = page.locator("[data-extract-field]").evaluate_all("els => els.map(e => e.value)")
+        if any(values):
+            note("upload-real", f"Real upload invented field values: {values}")
+        if page.locator(".warning-list li").count() == 0:
+            note("upload-real", "Real upload did not show manual-entry warnings")
+        report["upload_real"] = {"values": values, "screenshot": shot(page, "desktop-14-real-upload")}
+        page.locator("#toQuestions").click()
+        page.locator("#toTimeline").click()
+        page.locator("#toBank").click()
+        page.locator("#analyseReply").click()
+        empty_text = page.locator("#bankReplyOut").inner_text()
+        if not empty_text.strip() or page.locator("#bankReplyOut .class").count():
+            note("bank-empty", "Empty bank reply did not show an explicit empty state")
+        report["bank_empty"] = {"screenshot": shot(page, "desktop-15-bank-empty")}
+        ctx.close()
+
+        # Refresh at a mid-flow screen must reset safely, not resume a half-written case.
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        page = ctx.new_page()
+        hook(page, "refresh")
+        page.goto(base, wait_until="networkidle")
+        page.locator("#toIntake").click()
+        page.locator("#loadSynthetic").click()
+        page.wait_for_timeout(150)
+        page.locator("#extractFields").click()
+        page.wait_for_timeout(100)
+        page.locator("#confirmFields").click()
+        page.locator("#toQuestions").click()
+        page.locator("#toTimeline").click()
+        errors_before = len(report["page_errors"])
+        page.reload(wait_until="networkidle")
+        if not page.locator("#screen-act").is_visible():
+            note("refresh", "Refresh did not return safely to Act Now")
+        if len(report["page_errors"]) > errors_before:
+            note("refresh", "Refresh raised a page error")
+        report["refresh"] = {"screenshot": shot(page, "mobile-16-refresh")}
+        ctx.close()
+
+        # Tests page and helper view.
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        hook(page, "tests")
+        page.goto(f"{base}/tests.html", wait_until="networkidle")
+        page.wait_for_timeout(300)
+        summary = page.locator("#summary").inner_text()
+        match = re.search(r"(\d+)\s*/\s*(\d+)", summary)
+        report["tests_page"] = {"summary": summary, "screenshot": shot(page, "desktop-11-tests")}
+        if not match or match.group(1) != match.group(2):
+            note("tests", f"Browser fixture page failed: {summary}")
+        ctx.close()
+
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        page = ctx.new_page()
+        hook(page, "helper")
+        page.goto(f"{base}/index.html?helper=demo-read", wait_until="networkidle")
+        page.wait_for_timeout(200)
+        if not page.locator("#helperBanner").is_visible():
+            note("helper", "Helper banner is not visible")
+        if not page.locator("#inAmount").is_disabled():
+            note("helper", "Helper mode leaves fact inputs editable")
+        if not page.locator("#regimeToggle").is_disabled():
+            note("helper", "Helper mode leaves the regime toggle editable")
+        if any(not page.locator(".tick").nth(i).is_disabled() for i in range(page.locator(".tick").count())):
+            note("helper", "Helper mode leaves event ticks editable")
+        report["helper"] = {"screenshot": shot(page, "mobile-12-helper")}
+        ctx.close()
+
+        # Keyboard navigation and malformed input on a fresh context.
+        ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+        page = ctx.new_page()
+        hook(page, "keyboard")
+        page.goto(base, wait_until="networkidle")
+        page.keyboard.press("Tab")
+        focused = page.evaluate("document.activeElement && document.activeElement.tagName")
+        report["keyboard"] = {"first_focus": focused}
+        if focused in (None, "BODY"):
+            note("keyboard", "Tab did not move focus to an interactive element")
+        sequence = []
+        for _ in range(12):
+            page.keyboard.press("Tab")
+            sequence.append(page.evaluate("""() => { const e = document.activeElement;
+              return `${e.tagName}:${e.id || (e.textContent || '').trim().slice(0, 18)}`; }"""))
+        report["keyboard"]["tab_sequence"] = sequence
+        body_stops = [x for x in sequence if x.startswith("BODY:")]
+        interactive = [x for x in sequence if not x.startswith("BODY:")]
+        if len(body_stops) > 1 or len(set(interactive)) < 8:
+            note("keyboard", f"Tab sequence did not traverse interactive controls: {sequence}")
+        page.locator("#toIntake").click()
+        page.locator("#inAmount").fill("abc")
+        page.locator("#toQuestions").click()
+        page.wait_for_timeout(100)
+        if not page.locator("#screen-questions").is_visible():
+            note("error-state", "Invalid amount blocked the flow instead of falling back safely")
+        report["error_state"] = {"screenshot": shot(page, "desktop-13-invalid-amount")}
+        ctx.close()
+        browser.close()
+
+    report["issues"] = issues
+    (ART / "browser_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"browser journey: {len(issues)} issues; report at artifacts/browser_report.json")
+    for item in issues:
+        print(f"- {item['area']}: {item['issue']}")
+    return 0 if not issues else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

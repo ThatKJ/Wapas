@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "web", "engine");
 mkdirSync(outDir, { recursive: true });
-for (const name of ["types", "index"]) {
+for (const name of ["types", "index", "bank_reply"]) {
   const source = readFileSync(join(root, "engine", "src", `${name}.ts`), "utf8");
   const js = stripTypeScriptTypes(source, { mode: "strip" })
     .replaceAll(/(from\s+["']\.\/[\w-]+)\.ts(["'])/g, "$1.js$2");
@@ -21,4 +21,4 @@ copyFileSync(join(root, "engine", "test", "fixtures", "cases.json"), join(root, 
 // Lambda cannot read ../engine, so ship the same rules file inside the package.
 mkdirSync(join(root, "backend", "rules"), { recursive: true });
 copyFileSync(join(root, "engine", "rules", "packs.json"), join(root, "backend", "rules", "packs.json"));
-console.log("built web/engine/index.js, web/rules/packs.json, web/fixtures/cases.json and backend/rules/packs.json");
+console.log("built web/engine/index.js, web/engine/bank_reply.js, web/rules/packs.json, web/fixtures/cases.json and backend/rules/packs.json");

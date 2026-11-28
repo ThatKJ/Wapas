@@ -39,7 +39,8 @@ def fields_from_text(text: str) -> dict[str, Any]:
         confidence["utr"] = 0.75
     vpa = re.search(r"[\w.\-]+@[\w.\-]+", text)
     if vpa:
-        out["payee_vpa"] = vpa.group(0)
+        # Sentence-ending punctuation is not part of the VPA.
+        out["payee_vpa"] = vpa.group(0).rstrip(".-")
         confidence["payee_vpa"] = 0.8
     when = re.search(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:\d{2})?", text)
     if when:
@@ -50,11 +51,15 @@ def fields_from_text(text: str) -> dict[str, Any]:
         if when:
             out["txn_at"] = when.group(0)
             confidence["txn_at"] = 0.5
-    for bank in ("HDFC", "ICICI", "SBI", "Axis", "Kotak", "Yes Bank", "IndusInd"):
-        if bank.lower() in text.lower():
-            out["bank"] = bank
-            confidence["bank"] = 0.7
-            break
+    # Whole-word match: a bank token inside a VPA (e.g. "...@oksbi") is not a
+    # bank statement and must not become an extracted bank field.
+    banks = {"HDFC": "HDFC", "ICICI": "ICICI", "SBI": "SBI", "AXIS": "Axis",
+             "KOTAK": "Kotak", "YES BANK": "Yes Bank", "INDUSIND": "IndusInd"}
+    bank = re.search(r"\b(HDFC|ICICI|SBI|Axis|Kotak|Yes\s+Bank|IndusInd)\b", text, re.I)
+    if bank:
+        key = re.sub(r"\s+", " ", bank.group(1)).upper()
+        out["bank"] = banks.get(key, bank.group(1))
+        confidence["bank"] = 0.7
     for app in ("GPay", "PhonePe", "Paytm", "BHIM"):
         if app.lower() in text.lower():
             out["app"] = app

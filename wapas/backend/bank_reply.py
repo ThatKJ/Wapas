@@ -50,7 +50,9 @@ def classify(text: str, facts: dict, as_of: str) -> dict[str, Any]:
         kind = "RESOLVED"
         steps = ["Confirm the full amount in your account statement and keep the bank message.",
                  "Cancel unused reminders, but keep the case packet until the statement arrives."]
-    elif any(word in low for word in NEGLECTION):
+    elif any(word in low for word in NEGLECTION) and any(word in low for word in REJECTION):
+        # A customer-fault finding is a kind of rejection: require a rejection
+        # cue so "OTP verification pending" is not mis-routed.
         kind = "REJECTED_NEGLIGENCE"
         steps = ["Ask the bank to state the specific paragraph and evidence for its customer-fault finding.",
                  "Reply with your timeline and 1930 acknowledgement; the bank decides, but must give reasons."]

@@ -55,7 +55,7 @@ def manual() -> dict:
 
 
 def extract(evidence_id: str, bucket: str, *, region: str = "ap-south-1") -> dict:
-    """Invoke Bedrock on one image, then delete the original object."""
+    """Invoke Bedrock on one image; delete the original only after a valid result."""
     import boto3
 
     s3 = boto3.client("s3", region_name=region)
@@ -64,24 +64,28 @@ def extract(evidence_id: str, bucket: str, *, region: str = "ap-south-1") -> dic
     content_type = obj["ContentType"]
     if not content_type.startswith("image/"):
         raise ValueError("unsupported content type")
+    declared = int(obj.get("ContentLength") or 0)
+    if declared > 2 * 1024 * 1024:
+        raise ValueError("image too large")
     image_bytes = obj["Body"].read()
     if len(image_bytes) > 2 * 1024 * 1024:
         raise ValueError("image too large")
-    try:
-        response = brt.invoke_model(
-            modelId=MODEL_ID,
-            body=json.dumps({"messages": [{"role": "user", "content": [
-                {"text": PROMPT},
-                {"image": {"format": content_type.split("/")[-1].replace("jpeg", "jpeg"),
-                           "source": {"bytes": base64.b64encode(image_bytes).decode()}}},
-            ]}], "inferenceConfig": {"maxTokens": 700, "temperature": 0.0}}),
-            contentType="application/json", accept="application/json",
-        )
-        model = json.loads(response["body"].read())
-        text = model["output"]["message"]["content"][0]["text"]
-        match = re.search(r"\{.*\}", text, re.S)
-        parsed = json.loads(match.group(0)) if match else {}
-        return validate(parsed)
-    finally:
-        s3.delete_object(Bucket=bucket, Key=evidence_id)
+    response = brt.invoke_model(
+        modelId=MODEL_ID,
+        body=json.dumps({"messages": [{"role": "user", "content": [
+            {"text": PROMPT},
+            {"image": {"format": content_type.split("/")[-1].replace("jpeg", "jpeg"),
+                       "source": {"bytes": base64.b64encode(image_bytes).decode()}}},
+        ]}], "inferenceConfig": {"maxTokens": 700, "temperature": 0.0}}),
+        contentType="application/json", accept="application/json",
+    )
+    model = json.loads(response["body"].read())
+    text = model["output"]["message"]["content"][0]["text"]
+    match = re.search(r"\{.*\}", text, re.S)
+    parsed = json.loads(match.group(0)) if match else {}
+    result = validate(parsed)
+    # A transient Bedrock failure must leave the evidence available for manual
+    # fallback/retry; the bucket lifecycle rule handles eventual cleanup.
+    s3.delete_object(Bucket=bucket, Key=evidence_id)
+    return result
 

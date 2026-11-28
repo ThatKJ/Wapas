@@ -1,0 +1,110 @@
+{
+  "aws_contacted": false,
+  "benchmark_id": "wapas-comparison-abcd-v2",
+  "cases": [
+    {
+      "case_count": 12,
+      "case_group": "extraction",
+      "dataset": "eval/synthetic_extraction_dataset/manifest.jsonl",
+      "provenance": "synthetic"
+    },
+    {
+      "case_count": 12,
+      "case_group": "voice",
+      "dataset": "eval/synthetic_voice_dataset/transcripts.jsonl",
+      "provenance": "synthetic"
+    }
+  ],
+  "component_ablation": "eval/benchmarks/COMPONENT_ABLATION.md",
+  "generated_by": "manual authoring in eval harness (deterministic local artifacts)",
+  "ground_truth": {
+    "blind_holdout": "engine/test/fixtures/holdout.json",
+    "development": "engine/test/fixtures/cases.json",
+    "freeze_record": "engine/test/fixtures/FROZEN.md",
+    "policy": "expectations authored independently and frozen; never edited to match implementation"
+  },
+  "input_hashes": {
+    "eval/evaluate_local.py": "31d37035080923ec463f8f2644845e5734a8d0f2a9015d8dbcd4dddc767114be",
+    "eval/synthetic_extraction_dataset/ext_01_gpay_success.png": "0fde80da3c77f92b7058a7f6c546bfd16953fac2ef0ddf5b700838f4f7edcf21",
+    "eval/synthetic_extraction_dataset/ext_02_phonepe_sms.png": "e0b195baaaac0f39829b535d87c5da9cd31ec9d4df1560731631ac8d0b892f91",
+    "eval/synthetic_extraction_dataset/ext_03_paytm.png": "9458c321038d5437c6169db3d006f2761906b49a86b82b33885af6065552c856",
+    "eval/synthetic_extraction_dataset/ext_04_bhim_missing.png": "3b0081537ba3ed76d6cc82bb40a5165ca19f75779ea47dbd3f2e718060004788",
+    "eval/synthetic_extraction_dataset/ext_05_injection.png": "d4b5326e78280dfa5e8357008d364bcb5f3291fe9b90a058fb682b0dcc2f2edc",
+    "eval/synthetic_extraction_dataset/ext_06_low_confidence.png": "e0e82a2d44cbf1ce723f30829c0e05d97f14f2fcff487c5afef2ce06a0c580b9",
+    "eval/synthetic_extraction_dataset/ext_07_oversized_amount.png": "8ef69f9e066150c70853a5bf6cf9303a2b65f096ff22b3c071196cf7cb833a36",
+    "eval/synthetic_extraction_dataset/ext_08_duplicate_utr.png": "77bab825cdfd2e47c8237ced974400f1c0a81f06b57171494e33612cab4c15bc",
+    "eval/synthetic_extraction_dataset/ext_09_sms_kotak.png": "8ef9c7aabe3527f1cc4ed57c5af09ba6edafada802518fe54a2f45bbbf21c8cd",
+    "eval/synthetic_extraction_dataset/ext_10_manual_fallback.png": "b7efbc07a90142eb317f4f299ac8d96131653a6ef610445bd25dd0880a6a3b1a",
+    "eval/synthetic_extraction_dataset/ext_11_yes_bank.png": "06aebf893b87680d06005ecf3c0203b69d9c679575dbc2f86bbc0d301dbe4b5d",
+    "eval/synthetic_extraction_dataset/ext_12_indusind_partial.png": "5d35091c9642518578b5f2fbb4755f0074c906db9482e20e1e1d384b5a3b5003",
+    "eval/synthetic_extraction_dataset/manifest.jsonl": "b32ed22964bed4bf9d9d1622aa9798e88bd7a51dc336a83c6a47eb1a08b7b15f",
+    "eval/synthetic_voice_dataset/transcripts.jsonl": "4102e1e22862e92294d6a9a65dacec27aee2b5a0dab78fa5917b0f3063a03970"
+  },
+  "notes": [
+    "A/B require an authorized LLM account; C requires independent human operators; none were available.",
+    "D local execution is limited to frozen synthetic fixtures and deterministic parity checks.",
+    "No latency, cost, accuracy or speedup numbers were fabricated."
+  ],
+  "provenance": "synthetic",
+  "variants": [
+    {
+      "aws_dependent": true,
+      "id": "A",
+      "metrics_to_collect": [
+        "exact_decision_match",
+        "monetary_result_paise",
+        "deadlines",
+        "uncertainty",
+        "citation_correctness",
+        "recovery_pathway_match"
+      ],
+      "name": "general-purpose LLM without supplied regulations",
+      "status": "NOT EXECUTED — no authorized AWS account/permissions"
+    },
+    {
+      "aws_dependent": true,
+      "id": "B",
+      "metrics_to_collect": [
+        "exact_decision_match",
+        "monetary_result_paise",
+        "deadlines",
+        "uncertainty",
+        "citation_grounding",
+        "unsupported_claim_rate",
+        "recovery_pathway_match"
+      ],
+      "name": "same LLM with relevant primary RBI regulations",
+      "status": "NOT EXECUTED — no authorized AWS account/permissions"
+    },
+    {
+      "aws_dependent": false,
+      "id": "C",
+      "metrics_to_collect": [
+        "exact_decision_match",
+        "monetary_result_paise",
+        "deadlines",
+        "uncertainty",
+        "citation_correctness",
+        "recovery_pathway_match",
+        "operator_time"
+      ],
+      "name": "manual workflow using official guidance",
+      "status": "DEFINED — NOT EXECUTED (requires independent human operators)"
+    },
+    {
+      "aws_dependent": false,
+      "id": "D",
+      "metrics_to_collect": [
+        "exact_decision_match",
+        "monetary_result_paise",
+        "deadlines",
+        "uncertainty",
+        "citation_correctness",
+        "recovery_pathway_match",
+        "ts_python_parity"
+      ],
+      "name": "Wapas deterministic rules",
+      "status": "EXECUTED LOCALLY on frozen synthetic fixtures only; not an accuracy claim"
+    }
+  ]
+}

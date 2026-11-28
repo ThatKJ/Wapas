@@ -51,7 +51,19 @@
       </div>
       <label class="field"><span>UTR / संदर्भ संख्या</span><input id="inUtr" value="UPIREF123456789"></label>
       <label class="field"><span data-i18n="intake.alert">बैंक का alert कब आया? (2017 नियमों में ज़रूरी)</span><input id="inAlert" type="datetime-local" step="60"></label>
-      <p class="hint" data-i18n="intake.confirm">AI स्क्रीनशॉट पढ़ सकता है, परंतु निर्णय नियम करते हैं — AI नहीं।</p>
+      <div class="card" id="uploadCard">
+        <h2 data-i18n="intake.uploadTitle">स्क्रीनशॉट से फ़ील्ड निकालें (वैकल्पिक)</h2>
+        <p class="hint" data-i18n="intake.uploadLede">यह डेमो ऑफ़लाइन है: कोई AI मॉडल नहीं चलता। नमूना चुनने पर आपको सुझाव दिखते हैं; आप ही उन्हें कन्फ़र्म करते हैं।</p>
+        <label class="field"><span data-i18n="intake.file">स्क्रीनशॉट / SMS छवि (.png, .jpg, .webp)</span><input id="screenshotFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <div class="row buttons">
+          <button class="button secondary" id="loadSynthetic" type="button" data-i18n="intake.synthetic">नकली (synthetic) नमूना लोड करें</button>
+          <button class="button secondary" id="extractFields" type="button" data-i18n="intake.extract">फ़ील्ड सुझाव दें</button>
+        </div>
+        <p class="stamp" id="uploadStatus" role="status" aria-live="polite"></p>
+        <img id="uploadPreview" alt="Uploaded screenshot preview" hidden>
+        <div id="extractResult" aria-live="polite"></div>
+      </div>
+      <p class="hint" data-i18n="intake.confirm">यह ऑफ़लाइन डेमो है: नकली नमूने से सुझाव मिलते हैं; कोई AI मॉडल नहीं चलता और कुछ भेजा नहीं जाता। निर्णय नियम करते हैं।</p>
       <button class="button secondary" id="useSample" type="button" data-i18n="intake.sample">नमूना केस भरें</button>
       <button class="button primary wide" id="toQuestions" type="button" data-i18n="intake.next">जानकारी कन्फ़र्म करें</button>
     </section>
@@ -110,7 +122,7 @@
       <div class="verdict" id="verdict" aria-live="polite"></div>
       <div class="diff" id="diff" aria-live="polite"></div>
       <div class="card chart">
-        <div class="chart-head"><span data-i18n="t.reportDay">मैंने रिपोर्ट किया: दिन <strong id="dayLabel">2</strong></span>
+        <div class="chart-head"><span><span data-i18n="t.reportDay">मैंने रिपोर्ट किया: दिन</span> <strong id="dayLabel">2</strong></span>
           <span class="regime-pill" id="regimePill">2027 नियम</span></div>
         <input id="daySlider" type="range" min="0" max="10" step="1" value="2" aria-label="Report day">
         <div class="band" id="band"></div>
@@ -119,10 +131,25 @@
       <div class="row buttons">
         <button class="button secondary" id="regimeToggle" type="button" data-i18n="t.switch">2017 नियमों में देखें</button>
         <button class="button secondary" id="showTrace" type="button" data-i18n="t.why">क्यों? (RBI पैराग्राफ)</button>
+        <button class="button secondary" id="toBank" type="button" data-i18n="t.bank">बैंक ने जवाब दिया?</button>
       </div>
       <details id="traceBox"><summary data-i18n="t.trace">निर्णय का हिसाब</summary><div id="trace"></div></details>
       <div id="allPaths"></div>
       <button class="button primary wide" id="toGaps" type="button" data-i18n="t.next">अगला: सबूत</button>
+    </section>
+
+    <!-- 4b. Bank reply analyser -->
+    <section class="screen" id="screen-bank" hidden>
+      <p class="eyebrow" data-i18n="b.eyebrow">बैंक का जवाब</p>
+      <h1 data-i18n="b.title">जवाब पढ़ें, निर्णय बैंक का</h1>
+      <p class="lede" data-i18n="b.lede">यह केवल नियम-आधारित मार्गदर्शिका है। यह निश्चित नहीं करती कि पैसे मिलेंगे या नहीं; कोई मॉडल नहीं चलता।</p>
+      <label class="field"><span data-i18n="b.text">बैंक ने क्या लिखा? (पाठ)</span><textarea id="bankReplyText" rows="5" placeholder="उदाहरण: We reject the claim because the OTP was shared." data-i18n-placeholder="b.placeholder"></textarea></label>
+      <div class="row buttons">
+        <button class="button secondary" id="bankSample" type="button" data-i18n="b.sample">नमूना जवाब भरें</button>
+        <button class="button primary" id="analyseReply" type="button" data-i18n="b.analyse">जवाब वर्गीकृत करें</button>
+      </div>
+      <div class="card" id="bankReplyOut" aria-live="polite"></div>
+      <button class="button primary wide" id="bankToGaps" type="button" data-i18n="b.next">अगला: सबूत</button>
     </section>
 
     <!-- 5. Gaps -->
@@ -150,7 +177,7 @@
     <section class="screen" id="screen-privacy" hidden>
       <p class="eyebrow" data-i18n="pr.eyebrow">गोपनीयता</p>
       <h1 data-i18n="pr.title">आपका डेटा, आपका नियंत्रण</h1>
-      <p class="lede" data-i18n="pr.lede">यह डेमो ब्राउज़र में चलता है; कोई सूचना भेजी नहीं जाती। स्क्रीनशॉट को AI पढ़ने के बाद मूल फ़ाइल हटा दी जाती है। हर निर्णय नियमों से आता है, AI से नहीं।</p>
+      <p class="lede" data-i18n="pr.lede">यह डेमो ब्राउज़र में चलता है; कोई सूचना भेजी नहीं जाती। चुनी गई फ़ाइल केवल इसी टैब में रहती है और रीफ़्रेश पर हट जाती है। हर निर्णय नियमों से आता है, AI से नहीं।</p>
       <button class="button danger" id="resetCase" type="button" data-i18n="pr.reset">केस हटाएँ / रीसेट करें</button>
       <a class="button secondary" href="./tests.html" data-i18n="pr.tests">नियम-परीक्षण देखें</a>
       <a class="button secondary" href="./index.html?helper=demo-read" data-i18n="pr.helper">सहायक दृश्य (केवल पढ़ें)</a>
