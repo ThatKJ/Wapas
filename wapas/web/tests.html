@@ -2,19 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123F3A">
   <title>Wapas — rule tests</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-  <header class="topbar"><div class="brand"><span class="mark">व</span><span>Wapas <small>rule tests</small></span></div><a class="quiet" href="./index.html">← App</a></header>
+<body data-screen="tests">
+  <a class="skip-link" href="#app">Skip to results · परिणाम पर जाएँ</a>
+
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand"><span class="mark" aria-hidden="true">व</span><span>वापस <small>Wapas · rule tests</small></span></div>
+      <p class="brand-line">नियम-परीक्षण · the same engine, in your browser</p>
+    </div>
+    <div class="header-status">
+      <span class="privacy-chip">निजी डेमो · no server call</span>
+      <a class="quiet" href="./index.html">← ऐप · App</a>
+    </div>
+    <ol class="chapter-progress" aria-label="Journey chapters">
+      <li data-chapter="act"><span>01</span> रोकें · Stop</li>
+      <li data-chapter="questions"><span>02</span> बताएँ · Tell</li>
+      <li data-chapter="timeline"><span>03</span> देखें · Trace</li>
+      <li data-chapter="bank"><span>04</span> पढ़ें · Read</li>
+      <li data-chapter="gaps"><span>05</span> जोड़ें · Mend</li>
+      <li data-chapter="packet"><span>06</span> दर्ज करें · File</li>
+      <li data-chapter="privacy"><span>07</span> भरोसा · Trust</li>
+    </ol>
+  </header>
+
   <main id="app">
-    <p class="eyebrow">Verifiable in your browser</p>
-    <h1>Same rules, same fixtures, same answers</h1>
-    <p class="lede">Every case below is run by the exact engine that powers the Recovery Timeline. Nothing is sent to a server.</p>
-    <div class="verdict" id="summary">Running…</div>
-    <div id="results"></div>
+    <!-- Rule-test ledger — references 8, 26, 27, 28, 30 -->
+    <section class="screen" id="screen-tests" data-references="8,26,27,28,30">
+      <div class="chapter-head">
+        <div class="chapter-copy">
+          <p class="eyebrow">Verifiable in your browser · आपके ब्राउज़र में जाँच</p>
+          <h1>Same rules, same fixtures, same answers</h1>
+          <p class="lede">Every case below is run by the exact engine that powers the Recovery Timeline. Nothing is sent to a server.</p>
+        </div>
+        <figure class="chapter-illustration illustration-tests" aria-hidden="true">
+          <svg viewBox="0 0 300 190" fill="none">
+            <path class="illu-rule" d="M14 164h272M14 26h272"/>
+            <rect class="illu-stroke" x="64" y="38" width="172" height="116" rx="2"/>
+            <path class="illu-stroke" d="M64 66h172M88 88h40M88 108h40M88 128h40"/>
+            <path class="illu-accent" d="M150 88l8 8 16-18M150 128l8 8 16-18"/>
+            <path class="illu-ochre" d="M200 88h20M200 108h20M200 128h20"/>
+            <circle class="illu-node-accent" cx="64" cy="38" r="5"/>
+          </svg>
+          <figcaption>fixtures in, answers out · फ़ाइलें अंदर, उत्तर बाहर</figcaption>
+        </figure>
+      </div>
+
+      <div class="timeline-ribbon">
+        <p class="section-label">08 / फ़िक्सचर · fixture ledger</p>
+        <p class="timeline-cue">Golden, boundary and contradiction suites run together.<span>It is the shipped engine, not a copy.</span></p>
+      </div>
+
+      <div class="verdict" id="summary">Running…</div>
+      <div id="results"></div>
+    </section>
   </main>
+
   <script type="module" src="./tests.js"></script>
 </body>
 </html>

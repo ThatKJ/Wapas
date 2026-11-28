@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:60487",
+  "base": "http://127.0.0.1:63245",
   "desktop": [
     {
       "step": "act",
@@ -155,10 +155,11 @@
     "screenshot": "artifacts/screenshots/mobile-12-helper.png"
   },
   "keyboard": {
-    "first_focus": "BUTTON",
+    "first_focus": "A",
     "tab_sequence": [
-      "A:1930 पर कॉल करें",
-      "A:ऑनलाइन रिपोर्ट दर्",
+      "BUTTON:langToggle",
+      "A:01\n            193",
+      "A:02\n            ऑनल",
       "BUTTON:✓ मैंने 1930 पर कॉ",
       "BUTTON:✓ मैंने बैंक को सू",
       "BUTTON:toIntake",
@@ -167,8 +168,7 @@
       "BUTTON:सबूत",
       "BUTTON:पैकेट",
       "BUTTON:गोपनीयता",
-      "BODY:ववापस Wapas\n    En",
-      "BUTTON:langToggle"
+      "BODY:मुख्य सामग्री पर ज"
     ]
   },
   "error_state": {

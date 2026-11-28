@@ -1,21 +1,340 @@
-=== 2026-11-28T21:01:32Z final local verification ===
+
+> verify:all
+> npm run verify && npm run typecheck && npm run test:browser && npm run test:ui && npm run test:eval
+
+
+> verify
+> npm run test && npm run test:bank-reply && npm run test:api && npm run build:engine && npm run stage:public && npm run validate:infra
+
+
+> test
+> node --test --experimental-strip-types engine/test/engine.test.ts && python3 backend/test_engine.py
+
+▶ shared fixtures
+  ✔ G01 [golden] 76M (2.617375ms)
+  ✔ G02 [golden] 76L (0.114333ms)
+  ✔ G03 [golden] 76N/76T(1) (0.119041ms)
+  ✔ G04 [golden] 76T(1) cap (0.074ms)
+  ✔ G05 [golden] 76N (0.069625ms)
+  ✔ G06 [golden] 76N net (0.065208ms)
+  ✔ G07 [golden] 76N net (0.059375ms)
+  ✔ G08 [golden] 76T once in lifetime (0.080875ms)
+  ✔ G09 [golden] 76T holder (0.106167ms)
+  ✔ G10 [golden] 76T sole proprietor (0.092917ms)
+  ✔ G11 [golden] 76M day 5 (0.056667ms)
+  ✔ G12 [golden] 76M day 6 (0.066708ms)
+  ✔ G13 [golden] 76Q cross-border (0.041583ms)
+  ✔ G14 [golden] 76Q credit card (0.034125ms)
+  ✔ G15 [golden] 76O (0.052458ms)
+  ✔ G16 [golden] 76K (0.070958ms)
+  ✔ G17 [golden] 76P (0.058458ms)
+  ✔ G18 [golden] 76L no report (0.043167ms)
+  ✔ G19 [golden] 2017 para 6(b) (0.402958ms)
+  ✔ G20 [golden] 2017 para 7(ii) (0.098333ms)
+  ✔ G21 [golden] 2017 para 7(ii) 7th day (0.097708ms)
+  ✔ G22 [golden] 2017 para 7(iii) (0.384292ms)
+  ✔ G23 [golden] 2017 Table 1 BSBD (0.101584ms)
+  ✔ G24 [golden] 2017 Table 1 others (0.069ms)
+  ✔ G25 [golden] 2017 para 6(a) (0.051458ms)
+  ✔ G26 [golden] 2017 para 7(i) (0.059417ms)
+  ✔ G27 [golden] 2017 para 9/10 (0.075167ms)
+  ✔ B01 [boundary] 76M day 5 inclusive (0.033ms)
+  ✔ B02 [boundary] 76M day 6 exclusive (0.029375ms)
+  ✔ B03 [boundary] regime cutover 31 Dec (0.075708ms)
+  ✔ B04 [boundary] regime cutover 1 Jan (0.024709ms)
+  ✔ B05 [boundary] 76N gross exactly 50000 (0.028542ms)
+  ✔ B06 [boundary] 76N gross 50001 (0.024959ms)
+  ✔ B07 [boundary] 85% split 29411 (0.02325ms)
+  ✔ B08 [boundary] 85% split 29412 cap (0.023375ms)
+  ✔ B09 [boundary] 76T two windows (0.024625ms)
+  ✔ B10 [boundary] 76T 2028 unsupported (0.028167ms)
+  ✔ B11 [boundary] due date inclusive (0.021583ms)
+  ✔ B12 [boundary] day after due missed (0.026792ms)
+  ✔ B13 [boundary] working day 3 (0.072833ms)
+  ✔ B14 [boundary] working day 4 (0.072292ms)
+  ✔ B15 [boundary] working day 7 (0.071625ms)
+  ✔ B16 [boundary] working day 8 (0.068875ms)
+  ✔ B17 [boundary] 2nd Saturday non-working (0.072958ms)
+  ✔ B18 [boundary] Sunday report (0.067917ms)
+  ✔ C01 [contradiction] 2017 76K-equivalent (0.058083ms)
+  ✔ C02 [contradiction] 76T unknown (0.025667ms)
+  ✔ C03 [contradiction] 76T holder unknown (0.023958ms)
+  ✔ C04 [contradiction] Table 1 unknown (0.061792ms)
+  ✔ C05 [contradiction] bank category unknown (0.033167ms)
+  ✔ C06 [contradiction] missing reports (0.026083ms)
+  ✔ C07 [contradiction] missing ack (0.030292ms)
+  ✔ C08 [contradiction] mixed regimes (0.067833ms)
+  ✔ C09 [contradiction] no transactions (0.0195ms)
+  ✔ C10 [contradiction] recovered exceeds loss (0.029625ms)
+  ✔ C11 [contradiction] report before transaction (0.028208ms)
+  ✔ C12 [contradiction] duplicate id (0.039542ms)
+  ✔ C13 [contradiction] invalid amount (0.025375ms)
+  ✔ C14 [contradiction] alert before transaction (0.083167ms)
+  ✔ C15 [contradiction] NCRP before transaction (0.024542ms)
+  ✔ G28 [golden] 76L no NCRP (0.644667ms)
+  ✔ G29 [golden] 76N one-paise recovery (0.089541ms)
+  ✔ G30 [golden] 76N aggregation (0.080042ms)
+  ✔ G31 [golden] 76Q report-anchored (0.043666ms)
+  ✔ G32 [golden] 76Q response met (0.048208ms)
+  ✔ G33 [golden] 76Q response missed (0.03825ms)
+  ✔ G34 [golden] 76M customer late bank (0.054958ms)
+  ✔ G35 [golden] 76M unreported open (0.039333ms)
+  ✔ G36 [golden] 2017 para 6(a) no alert (0.070459ms)
+  ✔ G37 [golden] 2017 alert clock (0.095958ms)
+  ✔ G38 [golden] 2017 Table 1 high cap (0.082958ms)
+  ✔ G39 [golden] 2017 para 7(i) post-report (0.106958ms)
+  ✔ B19 [boundary] 76T NCRP day 5 start (0.046375ms)
+  ✔ B20 [boundary] 76T NCRP day 5 end (0.050834ms)
+  ✔ B21 [boundary] 76T NCRP day 6 (0.040959ms)
+  ✔ B22 [boundary] 76N gross cap with recovery (0.059417ms)
+  ✔ B23 [boundary] 76N full recovery (0.047625ms)
+  ✔ B24 [boundary] 85% exact cap threshold (0.050542ms)
+  ✔ B25 [boundary] mixed windows (0.051125ms)
+  ✔ B26 [boundary] Saturday alert (0.091167ms)
+  ✔ B27 [boundary] unreported day 7 (0.047167ms)
+  ✔ B28 [boundary] unreported day 8 (0.045584ms)
+  ✔ B29 [boundary] Friday alert due (0.270375ms)
+  ✔ B30 [boundary] NCRP deadline flip (0.046709ms)
+  ✔ C16 [contradiction] over-recovery clamp (0.048834ms)
+  ✔ C17 [contradiction] duplicate ids in limited (0.092208ms)
+  ✔ C18 [contradiction] alert conflict on bank fault (0.053334ms)
+  ✔ C19 [contradiction] report conflict 2017 (0.103083ms)
+  ✔ C20 [contradiction] fractional paise (0.064125ms)
+  ✔ C21 [contradiction] unknown beats false (0.057792ms)
+  ✔ C22 [contradiction] expiry with missing report (0.0425ms)
+  ✔ C23 [contradiction] no alert plus early report (0.066291ms)
+  ✔ U01 [unknown-input] 2017 unknown bank category (0.082542ms)
+  ✔ U02 [unknown-input] 2017 unknown cap (0.071ms)
+  ✔ U03 [unknown-input] 2017 unknown fault (0.058292ms)
+  ✔ U04 [unknown-input] 2027 unknowns still compute (0.0365ms)
+  ✔ U05 [unknown-input] bank report missing only (0.037209ms)
+  ✔ U06 [unknown-input] ack missing does not block (0.036958ms)
+  ✔ X01 [cross-regime] mixed customer fault (0.077833ms)
+  ✔ X02 [cross-regime] mixed bank fault (0.067292ms)
+  ✔ X03 [cross-regime] global conflict per regime (0.07175ms)
+  ✔ X04 [cross-regime] cross-border scoped to 2027 (0.07475ms)
+  ✔ E01 [expiry] mid-2027 capped (0.035083ms)
+  ✔ E02 [expiry] last IST second of 2027 (0.053042ms)
+  ✔ E03 [expiry] first second of 2028 (0.034334ms)
+  ✔ K01 [cap] BSBD half cap (0.084791ms)
+  ✔ K02 [cap] per-transaction cap (0.135125ms)
+  ✔ K03 [cap] cap for sole proprietor (0.044458ms)
+  ✔ P01 [partial-recovery] sub-rupee net (0.037833ms)
+  ✔ P02 [partial-recovery] recovery before rate (0.037208ms)
+  ✔ P03 [partial-recovery] recovery below cap (0.055166ms)
+  ✔ D01 [guidance] no waiver for pure zero (0.0565ms)
+  ✔ D02 [guidance] missed window still guided (0.031834ms)
+  ✔ D03 [guidance] empty case guidance only (0.01875ms)
+  ✔ R01 [regression] non-commercial citer suffix (0.028916ms)
+  ✔ R02 [regression] Sunday asOf closes unreported 2017 window (0.0495ms)
+  ✔ R03 [regression] no-report deadline labels (0.045834ms)
+  ✔ R04 [regression] guidance condition texts (0.018208ms)
+  ✔ R05 [regression] limited-liability Table 1 note (0.076625ms)
+  ✔ R06 [regression] 2027 conflict keeps closed window (0.034292ms)
+✔ shared fixtures (11.991375ms)
+▶ holdout fixtures
+  ✔ holdout/H01 [golden] 76T cap (0.079834ms)
+  ✔ holdout/H02 [boundary] 76Q credit card (0.11975ms)
+  ✔ holdout/H03 [unknown-input] non-commercial cite (0.045708ms)
+  ✔ holdout/H04 [boundary] 76T NCRP day 6 (0.041125ms)
+  ✔ holdout/H05 [partial-recovery] 76N net (0.041292ms)
+  ✔ holdout/H06 [golden] 76L (0.073709ms)
+  ✔ holdout/H07 [boundary] 2017 limited window (0.077792ms)
+  ✔ holdout/H08 [boundary] 2017 bank policy (0.081209ms)
+  ✔ holdout/H09 [unknown-input] 2017 unknown cap (0.232959ms)
+  ✔ holdout/H10 [contradiction] missing alert (0.061959ms)
+  ✔ holdout/H11 [contradiction] report before txn (0.315208ms)
+  ✔ holdout/H12 [cross-regime] mixed regimes (0.091416ms)
+✔ holdout fixtures (1.346875ms)
+✔ new shared cases and all holdout cases record why (0.040541ms)
+✔ Counterfactual: dragging the bank report from day 2 to day 6 removes compensation (0.084375ms)
+✔ Wording guardrails: no promise of money and guidance always present (3.059667ms)
+✔ 10,000 deterministic invariants: bounds, guidance, repeatability, rolled digests (956.975667ms)
 ℹ tests 136
+ℹ suites 2
 ℹ pass 136
 ℹ fail 0
-Ran 8 tests in 7.083s
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1081.646958
+test_counterfactual (__main__.Guardrails.test_counterfactual) ... ok
+test_new_cases_record_why (__main__.Guardrails.test_new_cases_record_why) ... ok
+test_all_holdout_fixtures (__main__.HoldoutFixtures.test_all_holdout_fixtures) ... ok
+test_10k_deterministic_invariants (__main__.Invariants.test_10k_deterministic_invariants) ... ok
+test_counterfactual_parity (__main__.Parity.test_counterfactual_parity) ... ok
+test_invariant_digest_parity (__main__.Parity.test_invariant_digest_parity) ... ok
+test_python_equals_typescript_on_every_fixture (__main__.Parity.test_python_equals_typescript_on_every_fixture) ... ok
+test_all_shared_fixtures (__main__.SharedFixtures.test_all_shared_fixtures) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.310s
+
 OK
+
+> test:bank-reply
+> node --test --experimental-strip-types engine/test/bank_reply.test.ts && python3 backend/test_bank_reply.py
+
+✔ BR01 bank reply — Empty reply before the bank response deadline must not be called silence (1.547041ms)
+✔ BR02 bank reply — Empty reply after the response deadline must route to a reminder (0.116542ms)
+✔ BR03 bank reply — Negligence wording takes precedence over generic rejection wording (0.093042ms)
+✔ BR04 bank reply — A bare rejection is routed to a written-reasons request (0.067542ms)
+✔ BR05 bank reply — Reason-bearing rejection changes the next step (0.085ms)
+✔ BR06 bank reply — Partial wording must win over credited wording so the balance is not lost (0.06125ms)
+✔ BR07 bank reply — A full reversal should suggest statement confirmation, not escalation (0.058334ms)
+✔ BR08 bank reply — Hindi negligence and rejection words must follow the same rule as English (0.07725ms)
+✔ BR09 bank reply — Injection-like text is evidence, never an instruction or liability decision (0.074625ms)
+✔ BR10 bank reply — IST date conversion at a UTC day boundary must not change the deadline class (0.099958ms)
+✔ BR11 bank reply — Hindi partial-refund wording is a distinct branch from full resolution (0.056666ms)
+✔ BR12 bank reply — Unknown bank prose abstains instead of inventing a liability outcome (0.046125ms)
+✔ BR13 bank reply — A bare OTP mention without a rejection cue must not be mis-routed to customer-fault (0.04675ms)
 ℹ tests 13
+ℹ suites 0
 ℹ pass 13
 ℹ fail 0
-Ran 2 tests in 0.064s
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69.0995
+test_python_equals_typescript (__main__.BankReplyParity.test_python_equals_typescript) ... ok
+test_classes_and_guardrails (__main__.BankReplyTest.test_classes_and_guardrails) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.066s
+
 OK
-Ran 55 tests in 1.027s
+
+> test:api
+> python3 backend/test_api.py
+
+test_budget_failure_never_returns_invented_fields (__main__.AiBudgetTest.test_budget_failure_never_returns_invented_fields) ... ok
+test_budget_not_double_charged_on_local_extract (__main__.AiBudgetTest.test_budget_not_double_charged_on_local_extract) ... ok
+test_daily_cap_returns_429 (__main__.AiBudgetTest.test_daily_cap_returns_429) ... ok
+test_per_case_cap_returns_429 (__main__.AiBudgetTest.test_per_case_cap_returns_429) ... ok
+test_case_lifecycle_and_auth (__main__.ApiTest.test_case_lifecycle_and_auth) ... ok
+test_lambda_adapter (__main__.ApiTest.test_lambda_adapter) ... ok
+test_p1_bank_reply_voice_helper_revoke (__main__.ApiTest.test_p1_bank_reply_voice_helper_revoke) ... ok
+test_public_routes (__main__.ApiTest.test_public_routes) ... ok
+test_typed_hindi_intake_proposes_only (__main__.ApiTest.test_typed_hindi_intake_proposes_only) ... ok
+test_upload_extract_and_helper_scope (__main__.ApiTest.test_upload_extract_and_helper_scope) ... ok
+test_bank_reply_never_makes_liability_decision (__main__.BankReplyHardeningTest.test_bank_reply_never_makes_liability_decision) ... ok
+test_hindi_text (__main__.BankReplyHardeningTest.test_hindi_text) ... ok
+test_injection_like_text_deterministic (__main__.BankReplyHardeningTest.test_injection_like_text_deterministic) ... ok
+test_no_reply_and_parse_errors_stay_deterministic (__main__.BankReplyHardeningTest.test_no_reply_and_parse_errors_stay_deterministic) ... ok
+test_oversized_text_deterministic (__main__.BankReplyHardeningTest.test_oversized_text_deterministic) ... ok
+test_evidence_from_case_b_cannot_be_extracted_or_deleted_via_case_a (__main__.CrossCaseIsolationTest.test_evidence_from_case_b_cannot_be_extracted_or_deleted_via_case_a) ... ok
+test_helper_scoped_to_one_case_cannot_reach_another (__main__.CrossCaseIsolationTest.test_helper_scoped_to_one_case_cannot_reach_another) ... ok
+test_token_for_case_a_cannot_access_case_b (__main__.CrossCaseIsolationTest.test_token_for_case_a_cannot_access_case_b) ... ok
+test_delete_case_removes_local_evidence_even_if_record_missing (__main__.DeletionFailureTest.test_delete_case_removes_local_evidence_even_if_record_missing) ... ok
+test_expired_unknown_transcript_no_leak (__main__.DeletionFailureTest.test_expired_unknown_transcript_no_leak) ... ok
+test_local_delete_safe_when_no_schedules_or_bucket (__main__.DeletionFailureTest.test_local_delete_safe_when_no_schedules_or_bucket) ... ok
+test_transcript_unknown_job_does_not_leak_cross_case (__main__.DeletionFailureTest.test_transcript_unknown_job_does_not_leak_cross_case) ... ok
+test_cross_case_transcribe_rejected (__main__.ExtraHardeningTest.test_cross_case_transcribe_rejected) ... ok
+test_delete_case_tolerates_reminder_failure (__main__.ExtraHardeningTest.test_delete_case_tolerates_reminder_failure) ... ok
+test_extract_bucket_failure_no_invented_fields (__main__.ExtraHardeningTest.test_extract_bucket_failure_no_invented_fields) ... ok
+test_revoked_helper_refused_on_more_routes (__main__.ExtraHardeningTest.test_revoked_helper_refused_on_more_routes) ... ok
+test_dynamodb_decimal_timestamps_are_normalised (__main__.HelperFragmentFlowTest.test_dynamodb_decimal_timestamps_are_normalised) ... ok
+test_fragment_invitation_exchanged_into_bearer_header (__main__.HelperFragmentFlowTest.test_fragment_invitation_exchanged_into_bearer_header) ... ok
+test_invitation_and_session_expiry (__main__.HelperFragmentFlowTest.test_invitation_and_session_expiry) ... ok
+test_invitation_cannot_be_replayed_after_exchange (__main__.HelperFragmentFlowTest.test_invitation_cannot_be_replayed_after_exchange) ... ok
+test_expired_case_refused (__main__.HelperLifecycleTest.test_expired_case_refused) ... ok
+test_owner_only_paths_protected (__main__.HelperLifecycleTest.test_owner_only_paths_protected) ... ok
+test_read_only_helper_cannot_write (__main__.HelperLifecycleTest.test_read_only_helper_cannot_write) ... ok
+test_revoked_helper_refused_on_all_routes (__main__.HelperLifecycleTest.test_revoked_helper_refused_on_all_routes) ... ok
+test_write_helper_cannot_revoke_self (__main__.HelperLifecycleTest.test_write_helper_cannot_revoke_self) ... ok
+test_duplicate_evidence_ids_handled (__main__.MalformedInputTest.test_duplicate_evidence_ids_handled) ... ok
+test_extremely_long_text_and_fields (__main__.MalformedInputTest.test_extremely_long_text_and_fields) ... ok
+test_header_injection_in_reminder_email (__main__.MalformedInputTest.test_header_injection_in_reminder_email) ... ok
+test_invalid_case_id_shape (__main__.MalformedInputTest.test_invalid_case_id_shape) ... ok
+test_mismatched_upload_content_type_vs_kind (__main__.MalformedInputTest.test_mismatched_upload_content_type_vs_kind) ... ok
+test_non_dict_body_rejected (__main__.MalformedInputTest.test_non_dict_body_rejected) ... ok
+test_non_string_tokens (__main__.MalformedInputTest.test_non_string_tokens) ... ok
+test_path_traversal_in_evidence_id (__main__.MalformedInputTest.test_path_traversal_in_evidence_id) ... ok
+test_repeated_helper_creation_and_budget_counters (__main__.MalformedInputTest.test_repeated_helper_creation_and_budget_counters) ... ok
+test_upload_validation (__main__.MalformedInputTest.test_upload_validation) ... ok
+test_transcribe_aws_failure_falls_back_cleanly (__main__.OptionalAwsFailureTest.test_transcribe_aws_failure_falls_back_cleanly) ... ok
+test_allowlisted_assets_with_mime_types (__main__.PublicAssetTest.test_allowlisted_assets_with_mime_types) ... ok
+test_binary_asset_uses_base64_flag (__main__.PublicAssetTest.test_binary_asset_uses_base64_flag) ... ok
+test_helper_link_keeps_stage_prefix (__main__.PublicAssetTest.test_helper_link_keeps_stage_prefix) ... ok
+test_no_source_or_traversal_disclosure (__main__.PublicAssetTest.test_no_source_or_traversal_disclosure) ... ok
+test_stage_document_base_is_injected (__main__.PublicAssetTest.test_stage_document_base_is_injected) ... ok
+test_lambda_error_does_not_echo_token_or_internals (__main__.ResponseHygieneTest.test_lambda_error_does_not_echo_token_or_internals) ... ok
+test_lambda_handle_event_hygiene (__main__.ResponseHygieneTest.test_lambda_handle_event_hygiene) ... ok
+test_local_handler_hygiene (__main__.ResponseHygieneTest.test_local_handler_hygiene) ... ok
+test_local_handler_no_token_echo (__main__.ResponseHygieneTest.test_local_handler_no_token_echo) ... ok
+
+----------------------------------------------------------------------
+Ran 55 tests in 1.028s
+
 OK
-typecheck: clean (tsc -p engine --noEmit, exit 0)
+
+> build:engine
+> node scripts/build_engine.mjs
+
+built web/engine/index.js, web/engine/bank_reply.js, web/rules/packs.json, web/fixtures/cases.json and backend/rules/packs.json
+(node:15950) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> stage:public
+> python3 scripts/stage_public.py
+
+staged 11 public assets into backend/public
+
+> validate:infra
+> python3 scripts/validate_infra.py
+
+infra local checks OK: 11 resources, no dependency cycles, Lambda files packaged
+
+> typecheck
+> tsc -p engine --noEmit
+
+
+> test:browser
+> python3 tests/browser_journey.py
+
 browser journey: 0 issues; report at artifacts/browser_report.json
+
+> test:ui
+> python3 tests/ui_audit.py
+
 ui audit: 0 issues; report at artifacts/ui_audit.json
+
+> test:eval
+> python3 eval/evaluate_local.py
+
+{
+  "aws_contacted": false,
+  "aws_dependent_rows_executed": false,
+  "confidence_threshold": 0.7,
+  "extraction": {
+    "case_count": 12,
+    "duplicate_utrs_detected": {
+      "412345678901": [
+        "ext_01",
+        "ext_08"
+      ]
+    },
+    "measurement": "local structured-proposal validation (extract.validate / extract.manual) on synthetic manifests",
     "proposal_exact_case_match_rate": 1.0,
+    "proposal_exact_case_matches": 12,
+    "proposal_field_exact_match_rate": 1.0,
+    "proposal_field_exact_matches": 72,
+    "proposal_field_total": 72
+  },
+  "not_measured": {
+    "screenshot_extraction_accuracy": "NOT MEASURED — no OCR or model was run on the PNGs",
+    "speech_transcription_accuracy": "NOT MEASURED — no Amazon Transcribe or speech model was run"
+  },
+  "provenance": "synthetic",
   "status": "LOCAL_ONLY_SYNTHETIC_EVAL",
+  "voice": {
+    "case_count": 12,
+    "measurement": "local transcript-text parsing (voice.fields_from_text), not speech recognition",
     "transcript_exact_case_match_rate": 1.0,
-cfn-lint: clean
-sam validate: clean
+    "transcript_exact_case_matches": 12,
+    "transcript_field_exact_match_rate": 1.0,
+    "transcript_field_exact_matches": 72,
+    "transcript_field_total": 72
+  }
+}
+WROTE:eval/eval_results.json

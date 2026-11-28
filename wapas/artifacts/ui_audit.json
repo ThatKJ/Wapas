@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:60574",
+  "base": "http://127.0.0.1:63331",
   "viewports": {
     "375": {
       "steps": [
@@ -42,16 +42,16 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.88,
-          "fontPx": 12.58
+          "ratio": 6.93,
+          "fontPx": 11.52
         }
       ],
       "typography": {
         "bodyPx": 18,
-        "lineHeight": 1.5499999999999998,
-        "h1Px": 29.75,
-        "minPx": 12.24,
-        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", system-ui, -apple-system, sans-serif"
+        "lineHeight": 1.58,
+        "h1Px": 37.5,
+        "minPx": 11.52,
+        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -107,16 +107,16 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.88,
-          "fontPx": 12.58
+          "ratio": 6.93,
+          "fontPx": 12.48
         }
       ],
       "typography": {
         "bodyPx": 18,
-        "lineHeight": 1.5499999999999998,
-        "h1Px": 29.75,
-        "minPx": 12.24,
-        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", system-ui, -apple-system, sans-serif"
+        "lineHeight": 1.58,
+        "h1Px": 39,
+        "minPx": 11.52,
+        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -172,16 +172,16 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.88,
-          "fontPx": 12.58
+          "ratio": 6.93,
+          "fontPx": 12.48
         }
       ],
       "typography": {
         "bodyPx": 18,
-        "lineHeight": 1.5499999999999998,
-        "h1Px": 35.7,
-        "minPx": 12.24,
-        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", system-ui, -apple-system, sans-serif"
+        "lineHeight": 1.58,
+        "h1Px": 64,
+        "minPx": 11.2,
+        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       },
       "small_targets": [],
       "focus": {
