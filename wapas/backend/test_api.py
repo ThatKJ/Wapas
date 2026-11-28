@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import base64
+import time
 import unittest
+from urllib.parse import parse_qs, urlparse
 
 import app
 
@@ -80,11 +82,11 @@ class ApiTest(unittest.TestCase):
                       {"evidence_id": upload["evidence_id"]}, auth)
         self.assertEqual(cm.exception.status, 404)  # original deleted after extract
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "read"}, auth)
-        helper_token = helper["helper_url"].split("=", 1)[1]
-        status, case = app.route("GET", f"/cases/{case_id}", {}, {}, {"helper": [helper_token]})
+        helper_token = _exchange(case_id, helper)
+        status, case = app.route("GET", f"/cases/{case_id}", {}, _auth(helper_token))
         self.assertEqual(status, 200)
         with self.assertRaises(app.ApiError) as cm:
-            app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, {}, {"helper": [helper_token]})
+            app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, _auth(helper_token))
         self.assertEqual(cm.exception.status, 403)
         app.route("DELETE", f"/cases/{case_id}", {}, auth)
 
@@ -113,14 +115,14 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(fields["fields"]["amount_paise"], 1850000)
         self.assertEqual(fields["fields"]["utr"], "UPIREF123456789")
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, auth)
-        helper_token = helper["helper_url"].split("=", 1)[1]
+        helper_token = _exchange(case_id, helper)
         with self.assertRaises(app.ApiError) as cm:
             app.route("DELETE", f"/cases/{case_id}/helpers", {}, {"authorization": f"Bearer {helper_token}"})
         self.assertEqual(cm.exception.status, 403)  # helper cannot revoke itself
         status, _ = app.route("DELETE", f"/cases/{case_id}/helpers", {}, auth)
         self.assertEqual(status, 200)
         with self.assertRaises(app.ApiError) as cm:
-            app.route("GET", f"/cases/{case_id}", {}, {}, {"helper": [helper_token]})
+            app.route("GET", f"/cases/{case_id}", {}, _auth(helper_token))
         self.assertEqual(cm.exception.status, 401)
         app.route("DELETE", f"/cases/{case_id}", {}, auth)
 
@@ -157,6 +159,13 @@ def _make_case(facts=None, **extra):
 
 def _auth(token):
     return {"authorization": f"Bearer {token}"}
+
+
+def _exchange(case_id, invited):
+    invite = parse_qs(urlparse(invited["helper_url"]).fragment)["helper"][0]
+    status, session = app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
+    assert status == 200, session
+    return session["token"]
 
 
 class CrossCaseIsolationTest(unittest.TestCase):
@@ -229,7 +238,7 @@ class CrossCaseIsolationTest(unittest.TestCase):
         b_id, _ = _make_case()
         a_auth = _auth(a_tok)
         _, helper = app.route("POST", f"/cases/{a_id}/helpers", {"scope": "write"}, a_auth)
-        htok = helper["helper_url"].split("=", 1)[1]
+        htok = _exchange(a_id, helper)
         h_auth = _auth(htok)
         # helper token for A cannot read B
         with self.assertRaises(app.ApiError) as cm:
@@ -241,6 +250,59 @@ class CrossCaseIsolationTest(unittest.TestCase):
         # query helper form also cannot reach B
         with self.assertRaises(app.ApiError) as cm:
             app.route("GET", f"/cases/{b_id}", {}, {}, {"helper": [htok]})
+        self.assertEqual(cm.exception.status, 401)
+
+
+class HelperFragmentFlowTest(unittest.TestCase):
+    def setUp(self):
+        _reset_state()
+
+    def test_fragment_invitation_exchanged_into_bearer_header(self):
+        case_id, token = _make_case()
+        _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "read"}, _auth(token))
+        self.assertIn("#helper=", helper["helper_url"])
+        self.assertNotIn("?", helper["helper_url"])
+        invite = parse_qs(urlparse(helper["helper_url"]).fragment)["helper"][0]
+        # Direct invitation is not an API credential.
+        with self.assertRaises(app.ApiError) as cm:
+            app.route("GET", f"/cases/{case_id}", {}, _auth(invite))
+        self.assertEqual(cm.exception.status, 401)
+        # Query strings are never trusted.
+        with self.assertRaises(app.ApiError) as cm:
+            app.route("GET", f"/cases/{case_id}", {}, {}, {"helper": [invite]})
+        self.assertEqual(cm.exception.status, 401)
+        status, session = app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
+        self.assertEqual(status, 200)
+        self.assertEqual(session["scope"], "read")
+        status, _ = app.route("GET", f"/cases/{case_id}", {}, _auth(session["token"]))
+        self.assertEqual(status, 200)
+        with self.assertRaises(app.ApiError) as cm:
+            app.route("PATCH", f"/cases/{case_id}", {"facts": FACTS}, _auth(session["token"]))
+        self.assertEqual(cm.exception.status, 403)
+
+    def test_invitation_and_session_expiry(self):
+        case_id, token = _make_case()
+        _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "read"}, _auth(token))
+        app._CASES[case_id]["helper_expires_at"] = int(time.time()) - 1
+        invite = parse_qs(urlparse(helper["helper_url"]).fragment)["helper"][0]
+        with self.assertRaises(app.ApiError) as cm:
+            app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
+        self.assertEqual(cm.exception.status, 401)
+        app._CASES[case_id]["helper_expires_at"] = int(time.time()) + 60
+        status, session = app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
+        self.assertEqual(status, 200)
+        app._CASES[case_id]["helper_session_expires_at"] = int(time.time()) - 1
+        with self.assertRaises(app.ApiError) as cm:
+            app.route("GET", f"/cases/{case_id}", {}, _auth(session["token"]))
+        self.assertEqual(cm.exception.status, 401)
+
+    def test_invitation_cannot_be_replayed_after_exchange(self):
+        case_id, token = _make_case()
+        _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "read"}, _auth(token))
+        invite = parse_qs(urlparse(helper["helper_url"]).fragment)["helper"][0]
+        app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
+        with self.assertRaises(app.ApiError) as cm:
+            app.route("POST", f"/cases/{case_id}/helper-exchange", {"invite": invite}, {})
         self.assertEqual(cm.exception.status, 401)
 
 
@@ -280,7 +342,7 @@ class HelperLifecycleTest(unittest.TestCase):
         case_id, token = _make_case()
         auth = _auth(token)
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, auth)
-        htok = helper["helper_url"].split("=", 1)[1]
+        htok = _exchange(case_id, helper)
         h_auth = _auth(htok)
         # works before revoke
         status, _ = app.route("GET", f"/cases/{case_id}", {}, h_auth)
@@ -302,7 +364,7 @@ class HelperLifecycleTest(unittest.TestCase):
         case_id, token = _make_case()
         auth = _auth(token)
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "read"}, auth)
-        htok = helper["helper_url"].split("=", 1)[1]
+        htok = _exchange(case_id, helper)
         h_auth = _auth(htok)
         # read allowed
         status, _ = app.route("GET", f"/cases/{case_id}", {}, h_auth)
@@ -328,7 +390,7 @@ class HelperLifecycleTest(unittest.TestCase):
         case_id, token = _make_case()
         auth = _auth(token)
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, auth)
-        htok = helper["helper_url"].split("=", 1)[1]
+        htok = _exchange(case_id, helper)
         with self.assertRaises(app.ApiError) as cm:
             app.route("DELETE", f"/cases/{case_id}/helpers", {}, _auth(htok))
         self.assertEqual(cm.exception.status, 403)
@@ -337,7 +399,7 @@ class HelperLifecycleTest(unittest.TestCase):
         case_id, token = _make_case()
         auth = _auth(token)
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, auth)
-        htok = helper["helper_url"].split("=", 1)[1]
+        htok = _exchange(case_id, helper)
         # only owner can revoke helpers
         with self.assertRaises(app.ApiError) as cm:
             app.route("DELETE", f"/cases/{case_id}/helpers", {}, _auth(htok))
@@ -504,14 +566,14 @@ class MalformedInputTest(unittest.TestCase):
         tokens = []
         for scope in ["read", "write", "read", "write"]:
             _, h = app.route("POST", f"/cases/{case_id}/helpers", {"scope": scope}, auth)
-            tokens.append(h["helper_url"].split("=", 1)[1])
+            tokens.append(_exchange(case_id, h))
             self.assertEqual(h["scope"], scope)
-        # only last token valid
+        # only the last invitation's exchanged session remains valid
         for old in tokens[:-1]:
             with self.assertRaises(app.ApiError) as cm:
-                app.route("GET", f"/cases/{case_id}", {}, {}, {"helper": [old]})
+                app.route("GET", f"/cases/{case_id}", {}, _auth(old))
             self.assertEqual(cm.exception.status, 401)
-        status, _ = app.route("GET", f"/cases/{case_id}", {}, {}, {"helper": [tokens[-1]]})
+        status, _ = app.route("GET", f"/cases/{case_id}", {}, _auth(tokens[-1]))
         self.assertEqual(status, 200)
 
 class AiBudgetTest(unittest.TestCase):
@@ -848,7 +910,7 @@ class ExtraHardeningTest(unittest.TestCase):
         case_id, token = _make_case()
         auth = _auth(token)
         _, helper = app.route("POST", f"/cases/{case_id}/helpers", {"scope": "write"}, auth)
-        htok = helper["helper_url"].split("=", 1)[1]
+        htok = _exchange(case_id, helper)
         h_auth = _auth(htok)
         app.route("DELETE", f"/cases/{case_id}/helpers", {}, auth)
         for method, path, body in [

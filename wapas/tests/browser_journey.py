@@ -240,7 +240,7 @@ def main() -> int:
         ctx = browser.new_context(viewport={"width": 390, "height": 844})
         page = ctx.new_page()
         hook(page, "helper")
-        page.goto(f"{base}/index.html?helper=demo-read", wait_until="networkidle")
+        page.goto(f"{base}/index.html#helper=demo-read", wait_until="networkidle")
         page.wait_for_timeout(200)
         if not page.locator("#helperBanner").is_visible():
             note("helper", "Helper banner is not visible")

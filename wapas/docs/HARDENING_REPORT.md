@@ -58,7 +58,7 @@ Full command: `export PATH=/private/var/folders/13/0k9vbdm12j5g2c8nbk74y2s40000g
 
 - TypeScript engine suite: **136/136** pass; Python parity suite: **8/8** pass.
 - Bank-reply analyser: **13/13** TS fixtures + **2/2** Python parity checks.
-- API red-team suite: **44/44** pass, including `-W error::ResourceWarning`.
+- API red-team suite: **47/47** pass, including `-W error::ResourceWarning`.
 - Typecheck clean; offline infra validator OK (**10 resources**, no dependency cycles, packaged Lambda files).
 - Real-browser journey **0 issues**; rendered UI audit **0 issues**; synthetic eval **12/12 cases and 72/72 fields** for each corrected local measurement.
 - `build:engine` regenerated `web/engine/index.js`, `web/engine/bank_reply.js`, rule packs and fixtures.
@@ -83,7 +83,7 @@ One independent reviewer audited the integrated work after all workers finished.
 4. **Medium — non-atomic AI budget counters.** Production counters now use conditional DynamoDB `ADD` updates so concurrent calls cannot bypass `AI_DAILY_CAP`/`AI_PER_CASE_CAP`.
 5. **Medium — evidence lost on transient AI failure.** `extract.extract()` now deletes the original only after successful parse/validation, preserving manual fallback/retry.
 6. **Low — cross-case transcription probing.** `/cases/{id}/transcripts/{job}` now verifies job ownership before calling Transcribe/S3.
-7. **Low — helper token in URL.** Added `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff` to API responses; the query-string helper form stays for the browser flow.
+7. **Low — helper token in URL.** Added `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff` to API responses; the query-string form was removed: invitations now travel in a URL fragment and are exchanged once for a 30-minute scoped bearer token.
 8. **Medium — confirmation exceeded applied behavior.** Confirmed `bank` is applied to `#inBank`; payee VPA/app are labelled reference-only; the case packet records the field source.
 9. **Medium — AI/privacy wording contradicted the offline demo.** Replaced "AI reads the screenshot" and "original file deleted after AI reads it" with explicit no-model, no-upload, tab-local wording.
 10. **Medium — bank-reply output was English-only in a Hindi UI.** Class labels and all 12 next steps are translated; the raw class stays in `data-class`.

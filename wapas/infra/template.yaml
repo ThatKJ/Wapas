@@ -147,7 +147,7 @@ Resources:
         ParametersInCacheKeyAndForwardedToOrigin:
           CookiesConfig: { CookieBehavior: none }
           HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type, origin] }
-          QueryStringsConfig: { QueryStringBehavior: all }
+          QueryStringsConfig: { QueryStringBehavior: none }
           EnableAcceptEncodingGzip: false
           EnableAcceptEncodingBrotli: false
 
@@ -165,7 +165,7 @@ Resources:
           - Id: Api
             DomainName: !Sub '${WapasApi}.execute-api.ap-south-1.amazonaws.com'
             OriginPath: !Sub '/${Stage}'
-            CustomOriginConfig: { HTTPProtocol: https, HTTPPort: 443, HTTPSOnly: true, OriginSSLProtocols: [TLSv12] }
+            CustomOriginConfig: { HTTPPort: 80, HTTPSPort: 443, OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv12] }
         DefaultCacheBehavior:
           TargetOriginId: WebBucket
           ViewerProtocolPolicy: redirect-to-https

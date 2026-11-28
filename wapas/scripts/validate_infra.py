@@ -151,6 +151,9 @@ def main() -> int:
     headers = cache["ParametersInCacheKeyAndForwardedToOrigin"]["HeadersConfig"]["Headers"]
     if not {"authorization", "content-type", "origin"} <= {str(h) for h in headers}:
         raise SystemExit("API cache policy must forward auth and origin headers")
+    q = cache["ParametersInCacheKeyAndForwardedToOrigin"]["QueryStringsConfig"]
+    if str(q.get("QueryStringBehavior")) != "none":
+        raise SystemExit("API cache policy must not forward query strings (helper tokens use fragments)")
     app_source = (ROOT / "backend" / "app.py").read_text(encoding="utf-8")
     if "cache-control" not in app_source or "no-store" not in app_source:
         raise SystemExit("API responses must send cache-control: no-store")

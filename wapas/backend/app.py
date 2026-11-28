@@ -22,6 +22,8 @@ from urllib.parse import parse_qs, urlparse
 import engine
 
 MAX_EVIDENCE_BYTES = 2 * 1024 * 1024
+HELPER_INVITE_TTL_SECONDS = 15 * 60
+HELPER_SESSION_TTL_SECONDS = 30 * 60
 # Base64 in JSON is ~4/3 of the binary size, plus field overhead.
 MAX_BODY = 3 * 1024 * 1024
 UPLOAD_TYPES = {
@@ -69,41 +71,37 @@ def _save_case(case: dict) -> None:
         _CASES[case["case_id"]] = case
 
 
-def _authorize(case_id: str, headers: dict[str, str], write: bool = False,
-               query: dict[str, Any] | None = None) -> dict:
-    case = _load_case(case_id)
-    auth = headers.get("authorization", "")
-    if not isinstance(auth, str):
-        raise ApiError(401, "invalid token")
-    query = query or {}
-    owner = False
-    helper = False
-    if auth.lower().startswith("bearer "):
-        token = auth[7:]
-        if not isinstance(token, str) or not token:
-            raise ApiError(401, "invalid token")
-        digest = hashlib.sha256(token.encode()).hexdigest()
-        if secrets.compare_digest(digest, case["token_hash"]):
-            owner = True
-        elif case.get("helper_hash") and secrets.compare_digest(digest, case["helper_hash"]):
-            helper = True
-        else:
-            raise ApiError(401, "invalid token")
-    else:
-        helper_tok = _query_value(query, "helper")
-        if helper_tok and case.get("helper_hash"):
-            if not isinstance(helper_tok, str):
-                raise ApiError(401, "invalid token")
-            digest = hashlib.sha256(helper_tok.encode()).hexdigest()
-            helper = secrets.compare_digest(digest, case["helper_hash"])
-        else:
-            raise ApiError(401, "bearer token required")
-    if not owner and not helper:
-        raise ApiError(401, "invalid token")
+def _check_case_expiry(case: dict) -> None:
     expires_at = case.get("expires_at")
     if isinstance(expires_at, (int, float)) and time.time() > float(expires_at):
         raise ApiError(410, "case expired")
-    if helper and write and case.get("helper_scope") == "read":
+
+
+def _authorize(case_id: str, headers: dict[str, str], write: bool = False,
+               query: dict[str, Any] | None = None) -> dict:
+    """Owner and helper credentials are bearer headers only; query strings are never trusted."""
+    case = _load_case(case_id)
+    auth = headers.get("authorization", "")
+    if not isinstance(auth, str) or not auth.lower().startswith("bearer "):
+        raise ApiError(401, "bearer token required")
+    token = auth[7:]
+    if not isinstance(token, str) or not token:
+        raise ApiError(401, "invalid token")
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    owner = secrets.compare_digest(digest, case["token_hash"])
+    helper = False
+    if not owner:
+        session_hash = case.get("helper_session_hash")
+        session_scope = case.get("helper_session_scope")
+        session_expiry = case.get("helper_session_expires_at")
+        if (session_hash and session_scope in ("read", "write")
+                and isinstance(session_expiry, (int, float)) and time.time() <= float(session_expiry)
+                and secrets.compare_digest(digest, session_hash)):
+            helper = True
+        else:
+            raise ApiError(401, "invalid token")
+    _check_case_expiry(case)
+    if helper and write and session_scope == "read":
         raise ApiError(403, "read-only helper token")
     return case
 
@@ -322,13 +320,34 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         return 201, {"case_id": case_id, "case_token": token}
     match = re.fullmatch(
         r"/cases/([A-Za-z0-9_-]+)"
-        r"(?:/(assess|simulate|reminders|packet|helpers|uploads|extract|transcribe|bank-reply|transcripts))?"
+        r"(?:/(assess|simulate|reminders|packet|helpers|helper-exchange|uploads|extract|transcribe|bank-reply|transcripts))?"
         r"(?:/([A-Za-z0-9_-]+))?", path)
     if not match:
         raise ApiError(404, "not found")
     case_id, action, sub_id = match.groups()
     if sub_id and action != "transcripts":
         raise ApiError(404, "not found")
+    if action == "helper-exchange" and method == "POST":
+        # The invitation lives in a URL fragment, never a request query string.
+        # It is exchanged here for a short-lived scoped bearer token.
+        case = _load_case(case_id)
+        _check_case_expiry(case)
+        invite = body.get("invite")
+        invite_hash = case.get("helper_hash")
+        invite_expiry = case.get("helper_expires_at")
+        if (not isinstance(invite, str) or not invite or not invite_hash
+                or not isinstance(invite_expiry, (int, float)) or time.time() > float(invite_expiry)
+                or not secrets.compare_digest(_sha256_text(invite), invite_hash)):
+            raise ApiError(401, "invalid or expired invitation")
+        scope = case.get("helper_scope", "read")
+        token = secrets.token_urlsafe(18)
+        case["helper_session_hash"] = _sha256_text(token)
+        case["helper_session_scope"] = scope
+        case["helper_session_expires_at"] = int(time.time()) + HELPER_SESSION_TTL_SECONDS
+        case.pop("helper_hash", None)
+        case.pop("helper_expires_at", None)
+        _save_case(case)
+        return 200, {"token": token, "scope": scope, "expires_in": HELPER_SESSION_TTL_SECONDS}
     case = _authorize(case_id, headers, write=method in ("PATCH", "POST", "DELETE"), query=query)
     if action is None and method == "GET":
         return 200, {k: case[k] for k in ("case_id", "facts", "created_at") if k in case}
@@ -451,16 +470,25 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         _save_case(case)
         return status, result
     if action == "helpers" and method == "POST":
-        token = secrets.token_urlsafe(18)
-        case["helper_hash"] = _sha256_text(token)
+        if not _is_owner(case, headers):
+            raise ApiError(403, "owner token required")
+        invite = secrets.token_urlsafe(18)
+        case["helper_hash"] = _sha256_text(invite)
         case["helper_scope"] = "write" if body.get("scope") == "write" else "read"
+        case["helper_expires_at"] = int(time.time()) + HELPER_INVITE_TTL_SECONDS
+        case.pop("helper_session_hash", None)
+        case.pop("helper_session_scope", None)
+        case.pop("helper_session_expires_at", None)
         _save_case(case)
-        return 200, {"helper_url": f"/cases/{case_id}?helper={token}", "scope": case["helper_scope"]}
+        # Fragment is never sent to the server or written to access logs.
+        return 200, {"helper_url": f"/#helper={invite}&case={case_id}",
+                     "scope": case["helper_scope"], "expires_in": HELPER_INVITE_TTL_SECONDS}
     if action == "helpers" and method == "DELETE":
         if not _is_owner(case, headers):
             raise ApiError(403, "owner token required")
-        case.pop("helper_hash", None)
-        case.pop("helper_scope", None)
+        for key in ("helper_hash", "helper_scope", "helper_expires_at",
+                    "helper_session_hash", "helper_session_scope", "helper_session_expires_at"):
+            case.pop(key, None)
         _save_case(case)
         return 200, {"revoked": True}
     if action == "bank-reply" and method == "POST":

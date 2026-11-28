@@ -133,7 +133,7 @@ const bankStep = (s) => state.lang === "hi" ? (BANK_STEP_I18N[s] ?? s) : s;
 
 const state = {
   lang: "hi", regime: "R2027", day: 2, baseDay: 2,
-  helper: new URLSearchParams(location.search).has("helper"),
+  helper: false, helperToken: null, helperScope: null,
   amountPaise: 1850000, utr: "UPIREF123456789",
   txnDate: "2027-01-10T10:00", alertDate: "",
   bankCategory: "commercial", accountType: "savings", fault: "customer",
@@ -495,6 +495,40 @@ $$(".tick").forEach(b => b.onclick = () => {
   $("#eventStamps").textContent = Object.entries(state.events).map(([k, v]) => `${k}: ${v.slice(11, 19)} UTC`).join(" · ");
 });
 
-applyHelperMode();
-renderI18n();
-show(state.helper ? "timeline" : "act");
+async function initHelper() {
+  const inviteParams = new URLSearchParams(location.hash.slice(1));
+  const invite = inviteParams.get("helper");
+  const caseId = inviteParams.get("case");
+  if (!invite) return;
+  if (invite === "demo-read") {
+    state.helper = true;
+    state.helperScope = "read";
+  } else if (caseId) {
+    try {
+      const res = await fetch(`/cases/${encodeURIComponent(caseId)}/helper-exchange`, {
+        method: "POST", headers: {"content-type": "application/json"},
+        body: JSON.stringify({invite}),
+      });
+      if (!res.ok) throw new Error(`exchange failed (${res.status})`);
+      const session = await res.json();
+      state.helper = true;
+      state.helperToken = session.token;
+      state.helperScope = session.scope;
+    } catch (err) {
+      const banner = $("#helperBanner");
+      banner.textContent = state.lang === "hi"
+        ? "सहायक लिंक अमान्य या समाप्त हो गया है। Owner से नया लिंक माँगें।"
+        : "Helper link is invalid or expired. Ask the owner for a new link.";
+      banner.hidden = false;
+    }
+  }
+  // Fragments are not sent to servers, but clear them so the token is not
+  // retained in browser history or copied from the address bar.
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
+void initHelper().finally(() => {
+  applyHelperMode();
+  renderI18n();
+  show(state.helper ? "timeline" : "act");
+});
