@@ -1,0 +1,92 @@
+{
+  "version": "2026-11-28.1",
+  "currency": "paise",
+  "timezone": "Asia/Kolkata",
+  "regimes": {
+    "R2017": {
+      "source": "RBI circular DBR.No.Leg.BC.78/09.07.005/2017-18, 6 Jul 2017 (as consolidated in the RBC Directions)",
+      "effectiveFrom": "2017-07-06",
+      "effectiveTo": "2026-12-31",
+      "windows": {
+        "zeroLiabilityWorkingDays": 3,
+        "limitedLiabilityWorkingDays": 7,
+        "holidayUncertaintyDays": 2
+      },
+      "bankDeadlines": {
+        "shadowReversalWorkingDays": 10,
+        "resolutionCalendarDays": 90
+      },
+      "liabilityCapsPaise": {
+        "bsbd": 500000,
+        "savings": 1000000,
+        "ppi": 1000000,
+        "current_msme": 1000000,
+        "current_individual_le25l": 1000000,
+        "credit_card_le5l": 1000000,
+        "current_other": 2500000,
+        "credit_card_gt5l": 2500000
+      },
+      "cites": {
+        "zeroBank": "RBI circular 2017, para 6(a)",
+        "zeroThirdParty": "RBI circular 2017, para 6(b)",
+        "limited": "RBI circular 2017, para 7(ii) and Table 1",
+        "bankPolicy": "RBI circular 2017, para 7(iii)",
+        "customer": "RBI circular 2017, para 7(i)",
+        "postReport": "RBI circular 2017, para 7(i)",
+        "waiver": "RBI circular 2017, para 9",
+        "shadowReversal": "RBI circular 2017, para 9",
+        "resolution": "RBI circular 2017, para 10"
+      }
+    },
+    "R2027": {
+      "source": "RBI (Commercial Banks - Responsible Business Conduct) Third Amendment Directions, 2026, 24 Jun 2026",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "windows": {
+        "reportCalendarDays": 5,
+        "compensationWindowCalendarDays": 5
+      },
+      "bankDeadlines": {
+        "responseCalendarDays": 45,
+        "crossBorderResponseCalendarDays": 60,
+        "creditCardShadowReversalCalendarDays": 5
+      },
+      "compensation": {
+        "grossLossCapPaise": 5000000,
+        "capPaise": 2500000,
+        "ratePercent": 85,
+        "from": "2027-01-01",
+        "untilExclusive": "2028-01-01",
+        "eligibleHolders": ["individual", "sole_proprietor"]
+      },
+      "cites": {
+        "zeroBank": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76L",
+        "zeroThirdParty": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76M",
+        "bankPolicy": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76M",
+        "customer": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76N",
+        "compensation": "RBI RBC (CB) 3rd Amendment Directions 2026, paras 76N and 76T(1)",
+        "postReport": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76O",
+        "waiver": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76P",
+        "response": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76Q",
+        "ccResponse": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76Q (credit card)"
+      }
+    }
+  },
+  "guidance": {
+    "freeze": {
+      "title": "Freeze the money and seek restoration",
+      "body": "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it.",
+      "cite": "Home Ministry / I4C procedure (press-reported; verify first-hand)"
+    },
+    "ombudsman": {
+      "title": "Escalate to the RBI Ombudsman",
+      "body": "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme.",
+      "cite": "RBI Integrated Ombudsman Scheme 2026 (waiting periods not verified)"
+    },
+    "waiver": {
+      "title": "Ask the bank for a discretionary waiver",
+      "body": "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done.",
+      "cite": "RBI circular 2017 para 9 / RBI RBC Directions 2026 para 76P"
+    }
+  }
+}

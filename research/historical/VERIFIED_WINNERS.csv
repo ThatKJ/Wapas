@@ -1,0 +1,11 @@
+competition,edition,award,project,problem,mechanism,aws_or_sponsor_stack,artifact_level,evidence
+AWS AI for Bharat (Student),2025-26,1st Student Track (top-36 finals),BimaSathi (Rayquaza EX),PMFBY crop-insurance claim filing under deadline,WhatsApp+voice conversation → evidence verification → insurer-ready claim PDFs + deadline engine + CSC operator dashboard + appeals,Bedrock Nova Pro; Rekognition; Transcribe; Polly; Textract; Lambda; Step Functions; DynamoDB; S3; Cognito; EventBridge; SAM (+Twilio),Repo + README + code (deep teardown),"H-002,H-003"
+AWS AI for Bharat,2025-26,Winner (track unclear),SocraticDev,Developers over-relying on passive AI help,Socratic guided learning + GraphRAG codebase understanding + spaced repetition,AWS (details unverified),Article; repo unverified,H-001
+AWS AI for Bharat,2025-26,Winner (track unclear),Content Room,Creators juggling fragmented tools,Serverless pipeline with cultural/regional adaptation,Lambda; Step Functions; Bedrock; Rekognition; Comprehend; DynamoDB; CloudWatch,Article,H-001
+AWS AI for Bharat,2025-26,Winner (track unclear),RetailAI,SMBs can't analyse operational data,Plain-English BI via Bedrock Agents,Bedrock Agents; Athena; Glue; Lambda; S3; DynamoDB,Article,H-001
+AWS AI for Bharat,2025-26,Winner (track unclear),(multi-agent hospital system),Hospital coordination,Multi-agent triage/ICU forecast/staff scheduling across web/WhatsApp/voice,Bedrock (details unverified),Article,H-001
+AWS AI for Bharat,2025-26,Winner (track unclear),(soil-health/crop grading),Farmers can't act on soil reports,Soil report → fertilizer advice; crop grading; dialect voice,Bedrock; Textract; Rekognition,Article,H-001
+AWS 10,000 AIdeas,2025-26,Social-impact recognition,Social Ace,Autistic youth communication practice,Gamified dialogue,Kiro + AWS,Builder Center post,D-002 (prior phase)
+Google Solution Challenge,2025,Top-3 tier (reported),Medicall (Atempo),Ambulance → ER matching delays,AI ER-matching,Google stack,Blog,H-005
+RAKSHAM (Amazon×IITD×I4C),2026,5 winners (unnamed),—,Deepfakes/scams/fraud detection,—,—,Release only,H-004
+Smart India Hackathon,2025,Software winners,Linear_Depression; Vision Craft; Eklavya,Ministry PS,—,—,Names only,H-006

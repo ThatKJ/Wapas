@@ -1,0 +1,235 @@
+                             TECHFEST 2026-27
+
+
+
+
+          Campus to Cloud Hackathon sponsored by AWS
+
+
+
+Objective
+India runs on everyday systems: local trains, university campuses, government portals,
+scholarship schemes, municipal water. Millions of people use them daily, and every one
+of these systems is an opportunity to build something that serves them better. The
+best people to fix these problems are the ones who live with them.
+Campus to Cloud Hackathon sponsored by AWS asks you to build for the India you
+live in every day. Pick a real-world problem, build a working solution on AWS, and ship
+it live. The goal is to reward real-world impact, working builds and clear storytelling,
+not slide decks.
+
+
+Problem Statement
+How effectively can you identify a real, everyday problem faced by people, and build
+and deploy a working solution on AWS that makes their lives measurably better?
+
+
+Scope & Required Deliverables
+You must build and deploy a working prototype on the AWS Free Tier that solves a real
+problem for Indian users.
+Your submission must include:
+   ●​ Live Prototype: A working project URL deployed on AWS that stays accessible
+      through Demo Day.
+   ●​ Idea Brief: The problem, who it's for, how your solution works, and it’s impact
+   ●​ Build Summary: The AWS services you used, and why.
+   ●​ Code Repository: A public repository (encouraged).
+   ●​ Demo Video: A video under 3 minutes explaining the problem, who it helps, how
+      your solution works, the impact, and overall why should the majority of people
+      care?
+
+
+Competition Format
+Round 1: Online Build Round
+
+Focus: Identify a real-world problem and develop a practical, working solution by
+leveraging AWS technologies.
+
+Format: Participants will build and deploy their solutions online and submit them
+directly through the Techfest website under the 'Submission Link' section.​
+Submission Guidelines: Online submissions for this competition must be made through
+the official Techfest website prior to the specified deadline. Only the Team Leader is
+authorized to submit on behalf of the team. Submissions made by any other team
+member will not be considered valid.
+
+Deliverables: Teams must submit : ​
+-live working prototype ​
+-an idea brief explaining the problem and proposed solution ​
+-a build summary outlining the development process​
+-a code repository​
+-a demo video showcasing their solution​
+Note: All the above deliverables must be submitted together in a single Google Drive
+folder. The folder must contain the required documents, the working prototype URL, the
+code repository link, and the demo video. Teams must paste the Google Drive folder
+link in the ‘Submission Link’ field for evaluation.
+
+Advancement to Demo Day: The top 35 teams will qualify for Finals, The Demo Day
+and get an opportunity to present their solutions.
+
+
+
+Round 2: Finals, Demo Day (at IIT Bombay during Techfest 2026-27)
+
+Focus: Teams will showcase their solutions through live demonstrations, highlighting
+how the solution works, its impact on real users, and the key decisions made during
+the development process.
+
+Format: Shortlisted teams will present their solutions live before a panel of AWS and
+Techfest judges. The event will conclude with the prize distribution ceremony.
+
+Duration: Each team will get 3 minutes for the live demo, followed by a 2-minute Q&A
+session with the judges.
+
+Deliverables: Teams must present a working prototype deployed on AWS,
+demonstrating its functionality through a live demo. They should also be prepared to
+answer questions from the judges regarding the problem identified, the solution
+developed, the technical implementation, and its real-world impact.
+
+
+
+Team Specification and Eligibility
+   ●​ Eligibility: Students enrolled in any institution from India, aged 18 and above.
+   ●​ Team Size: Individual participation or teams of up to 4 members.
+
+
+Hackathon at a glance:
+   ●​ Build using: AWS Free Tier
+   ●​ Demo Day: The top 35 teams demo live at IIT Bombay during Techfest.
+
+
+Get started now: ​
+​
+Step 1: Create your profile. Go to AWS Builder Center, create your profile, and claim
+your alias. This is your identity in the community, so note it down. It's free and needs
+no credit card.
+Step 2: Verify your student status. Complete student verification on AWS Builder
+Center through SheerID. You will be asked to verify that you’re enrolled and may be
+asked to submit additional documentation. Once you are verified and your profile is
+complete, you’ll earn your first reward and as you earn badges you’ll unlock more! ​
+Note: We recommend verifying by November 27 to ensure you're eligible before the
+submission deadline.
+Step 3: Build on the AWS Free Tier. Create your new AWS account here to start
+building. You can sign in with the same BuilderID that you used for the AWS Builder
+Center community.
+Step 4: Submit by November 30. Keep track of your alias, you will need to paste
+your Builder Center alias, your idea and your live project URL in the submission link.
+
+
+What you unlock by verifying as a student (worth up to $579 in
+rewards)
+
+
+AWS Skill Builder premium, 1 year: 900+ courses, hands-on labs and certification
+prep (worth $449) - this is your first reward that you unlock after verifying and
+completing your profile.
+AWS credits: Up to $30
+AWS Certification exam voucher: A foundational exam voucher to use for AWS
+Certified Cloud Practitioner and AWS Certified AI Practitioner (worth $100)
+
+
+
+
+Evaluation Criteria (Rounds 1 & 2)
+
+ Criteria                Weight     Evaluation Focus
+
+ Bharat Impact           30%        How real is the problem, and how well does the
+                                    solution serve Indian users?
+
+ Working AWS Build       25%        Is it live on AWS, does it work, and are the AWS
+                                    services used well?
+
+ Innovation              25%        How fresh is the idea or the approach?
+
+ Demo &                  20%        How clearly does the team show who it helps and
+ Storytelling                       how?
+
+
+
+
+Timeline
+
+ Event                                           Date
+
+ Registration Deadline                           30th November 2026, 11:59 PM IST
+
+ Round 1 Submission Deadline                     30th November 2026, 11:59 PM IST
+
+ Round 1 Result announcement                     By 5th December 2026
+
+ Offline Hackathon - Demo Day                    17th December 2026
+
+
+
+
+Resources to Get Started
+
+AWS Free Tier: Get started for free with up to $200 credits
+
+
+AWS Free Tier Guide: A structured learning guide for building using AWS Free Tier
+
+
+How to create your AWS account and first project: Set up your account, check your
+Free Plan credits, and add a budget alert.
+How to connect your coding agent to AWS: Build faster with an AI coding agent that
+uses the latest AWS documentation.
+
+
+AWS Builder Center community: Join and start earning rewards up to $579 of rewards.
+Once you sign up, complete your profile, and verify your student enrollment status you
+can unlock your first reward of 1 year of AWS Skill Builder premium courses. Then as
+you earn badges you will unlock additional rewards including up to $30 AWS credits,
+and a foundational AWS certification voucher 100 value).
+
+
+
+General Rules
+
+   1.​ Teams must register online at techfest.org, receiving a Team ID for future
+       reference.
+   2.​ The organizers' and judges' decisions are final and binding. Techfest reserves the
+       right to verify participant details.
+   3.​ All submissions must be the original work of the participating team.
+   4.​ All participants should sign up for a free AWS Builder Center account and verify
+       their student enrollment in an educational institution to qualify to win.
+   5.​ Finalists must be available to present and defend their solution during the Finals
+       at IIT Bombay.
+   6.​ Techfest, IIT Bombay, is not responsible for late or lost entries.
+   7.​ Solutions must be original and not protected by patents, copyrights, or
+       publications.
+   8.​ The latest information will be available on techfest.org, with registered
+       participants notified of changes via email.
+   9.​ All technical, procedural, and competition-related queries must be submitted
+       directly through the Techfest Competition Portal under the Doubt section.
+       Participants are strictly requested to regularly check the portal for answers and
+       updates
+   10.​Official communication for important announcements will be through the email
+       siddhi@techfest.org. Queries submitted via email will not be entertained
+
+
+
+
+Certificate Policy
+
+   ●​ Certificates of Excellence: Awarded to the top three winning teams.
+   ●​ Finalist Certificates: Issued to all team members participating in Demo Day,
+      On-Campus Finale at IIT Bombay.
+Prize Money
+Prize money will be awarded to the Top 3 Teams via NEFT, latest by May 2027.
+
+Prize Money Submission Process
+
+   ●​ Submission Channel: Complete the prize money form directly on the website
+      after the final round concludes. The winners will be able to view the form
+      through their registered email ID
+   ●​ Deadline: The form must be submitted by December 31, 2026.
+
+Details Needed for the Website Form
+
+When filling out the form on the website, make sure you have the following bank
+account details ready:
+
+   1.​ Account Holder's Name
+   2.​ Account Number
+   3.​ Bank Name and Branch Name
+   4.​ IFSC Code
+

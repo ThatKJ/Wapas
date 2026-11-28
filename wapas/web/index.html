@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F5E5A">
+  <title>वापस — Wapas</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">व</span><span>वापस <small>Wapas</small></span></div>
+    <button id="langToggle" class="quiet" type="button" aria-label="Change language">English</button>
+  </header>
+  <div class="helper-banner" id="helperBanner" role="status" hidden data-i18n="helper.banner">केवल-पढ़ने की सहायक पहुँच — आप तथ्य बदल नहीं सकते।</div>
+
+  <main id="app">
+    <!-- 1. Act Now -->
+    <section class="screen" id="screen-act">
+      <p class="eyebrow" data-i18n="act.eyebrow">सबसे पहले ये दो काम करें</p>
+      <h1 data-i18n="act.title">पैसे रुकवाइए, फिर समझिए</h1>
+      <p class="lede" data-i18n="act.lede">घबराइए मत। ये ऐप सरकारी सेवा नहीं है और पैसे वापसी की गारंटी नहीं देता। पहले इन दो कदमों से आपके अधिकार बचते हैं।</p>
+      <div class="actions">
+        <a class="button primary" href="tel:1930" data-i18n="act.call">1930 पर कॉल करें</a>
+        <a class="button secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-i18n="act.report">ऑनलाइन रिपोर्ट दर्ज करें</a>
+      </div>
+      <div class="card" id="blockCard">
+        <h2 data-i18n="act.block">अपने बैंक ऐप में UPI / कार्ड ब्लॉक करें</h2>
+        <ol>
+          <li data-i18n="act.block1">ऐप खोलें → सुरक्षा / Security</li>
+          <li data-i18n="act.block2">UPI या कार्ड को ब्लॉक / लॉक करें</li>
+          <li data-i18n="act.block3">स्क्रीनशॉट और SMS रखें — मिटाएँ नहीं</li>
+        </ol>
+      </div>
+      <div class="ticks">
+        <button type="button" class="tick" data-event="ncrp" data-i18n="act.didCall">✓ मैंने 1930 पर कॉल किया</button>
+        <button type="button" class="tick" data-event="bank" data-i18n="act.didBlock">✓ मैंने बैंक को सूचित किया</button>
+      </div>
+      <p class="stamp" id="eventStamps"></p>
+      <button class="button primary wide" id="toIntake" type="button" data-i18n="act.next">आगे बढ़ें</button>
+    </section>
+
+    <!-- 2. Intake -->
+    <section class="screen" id="screen-intake" hidden>
+      <p class="eyebrow" data-i18n="intake.eyebrow">क्या हुआ?</p>
+      <h1 data-i18n="intake.title">जानकारी डालें, फिर जाँच लें</h1>
+      <p class="lede" data-i18n="intake.lede">स्क्रीनशॉट अपलोड करें या नीचे मैन्युअल रूप से भरें। हर फ़ील्ड आप ही कन्फ़र्म करते हैं।</p>
+      <div class="row">
+        <label class="field"><span data-i18n="intake.amount">राशि (₹)</span><input id="inAmount" inputmode="numeric" value="18500"></label>
+        <label class="field"><span data-i18n="intake.date">लेनदेन की तारीख और समय</span><input id="inDate" type="datetime-local" step="60" value="2027-01-10T10:00"></label>
+      </div>
+      <label class="field"><span>UTR / संदर्भ संख्या</span><input id="inUtr" value="UPIREF123456789"></label>
+      <label class="field"><span data-i18n="intake.alert">बैंक का alert कब आया? (2017 नियमों में ज़रूरी)</span><input id="inAlert" type="datetime-local" step="60"></label>
+      <p class="hint" data-i18n="intake.confirm">AI स्क्रीनशॉट पढ़ सकता है, परंतु निर्णय नियम करते हैं — AI नहीं।</p>
+      <button class="button secondary" id="useSample" type="button" data-i18n="intake.sample">नमूना केस भरें</button>
+      <button class="button primary wide" id="toQuestions" type="button" data-i18n="intake.next">जानकारी कन्फ़र्म करें</button>
+    </section>
+
+    <!-- 3. Questions -->
+    <section class="screen" id="screen-questions" hidden>
+      <p class="eyebrow" data-i18n="q.eyebrow">कुछ और सवाल</p>
+      <h1 data-i18n="q.title">आपके अधिकार किन नियमों से चलेंगे?</h1>
+      <label class="field"><span data-i18n="q.bank">बैंक का प्रकार</span>
+        <select id="inBank">
+          <option value="commercial">व्यावसायिक बैंक (Commercial)</option>
+          <option value="small_finance">Small Finance Bank</option>
+          <option value="payments">Payments Bank</option>
+          <option value="regional_rural">Regional Rural Bank</option>
+          <option value="urban_coop">Urban Co-operative Bank</option>
+          <option value="unknown" data-i18n="q.unsure">पता नहीं</option>
+        </select>
+      </label>
+      <label class="field"><span data-i18n="q.account">खाते का प्रकार</span>
+        <select id="inAccount">
+          <option value="savings">बचत खाता (Savings)</option>
+          <option value="bsbd">BSBD / Jan Dhan</option>
+          <option value="current_msme">Current — MSME</option>
+          <option value="current_individual_le25l">Current — individual ≤ ₹25 lakh</option>
+          <option value="credit_card_le5l">Credit card ≤ ₹5 lakh</option>
+          <option value="credit_card_gt5l">Credit card &gt; ₹5 lakh</option>
+          <option value="current_other">Current — other</option>
+          <option value="ppi">Prepaid / wallet</option>
+          <option value="unknown" data-i18n="q.unsure">पता नहीं</option>
+        </select>
+      </label>
+      <fieldset class="field"><legend data-i18n="q.fault">गलती किसकी लगी?</legend>
+        <label><input type="radio" name="fault" value="customer" checked> <span data-i18n="q.customer">मैंने OTP / PIN बताया</span></label>
+        <label><input type="radio" name="fault" value="third_party"> <span data-i18n="q.third">तीसरा पक्ष / बैंक की गलती</span></label>
+        <label><input type="radio" name="fault" value="bank"> <span data-i18n="q.bankFault">बैंक की गलती</span></label>
+        <label><input type="radio" name="fault" value="unknown"> <span data-i18n="q.unsure2">निश्चित नहीं — सभी रास्ते दिखाएँ</span></label>
+      </fieldset>
+      <label class="field"><span data-i18n="q.holder">खाता धारक</span>
+        <select id="inHolder">
+          <option value="individual">व्यक्तिगत (Individual)</option>
+          <option value="sole_proprietor">Sole proprietor</option>
+          <option value="other">अन्य</option>
+          <option value="unknown" data-i18n="q.unsure">पता नहीं</option>
+        </select>
+      </label>
+      <label class="field"><span data-i18n="q.used">क्या 76T की compensation पहले ले चुके हैं?</span>
+        <select id="inUsed"><option value="false">नहीं</option><option value="true">हाँ</option><option value="null" data-i18n="q.unsure">पता नहीं</option></select>
+      </label>
+      <button class="button primary wide" id="toTimeline" type="button" data-i18n="q.next">अधिकार देखें</button>
+    </section>
+
+    <!-- 4. Timeline -->
+    <section class="screen" id="screen-timeline" hidden>
+      <p class="eyebrow" data-i18n="t.eyebrow">आपकी रिकवरी टाइमलाइन</p>
+      <h1 data-i18n="t.title">तारीख बदलिए, result बदलिए</h1>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+      <div class="diff" id="diff" aria-live="polite"></div>
+      <div class="card chart">
+        <div class="chart-head"><span data-i18n="t.reportDay">मैंने रिपोर्ट किया: दिन <strong id="dayLabel">2</strong></span>
+          <span class="regime-pill" id="regimePill">2027 नियम</span></div>
+        <input id="daySlider" type="range" min="0" max="10" step="1" value="2" aria-label="Report day">
+        <div class="band" id="band"></div>
+        <div class="events" id="events"></div>
+      </div>
+      <div class="row buttons">
+        <button class="button secondary" id="regimeToggle" type="button" data-i18n="t.switch">2017 नियमों में देखें</button>
+        <button class="button secondary" id="showTrace" type="button" data-i18n="t.why">क्यों? (RBI पैराग्राफ)</button>
+      </div>
+      <details id="traceBox"><summary data-i18n="t.trace">निर्णय का हिसाब</summary><div id="trace"></div></details>
+      <div id="allPaths"></div>
+      <button class="button primary wide" id="toGaps" type="button" data-i18n="t.next">अगला: सबूत</button>
+    </section>
+
+    <!-- 5. Gaps -->
+    <section class="screen" id="screen-gaps" hidden>
+      <p class="eyebrow" data-i18n="g.eyebrow">फ़ाइल तैयार करने से पहले</p>
+      <h1 data-i18n="g.title">क्या-क्या गायब है?</h1>
+      <ul class="checklist" id="gapList"></ul>
+      <button class="button primary wide" id="toPacket" type="button" data-i18n="g.next">केस पैकेट बनाएँ</button>
+    </section>
+
+    <!-- 6. Packet -->
+    <section class="screen" id="screen-packet" hidden>
+      <p class="eyebrow" data-i18n="p.eyebrow">एक क्लिक में तैयार</p>
+      <h1 data-i18n="p.title">केस पैकेट</h1>
+      <p class="lede" data-i18n="p.lede">बैंक शिकायत, 1930/NCRP फ़ॉर्म शीट, समयरेखा और सबूतों की hash सूची। डाउनलोड या प्रिंट करके PDF बनाएँ।</p>
+      <div class="card" id="packetPreview"></div>
+      <div class="row buttons">
+        <button class="button primary" id="printPacket" type="button" data-i18n="p.pdf">PDF बनाएँ / प्रिंट करें</button>
+        <button class="button secondary" id="downloadIcs" type="button" data-i18n="p.ics">कैलेंडर फ़ाइल (.ics)</button>
+      </div>
+      <p class="stamp" id="hashInfo"></p>
+    </section>
+
+    <!-- 7. Privacy -->
+    <section class="screen" id="screen-privacy" hidden>
+      <p class="eyebrow" data-i18n="pr.eyebrow">गोपनीयता</p>
+      <h1 data-i18n="pr.title">आपका डेटा, आपका नियंत्रण</h1>
+      <p class="lede" data-i18n="pr.lede">यह डेमो ब्राउज़र में चलता है; कोई सूचना भेजी नहीं जाती। स्क्रीनशॉट को AI पढ़ने के बाद मूल फ़ाइल हटा दी जाती है। हर निर्णय नियमों से आता है, AI से नहीं।</p>
+      <button class="button danger" id="resetCase" type="button" data-i18n="pr.reset">केस हटाएँ / रीसेट करें</button>
+      <a class="button secondary" href="./tests.html" data-i18n="pr.tests">नियम-परीक्षण देखें</a>
+      <a class="button secondary" href="./index.html?helper=demo-read" data-i18n="pr.helper">सहायक दृश्य (केवल पढ़ें)</a>
+    </section>
+
+    <nav class="bottomnav" aria-label="Screens">
+      <button type="button" data-go="act" data-i18n="nav.act">शुरू</button>
+      <button type="button" data-go="timeline" data-i18n="nav.rights">अधिकार</button>
+      <button type="button" data-go="gaps" data-i18n="nav.gaps">सबूत</button>
+      <button type="button" data-go="packet" data-i18n="nav.packet">पैकेट</button>
+      <button type="button" data-go="privacy" data-i18n="nav.privacy">गोपनीयता</button>
+    </nav>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

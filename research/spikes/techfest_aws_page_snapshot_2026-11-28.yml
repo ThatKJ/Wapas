@@ -1,0 +1,150 @@
+- generic [ref=e3]:
+  - generic:
+    - link [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img "TF Logo" [ref=e6]
+    - generic [ref=e7]:
+      - link [ref=e25] [cursor=pointer]:
+        - /url: /accommodation
+        - generic [ref=e26]:
+          - generic: Black Friday Sale
+          - text: Accommodation
+      - link [ref=e27] [cursor=pointer]:
+        - /url: /workshops
+        - generic [ref=e28]:
+          - generic: Black Friday Sale
+          - text: Workshops
+      - link "Competitions" [ref=e29] [cursor=pointer]:
+        - /url: /competitions
+    - generic [ref=e31] [cursor=pointer]: Sign In
+    - generic [ref=e35]:
+      - link "Home" [ref=e36] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e41] [cursor=pointer]: Events
+      - link "Contact Us" [ref=e45] [cursor=pointer]:
+        - /url: /contactus
+      - generic [ref=e49] [cursor=pointer]: About Us
+    - generic [ref=e56]:
+      - link "Instagram" [ref=e57] [cursor=pointer]:
+        - /url: https://www.instagram.com/techfest_iitbombay/?hl=en
+      - link "X" [ref=e60] [cursor=pointer]:
+        - /url: https://x.com/Techfest_IITB?lang=en
+      - link "LinkedIn" [ref=e63] [cursor=pointer]:
+        - /url: https://in.linkedin.com/company/techfest
+      - link "Facebook" [ref=e66] [cursor=pointer]:
+        - /url: https://www.facebook.com/iitbombaytechfest/
+      - link "YouTube" [ref=e69] [cursor=pointer]:
+        - /url: https://www.youtube.com/user/techfestiitbombay
+      - link "WhatsApp" [ref=e72] [cursor=pointer]:
+        - /url: https://whatsapp.com/channel/0029VaqxA9IAjPXM1339Pv41
+      - link "Discord" [ref=e75] [cursor=pointer]:
+        - /url: https://discord.gg/XfzAud8MNk
+  - generic [ref=e79]:
+    - generic [ref=e80]:
+      - generic [ref=e81]:
+        - generic [ref=e82]:
+          - generic [ref=e83]:
+            - button [ref=e84] [cursor=pointer]
+            - heading "Campus to Cloud Hackathon sponsored by AWS" [level=2] [ref=e87]
+          - img "Sponsor" [ref=e89]
+        - generic [ref=e90]:
+          - button "About" [ref=e91] [cursor=pointer]
+          - button "Structure" [ref=e92] [cursor=pointer]
+          - button "Timeline" [ref=e93] [cursor=pointer]
+          - button "Rules" [ref=e94] [cursor=pointer]
+          - button "FAQs" [ref=e95] [cursor=pointer]
+          - button "Doubts" [ref=e96] [cursor=pointer]
+        - generic [ref=e97]:
+          - generic [ref=e98]:
+            - heading "About" [level=2] [ref=e101]
+            - paragraph [ref=e106]: Campus to Cloud Hackathon, presented by Techfest, IIT Bombay, is a national hackathon that challenges students to identify real-world problems faced by people across India and develop practical solutions using AWS technologies. From improving everyday services to addressing challenges in communities, participants are encouraged to turn their ideas into functional, deployable applications that create meaningful impact. The hackathon emphasizes real-world problem-solving, innovation and effective use of cloud technology, with teams getting an opportunity to showcase their working solutions before an expert jury at IIT Bombay.
+          - generic [ref=e107]:
+            - heading "Structure" [level=2] [ref=e110]
+            - generic [ref=e111]:
+              - paragraph [ref=e115]: The competition will be held in two rounds, with Round 2 taking place as an on-site final presentation and live demonstration at Techfest, IIT Bombay.
+              - paragraph [ref=e119]: "Eligibility: Open to students enrolled in any educational institution in India, aged 18 years and above."
+              - paragraph [ref=e123]: "Team Size: Individual participation or teams of up to 4 members are allowed."
+              - paragraph [ref=e127]: "Round 1: Online Build Round"
+              - paragraph [ref=e131]: Teams identify a real-world problem faced by Indian users and develop a working solution using AWS technologies. Participants must deploy their prototype on AWS and submit an idea brief explaining the problem and proposed solution, a build summary detailing the AWS services used, a code repository and a demo video of under 3 minutes. The top 35 teams will qualify for the Finals.
+              - paragraph [ref=e135]: "Round 2: Grand Finale at Techfest, IIT Bombay"
+              - paragraph [ref=e139]: Shortlisted teams will present their working prototypes through a live demonstration before a panel of AWS and Techfest judges. Each team will get 3 minutes for the demonstration, followed by a 2-minute Q&A session, after which the winners will be announced.
+          - generic [ref=e140]:
+            - heading "Timeline" [level=2] [ref=e143]
+            - generic [ref=e144]:
+              - paragraph [ref=e148]: Registration Deadline - 30th November 2026, 11:59 PM IST
+              - paragraph [ref=e152]: Round 1 Submission Deadline - 30th November 2026, 11:59 PM IST
+              - paragraph [ref=e156]: Round 1 Results Announcement - By 5th December 2026
+              - paragraph [ref=e160]: Finals – Demo Day at IIT Bombay - 17th December 2026
+          - generic [ref=e161]:
+            - heading "Rules" [level=2] [ref=e164]
+            - generic [ref=e165]:
+              - paragraph [ref=e169]: 1.All teams must register online at techfest.org and will receive a Team ID for future reference.
+              - paragraph [ref=e173]: 2.Participants must be students enrolled in an educational institution in India and aged 18 years or above.
+              - paragraph [ref=e177]: 3.Individual participation and teams of up to 4 members are permitted.
+              - paragraph [ref=e181]: 4.All solutions must be original work developed by the participating team.
+              - paragraph [ref=e185]: 5. All participants should sign up for free AWS Builder Center account and verify their student enrollment in an educational institution to qualify to win.
+              - paragraph [ref=e189]: 6.Solutions must be built and deployed using AWS Free Tier.
+              - paragraph [ref=e193]: 7.All submissions must include a functional prototype URL that remains accessible through Demo Day.
+              - paragraph [ref=e197]: 8.Only the Team Leader is authorised to submit the team's entry. Submissions made by other team members will not be considered valid.
+              - paragraph [ref=e201]: 9.Finalists must be available to present and demonstrate their solutions in person at IIT Bombay.
+              - paragraph [ref=e205]: 10.The decision of the organizers and judges shall be final and binding. Techfest reserves the right to verify participant details.
+              - paragraph [ref=e209]: 11.Techfest, IIT Bombay, is not responsible for late or lost entries.
+              - paragraph [ref=e213]: 12.The latest information will be available on techfest.org. Registered participants will be notified of any changes through email.
+              - paragraph [ref=e217]: 13.All technical, procedural and competition-related queries must be submitted through the Techfest Competition Portal under the Doubt section. Participants are advised to regularly check the portal for updates.
+          - generic [ref=e218]:
+            - heading "FAQs" [level=2] [ref=e221]
+            - generic [ref=e223]:
+              - generic [ref=e224]:
+                - button "Who can participate?" [ref=e225] [cursor=pointer]
+                - paragraph [ref=e229]: The competition is open to students enrolled in any educational institution in India, aged 18 years and above.
+              - generic [ref=e230]:
+                - button "What is the maximum team size?" [ref=e231] [cursor=pointer]
+                - paragraph [ref=e235]: Participants can compete individually or form teams of up to 4 members.
+              - generic [ref=e236]:
+                - button "Do we need to build a working prototype?" [ref=e237] [cursor=pointer]
+                - paragraph [ref=e241]: Yes. Participants must develop and deploy a functional prototype on AWS Free Tier that addresses a real-world problem faced by Indian users.
+              - generic [ref=e242]:
+                - button "Do we need to use AWS services?" [ref=e243] [cursor=pointer]
+                - paragraph [ref=e247]: Yes. The solution must be deployed on AWS. Teams must also submit a build summary explaining the AWS services used and why they were chosen.
+              - generic [ref=e248]:
+                - button "What do we need to submit for Round 1?" [ref=e249] [cursor=pointer]
+                - paragraph [ref=e253]: Teams must submit a live working prototype URL, an idea brief, a build summary, a code repository and a demo video of under 3 minutes.
+              - generic [ref=e254]:
+                - button "Do we need to submit a public code repository?" [ref=e255] [cursor=pointer]
+                - paragraph [ref=e259]: A public code repository is encouraged as part of the submission.
+              - generic [ref=e260]:
+                - button "How many teams will qualify for the Finals?" [ref=e261] [cursor=pointer]
+                - paragraph [ref=e265]: The top 35 teams from Round 1 will qualify for the offline Demo Day at IIT Bombay.
+              - generic [ref=e266]:
+                - button "Will the Finals be conducted online or offline?" [ref=e267] [cursor=pointer]
+                - paragraph [ref=e271]: The Finals will be conducted offline at IIT Bombay during Techfest 2026–27 on 17th December 2026.
+              - generic [ref=e272]:
+                - button "How much time will each team get for the final presentation?" [ref=e273] [cursor=pointer]
+                - paragraph [ref=e277]: Each team will get 3 minutes for a live demonstration, followed by a 2-minute Q&A session with the judges.
+              - generic [ref=e278]:
+                - button "How do I get started with AWS?" [ref=e279] [cursor=pointer]
+                - paragraph [ref=e283]: Participants can begin by creating an AWS Builder Center profile, completing student verification through SheerID and setting up an AWS account to start building using AWS Free Tier.
+              - generic [ref=e284]:
+                - button "What rewards can I unlock through AWS Builder Center?" [ref=e285] [cursor=pointer]
+                - paragraph [ref=e289]: "Students who complete their profile and verify their student status can unlock rewards worth up to $579, including: - 1 year of AWS Skill Builder Premium (worth $449). - Up to $30 in AWS credits. - An AWS foundational certification exam voucher (worth $100) for AWS Certified Cloud Practitioner or AWS Certified AI Practitioner. Participants are recommended to complete student verification by 27th November 2026 to ensure eligibility before the submission deadline."
+              - generic [ref=e290]:
+                - button "Where can I find resources to get started?" [ref=e291] [cursor=pointer]
+                - paragraph [ref=e295]: Participants can refer to the AWS Free Tier Guide, AWS account setup resources, AWS Builder Center community and other technical resources provided on the competition page under Problem Statement document.
+          - generic [ref=e296]:
+            - heading "Doubts" [level=2] [ref=e299]
+            - generic [ref=e301]:
+              - paragraph [ref=e302]: Ask your queries
+              - button "Register to ask" [ref=e303] [cursor=pointer]
+      - generic [ref=e304]:
+        - img "Campus to Cloud Hackathon sponsored by AWS" [ref=e306]
+        - generic [ref=e307]:
+          - button "Register" [ref=e308] [cursor=pointer]
+          - button "Problem Statement" [ref=e312] [cursor=pointer]
+          - button "Join our community" [ref=e317] [cursor=pointer]
+    - generic [ref=e321]:
+      - generic [ref=e322]: siddhi@techfest.org
+      - generic [ref=e323]: Siddhi Jain
+      - generic [ref=e324]: "8349034485"
+  - generic [ref=e325]:
+    - generic [ref=e326]: Have a question?
+    - button "Open chat" [ref=e327] [cursor=pointer]

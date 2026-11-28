@@ -1,0 +1,213 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Wapas — deterministic fraud-recovery rights engine (Mumbai, ap-south-1)
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+  SesSender:
+    Type: String
+    Description: Verified SES sender address or domain in ap-south-1
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 25
+    MemorySize: 512
+
+Resources:
+  WapasApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref Stage
+      Cors:
+        AllowMethods: "'GET,POST,PATCH,DELETE,OPTIONS'"
+        AllowHeaders: "'content-type,authorization'"
+        AllowOrigin: "'*'"
+
+  WapasFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: ../backend
+      ReservedConcurrentExecutions: 5
+      Events:
+        Any:
+          Type: Api
+          Properties:
+            RestApiId: !Ref WapasApi
+            Path: /{proxy+}
+            Method: ANY
+        Root:
+          Type: Api
+          Properties:
+            RestApiId: !Ref WapasApi
+            Path: /
+            Method: ANY
+      Environment:
+        Variables:
+          CASES_TABLE: !Ref CasesTable
+          EVIDENCE_BUCKET: !Ref EvidenceBucket
+          BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
+          SES_SENDER: !Ref SesSender
+          SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
+          REMINDER_LAMBDA_ARN: !GetAtt WapasFunction.Arn
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref CasesTable }
+        - S3CrudPolicy: { BucketName: !Ref EvidenceBucket }
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail]
+              Resource: !Sub 'arn:aws:ses:ap-south-1:${AWS::AccountId}:identity/${SesSender}'
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: 'arn:aws:bedrock:ap-south-1::foundation-model/amazon.nova-lite-v1:0'
+            - Effect: Allow
+              Action: [scheduler:CreateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule, scheduler:ListSchedules]
+              Resource: !Sub 'arn:aws:scheduler:ap-south-1:${AWS::AccountId}:schedule/default/wapas-*'
+            - Effect: Allow
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Resource: !Sub 'arn:aws:transcribe:ap-south-1:${AWS::AccountId}:transcription-job/wapas-*'
+            - Effect: Allow
+              Action: [iam:PassRole]
+              Resource: !GetAtt SchedulerRole.Arn
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: [scheduler.amazonaws.com] }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-wapas
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [lambda:InvokeFunction]
+                Resource: !GetAtt WapasFunction.Arn
+
+  CasesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: case_id, AttributeType: S }]
+      KeySchema: [{ AttributeName: case_id, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: expires_at, Enabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false }
+
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-evidence-after-one-day
+            Status: Enabled
+            ExpirationInDays: 1
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WebOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub 'wapas-oac-${Stage}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  ApiCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub 'wapas-api-${Stage}'
+        DefaultTTL: 0
+        MaxTTL: 0
+        MinTTL: 0
+        ParametersInCacheKeyAndForwardedToOrigin:
+          CookiesConfig: { CookieBehavior: none }
+          HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type] }
+          QueryStringsConfig: { QueryStringBehavior: all }
+          EnableAcceptEncodingGzip: false
+          EnableAcceptEncodingBrotli: false
+
+  WebDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Origins:
+          - Id: WebBucket
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt WebOac.Id
+            S3OriginConfig: {}
+          - Id: Api
+            DomainName: !Sub '${WapasApi}.execute-api.ap-south-1.amazonaws.com'
+            OriginPath: !Sub '/${Stage}'
+            CustomOriginConfig: { HTTPProtocol: https, HTTPPort: 443, HTTPSOnly: true, OriginSSLProtocols: [TLSv12] }
+        DefaultCacheBehavior:
+          TargetOriginId: WebBucket
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD, OPTIONS]
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CacheBehaviors:
+          - PathPattern: /cases/*
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: !Ref ApiCachePolicy
+          - PathPattern: /assess
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, POST]
+            CachePolicyId: !Ref ApiCachePolicy
+          - PathPattern: /simulate
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, POST]
+            CachePolicyId: !Ref ApiCachePolicy
+          - PathPattern: /rules/*
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub '${WebBucket.Arn}/*'
+            Condition:
+              StringEquals: { AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}' }
+
+Outputs:
+  ApiUrl: { Value: !Sub 'https://${WapasApi}.execute-api.ap-south-1.amazonaws.com/${Stage}' }
+  WebUrl: { Value: !Sub 'https://${WebDistribution.DomainName}' }
+  WebBucket: { Value: !Ref WebBucket }

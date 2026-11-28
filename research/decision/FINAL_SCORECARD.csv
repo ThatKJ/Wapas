@@ -1,0 +1,7 @@
+rank,id,name,bharat_30,build_25,innovation_25,demo_20,rubric_100,risk_0_20,risk_adjusted,pessimistic,optimistic,evidence_conf,tech_depth,differentiation,effort_h,dependency_fragility,privacy_risk,adoption_difficulty,historical_comparability,main_blocker
+1,N02,Wapas v2,25,19,20,18,82,7,75,61,85,High (primary RBI),Med-High,Med-High,26,Low (core needs no AI),High (mitigated),Med,High (BimaSathi pattern),New rights start 1 Jan 2027; pre-2027 push scams get weaker verdict
+2,N01,Claim Kavach,22,17,18,17,74,10,64,51,76,Med (secondary IRDAI),Med-High,Med,26,Med (long-PDF extraction),High,Med,High but close to prior winner domain,IRDAI rules unverified; policy-wording variance
+3,N03,Dawa Hisaab,22,16,15,18,71,10,61,49,73,Low-Med,Med,Low-Med,24,Med (entity resolution),Low,Low,Med,Official Pharma Sahi Daam overlap; matching accuracy
+4,N13,Hisaab v2,23,15,18,13,69,11,58,48,71,Med,Med,Med,26,Med (voice),Med,High,Med,Adoption; live voice fragility
+5,N12,Atka v2,21,18,12,15,66,8,58,48,69,Med,Low-Med,Low,18,Low,Med,Med,Med,Official checks already give cause
+6,N04,Udaan Haq,15,21,14,17,67,6,61,52,70,Med,Low-Med,Med,18,Low,Low,Low,Low,Middle-class skew limits Bharat Impact

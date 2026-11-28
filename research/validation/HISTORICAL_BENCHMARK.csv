@@ -1,0 +1,9 @@
+project,status,bharat_30,build_25,innovation_25,demo_20,total,confidence,note
+BimaSathi (actual winner),BUILT + won,26,21,18,18,83,Med (repo inspected; live status unknown),Twilio dependency; breadth over polish
+Content Room (actual winner),BUILT + won,18,20,17,16,71,Low (article only),Cultural adaptation cited
+RetailAI (actual winner),BUILT + won,17,21,15,16,69,Low (article only),Bedrock Agents + Athena
+Wapas v2 (ours),NOT BUILT; achievable estimate,25,19,20,18,82,Med,Build score capped: unbuilt
+Claim Kavach (ours),NOT BUILT; achievable estimate,22,17,18,17,74,Low-Med,
+Dawa Hisaab (ours),NOT BUILT,22,16,15,18,71,Low-Med,
+Hisaab v2 (ours),NOT BUILT,23,15,18,13,69,Med,
+Atka v2 (ours),NOT BUILT,21,18,12,15,66,Med,

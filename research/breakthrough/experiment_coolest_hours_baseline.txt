@@ -1,0 +1,1 @@
+L=28: optimiser 1.09 h/day | naive 'coolest 11 hours in 05-19' 1.09 h/day | coolest 11 hours incl. night 2.90 h/day

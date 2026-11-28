@@ -1,0 +1,88 @@
+{
+  "version": "1.0.0",
+  "profiles": {
+    "r27": {
+      "asOf": "2027-01-12T09:00:00+05:30",
+      "facts": {
+        "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 2000000 }],
+        "bankCategory": "commercial", "accountType": "savings", "holderType": "individual",
+        "fault": "third_party", "reportedToBankAt": "2027-01-11T10:00:00+05:30",
+        "reportedToNcrpAt": "2027-01-10T10:00:00+05:30", "ncrpAckNumber": "12345678901234",
+        "compensationUsedBefore": false
+      }
+    },
+    "r17": {
+      "asOf": "2026-12-02T09:00:00+05:30",
+      "facts": {
+        "transactions": [{ "id": "T1", "occurredAt": "2026-11-27T10:00:00+05:30", "amountPaise": 1500000, "bankAlertAt": "2026-11-30T10:00:00+05:30" }],
+        "bankCategory": "commercial", "accountType": "savings", "holderType": "individual",
+        "fault": "third_party", "reportedToBankAt": "2026-12-03T10:00:00+05:30",
+        "reportedToNcrpAt": null, "ncrpAckNumber": null, "compensationUsedBefore": null
+      }
+    }
+  },
+  "cases": [
+    { "id": "G01", "cat": "golden", "profile": "r27", "cite": "76M", "expect": { "p": { "R2027.zero_liability.third_party": { "s": "likely", "a": 2000000 } }, "d": { "R2027.report_bank": { "due": "2027-01-15", "state": "met" }, "R2027.bank_response": { "due": "2027-02-25" } } } },
+    { "id": "G02", "cat": "golden", "profile": "r27", "cite": "76L", "set": { "fault": "bank" }, "expect": { "p": { "R2027.zero_liability.bank": { "s": "likely", "a": 2000000 } } } },
+    { "id": "G03", "cat": "golden", "profile": "r27", "cite": "76N/76T(1)", "set": { "fault": "customer" }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 1700000 }, "R2027.customer_liable": { "s": "likely" } } } },
+    { "id": "G04", "cat": "golden", "profile": "r27", "cite": "76T(1) cap", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 4000000 }] }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 2500000 } } } },
+    { "id": "G05", "cat": "golden", "profile": "r27", "cite": "76N", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 6000000 }] }, "expect": { "p": { "R2027.compensation": { "s": "not_applicable" } } } },
+    { "id": "G06", "cat": "golden", "profile": "r27", "cite": "76N net", "set": { "fault": "customer", "recoveredPaise": 2000000 }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 0 } } } },
+    { "id": "G07", "cat": "golden", "profile": "r27", "cite": "76N net", "set": { "fault": "customer", "recoveredPaise": 500000 }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 1275000 } } } },
+    { "id": "G08", "cat": "golden", "profile": "r27", "cite": "76T once in lifetime", "set": { "fault": "customer", "compensationUsedBefore": true }, "expect": { "p": { "R2027.compensation": { "s": "not_applicable" } } } },
+    { "id": "G09", "cat": "golden", "profile": "r27", "cite": "76T holder", "set": { "fault": "customer", "holderType": "other" }, "expect": { "p": { "R2027.compensation": { "s": "not_applicable" } } } },
+    { "id": "G10", "cat": "golden", "profile": "r27", "cite": "76T sole proprietor", "set": { "fault": "customer", "holderType": "sole_proprietor" }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 1700000 } } } },
+    { "id": "G11", "cat": "golden", "profile": "r27", "cite": "76M day 5", "set": { "reportedToBankAt": "2027-01-15T10:00:00+05:30" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "likely" } } } },
+    { "id": "G12", "cat": "golden", "profile": "r27", "cite": "76M day 6", "set": { "reportedToBankAt": "2027-01-16T10:00:00+05:30" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "window_closed" }, "R2027.bank_policy": { "s": "likely" } }, "allGuidance": true } },
+    { "id": "G13", "cat": "golden", "profile": "r27", "cite": "76Q cross-border", "set": { "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 2000000, "crossBorder": true }] }, "expect": { "d": { "R2027.bank_response": { "due": "2027-03-12" } } } },
+    { "id": "G14", "cat": "golden", "profile": "r27", "cite": "76Q credit card", "set": { "accountType": "credit_card_le5l" }, "expect": { "d": { "R2027.cc_shadow_reversal": { "due": "2027-01-16" } } } },
+    { "id": "G15", "cat": "golden", "profile": "r27", "cite": "76O", "set": { "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 2000000 }, { "id": "T2", "occurredAt": "2027-01-13T10:00:00+05:30", "amountPaise": 500000 }] }, "expect": { "p": { "R2027.post_report_reversal": { "s": "likely", "a": 500000 } } } },
+    { "id": "G16", "cat": "golden", "profile": "r27", "cite": "76K", "set": { "fault": "unknown" }, "expect": { "p": { "R2027.zero_liability.bank": { "s": "conditional" }, "R2027.zero_liability.third_party": { "s": "conditional" }, "R2027.customer_liable": { "s": "conditional" } }, "g": ["missing.fault"] } },
+    { "id": "G17", "cat": "golden", "profile": "r27", "cite": "76P", "set": { "bankCategory": "small_finance" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "likely" } }, "cv": false } },
+    { "id": "G18", "cat": "golden", "profile": "r27", "cite": "76L no report", "set": { "fault": "bank", "reportedToBankAt": null, "reportedToNcrpAt": null, "ncrpAckNumber": null }, "expect": { "p": { "R2027.zero_liability.bank": { "s": "likely", "a": 2000000 } }, "allGuidance": true } },
+    { "id": "G19", "cat": "golden", "profile": "r17", "cite": "2017 para 6(b)", "expect": { "p": { "R2017.zero_liability.third_party": { "s": "likely", "a": 1500000 } }, "d": { "R2017.report_bank": { "due": "2026-12-03" } } } },
+    { "id": "G20", "cat": "golden", "profile": "r17", "cite": "2017 para 7(ii)", "set": { "reportedToBankAt": "2026-12-04T10:00:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely", "a": 500000 } } } },
+    { "id": "G21", "cat": "golden", "profile": "r17", "cite": "2017 para 7(ii) 7th day", "set": { "reportedToBankAt": "2026-12-08T10:00:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely" } } } },
+    { "id": "G22", "cat": "golden", "profile": "r17", "cite": "2017 para 7(iii)", "set": { "reportedToBankAt": "2026-12-09T10:00:00+05:30" }, "expect": { "p": { "R2017.bank_policy": { "s": "likely" } }, "allGuidance": true } },
+    { "id": "G23", "cat": "golden", "profile": "r17", "cite": "2017 Table 1 BSBD", "set": { "accountType": "bsbd", "reportedToBankAt": "2026-12-04T10:00:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely", "a": 1000000 } } } },
+    { "id": "G24", "cat": "golden", "profile": "r17", "cite": "2017 Table 1 others", "set": { "accountType": "current_other", "reportedToBankAt": "2026-12-04T10:00:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely", "a": 0 } } } },
+    { "id": "G25", "cat": "golden", "profile": "r17", "cite": "2017 para 6(a)", "set": { "fault": "bank", "reportedToBankAt": "2026-12-20T10:00:00+05:30" }, "expect": { "p": { "R2017.zero_liability.bank": { "s": "likely", "a": 1500000 } } } },
+    { "id": "G26", "cat": "golden", "profile": "r17", "cite": "2017 para 7(i)", "set": { "fault": "customer" }, "expect": { "p": { "R2017.customer_liable": { "s": "likely" } } } },
+    { "id": "G27", "cat": "golden", "profile": "r17", "cite": "2017 para 9/10", "expect": { "d": { "R2017.shadow_reversal": { "due": "2026-12-16" }, "R2017.resolution": { "due": "2027-03-03" } } } },
+
+    { "id": "B01", "cat": "boundary", "profile": "r27", "cite": "76M day 5 inclusive", "set": { "reportedToBankAt": "2027-01-15T23:59:00+05:30" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "likely" } } } },
+    { "id": "B02", "cat": "boundary", "profile": "r27", "cite": "76M day 6 exclusive", "set": { "reportedToBankAt": "2027-01-16T00:01:00+05:30" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "window_closed" } } } },
+    { "id": "B03", "cat": "boundary", "profile": "r27", "cite": "regime cutover 31 Dec", "set": { "transactions": [{ "id": "T1", "occurredAt": "2026-12-31T23:59:00+05:30", "amountPaise": 2000000 }] }, "expect": { "p": { "R2017.zero_liability.third_party": { "s": "conditional" } }, "g": ["missing.bankAlertAt"] } },
+    { "id": "B04", "cat": "boundary", "profile": "r27", "cite": "regime cutover 1 Jan", "set": { "transactions": [{ "id": "T1", "occurredAt": "2027-01-01T00:00:00+05:30", "amountPaise": 2000000 }], "reportedToBankAt": "2027-01-02T10:00:00+05:30", "reportedToNcrpAt": "2027-01-02T10:00:00+05:30" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "likely" } } } },
+    { "id": "B05", "cat": "boundary", "profile": "r27", "cite": "76N gross exactly 50000", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 5000000 }] }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 2500000 } } } },
+    { "id": "B06", "cat": "boundary", "profile": "r27", "cite": "76N gross 50001", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 5000001 }] }, "expect": { "p": { "R2027.compensation": { "s": "not_applicable" } } } },
+    { "id": "B07", "cat": "boundary", "profile": "r27", "cite": "85% split 29411", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 2941100 }] }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 2499935 } } } },
+    { "id": "B08", "cat": "boundary", "profile": "r27", "cite": "85% split 29412 cap", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 2941200 }] }, "expect": { "p": { "R2027.compensation": { "s": "likely", "a": 2500000 } } } },
+    { "id": "B09", "cat": "boundary", "profile": "r27", "cite": "76T two windows", "set": { "fault": "customer", "reportedToNcrpAt": "2027-01-16T10:00:00+05:30" }, "expect": { "p": { "R2027.compensation": { "s": "window_closed" } } } },
+    { "id": "B10", "cat": "boundary", "profile": "r27", "cite": "76T 2028 unsupported", "set": { "fault": "customer", "transactions": [{ "id": "T1", "occurredAt": "2028-01-01T10:00:00+05:30", "amountPaise": 2000000 }] }, "asOf": "2028-01-02T09:00:00+05:30", "expect": { "p": { "R2027.compensation": { "s": "unsupported" } } } },
+    { "id": "B11", "cat": "boundary", "profile": "r27", "cite": "due date inclusive", "set": { "reportedToBankAt": null, "reportedToNcrpAt": null, "ncrpAckNumber": null }, "asOf": "2027-01-15T23:59:00+05:30", "expect": { "d": { "R2027.report_bank": { "state": "upcoming" } } } },
+    { "id": "B12", "cat": "boundary", "profile": "r27", "cite": "day after due missed", "set": { "reportedToBankAt": null, "reportedToNcrpAt": null, "ncrpAckNumber": null }, "asOf": "2027-01-16T00:01:00+05:30", "expect": { "d": { "R2027.report_bank": { "state": "missed" } } } },
+    { "id": "B13", "cat": "boundary", "profile": "r17", "cite": "working day 3", "set": { "reportedToBankAt": "2026-12-03T23:59:00+05:30" }, "expect": { "p": { "R2017.zero_liability.third_party": { "s": "likely" } } } },
+    { "id": "B14", "cat": "boundary", "profile": "r17", "cite": "working day 4", "set": { "reportedToBankAt": "2026-12-04T00:01:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely" } } } },
+    { "id": "B15", "cat": "boundary", "profile": "r17", "cite": "working day 7", "set": { "reportedToBankAt": "2026-12-08T23:59:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely" } } } },
+    { "id": "B16", "cat": "boundary", "profile": "r17", "cite": "working day 8", "set": { "reportedToBankAt": "2026-12-09T00:01:00+05:30" }, "expect": { "p": { "R2017.bank_policy": { "s": "likely" } } } },
+    { "id": "B17", "cat": "boundary", "profile": "r17", "cite": "2nd Saturday non-working", "set": { "transactions": [{ "id": "T1", "occurredAt": "2026-11-27T10:00:00+05:30", "amountPaise": 1500000, "bankAlertAt": "2026-12-01T10:00:00+05:30" }], "reportedToBankAt": "2026-12-12T10:00:00+05:30" }, "expect": { "p": { "R2017.bank_policy": { "s": "likely" } } } },
+    { "id": "B18", "cat": "boundary", "profile": "r17", "cite": "Sunday report", "set": { "reportedToBankAt": "2026-12-06T10:00:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "likely" } } } },
+
+    { "id": "C01", "cat": "contradiction", "profile": "r17", "cite": "2017 76K-equivalent", "set": { "fault": "unknown" }, "expect": { "p": { "R2017.zero_liability.bank": { "s": "conditional" }, "R2017.zero_liability.third_party": { "s": "conditional" }, "R2017.customer_liable": { "s": "conditional" } }, "g": ["missing.fault"] } },
+    { "id": "C02", "cat": "contradiction", "profile": "r27", "cite": "76T unknown", "set": { "fault": "customer", "compensationUsedBefore": null }, "expect": { "p": { "R2027.compensation": { "s": "conditional" } }, "g": ["missing.compensationUsedBefore"] } },
+    { "id": "C03", "cat": "contradiction", "profile": "r27", "cite": "76T holder unknown", "set": { "fault": "customer", "holderType": "unknown" }, "expect": { "p": { "R2027.compensation": { "s": "conditional" } }, "g": ["missing.holderType"] } },
+    { "id": "C04", "cat": "contradiction", "profile": "r17", "cite": "Table 1 unknown", "set": { "accountType": "unknown", "reportedToBankAt": "2026-12-04T10:00:00+05:30" }, "expect": { "p": { "R2017.limited_liability": { "s": "conditional" } }, "g": ["missing.accountType"] } },
+    { "id": "C05", "cat": "contradiction", "profile": "r27", "cite": "bank category unknown", "set": { "bankCategory": "unknown" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "likely" } }, "g": ["missing.bankCategory"] } },
+    { "id": "C06", "cat": "contradiction", "profile": "r27", "cite": "missing reports", "set": { "fault": "customer", "reportedToBankAt": null, "reportedToNcrpAt": null, "ncrpAckNumber": null }, "expect": { "p": { "R2027.compensation": { "s": "conditional" } }, "g": ["missing.reportedToBankAt", "missing.reportedToNcrpAt"] } },
+    { "id": "C07", "cat": "contradiction", "profile": "r27", "cite": "missing ack", "set": { "ncrpAckNumber": null }, "expect": { "g": ["missing.ncrpAckNumber"] } },
+    { "id": "C08", "cat": "contradiction", "profile": "r27", "cite": "mixed regimes", "set": { "transactions": [{ "id": "T1", "occurredAt": "2026-12-31T23:59:00+05:30", "amountPaise": 1000000 }, { "id": "T2", "occurredAt": "2027-01-01T00:00:00+05:30", "amountPaise": 1000000 }], "reportedToBankAt": "2027-01-02T10:00:00+05:30", "reportedToNcrpAt": "2027-01-02T10:00:00+05:30" }, "expect": { "p": { "R2017.zero_liability.third_party": { "s": "conditional" }, "R2027.zero_liability.third_party": { "s": "likely" } } } },
+    { "id": "C09", "cat": "contradiction", "profile": "r27", "cite": "no transactions", "set": { "transactions": [] }, "expect": { "p": { "freeze_restoration": { "s": "guidance" }, "ombudsman": { "s": "guidance" } } } },
+    { "id": "C10", "cat": "contradiction", "profile": "r27", "cite": "recovered exceeds loss", "set": { "fault": "customer", "recoveredPaise": 3000000 }, "expect": { "p": { "R2027.compensation": { "s": "conditional" } }, "g": ["conflict.recovered_exceeds_loss"] } },
+    { "id": "C11", "cat": "contradiction", "profile": "r27", "cite": "report before transaction", "set": { "reportedToBankAt": "2027-01-01T10:00:00+05:30" }, "expect": { "p": { "R2027.zero_liability.third_party": { "s": "conditional" } }, "g": ["conflict.report_before_txn"] } },
+    { "id": "C12", "cat": "contradiction", "profile": "r27", "cite": "duplicate id", "set": { "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 1000000 }, { "id": "T1", "occurredAt": "2027-01-11T10:00:00+05:30", "amountPaise": 1000000 }] }, "expect": { "g": ["conflict.duplicate_txn"] } },
+    { "id": "C13", "cat": "contradiction", "profile": "r27", "cite": "invalid amount", "set": { "transactions": [{ "id": "T1", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 0 }] }, "expect": { "g": ["invalid.amount"] } },
+    { "id": "C14", "cat": "contradiction", "profile": "r17", "cite": "alert before transaction", "set": { "transactions": [{ "id": "T1", "occurredAt": "2026-11-27T10:00:00+05:30", "amountPaise": 1500000, "bankAlertAt": "2026-11-26T10:00:00+05:30" }] }, "expect": { "p": { "R2017.zero_liability.third_party": { "s": "conditional" } }, "g": ["conflict.alert_before_txn"] } },
+    { "id": "C15", "cat": "contradiction", "profile": "r27", "cite": "NCRP before transaction", "set": { "reportedToNcrpAt": "2027-01-01T10:00:00+05:30" }, "expect": { "g": ["conflict.ncrp_before_txn"] } }
+  ]
+}

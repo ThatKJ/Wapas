@@ -1,0 +1,17 @@
+{
+  "name": "wapas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --experimental-strip-types engine/test/engine.test.ts && python3 backend/test_engine.py",
+    "test:ts": "node --test --experimental-strip-types engine/test/engine.test.ts",
+    "test:py": "python3 backend/test_engine.py",
+    "test:api": "python3 backend/test_api.py",
+    "typecheck": "tsc -p engine --noEmit",
+    "build:engine": "node scripts/build_engine.mjs",
+    "validate:infra": "python3 scripts/validate_infra.py",
+    "verify": "npm run test && npm run test:api && npm run build:engine && npm run validate:infra",
+    "snapshots": "node --experimental-strip-types engine/test/dump_snapshots.ts"
+  },
+  "devDependencies": { "typescript": "^5.9.3" }
+}

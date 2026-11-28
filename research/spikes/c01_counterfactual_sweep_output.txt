@@ -1,0 +1,9 @@
+counterfactual sweep (SYNTHETIC: ₹20,000 OTP-shared scam, NCRP reported day 0):
+  report bank on day 0: COMPENSATION_ELIGIBLE  ₹17000
+  report bank on day 1: COMPENSATION_ELIGIBLE  ₹17000
+  report bank on day 2: COMPENSATION_ELIGIBLE  ₹17000
+  report bank on day 3: COMPENSATION_ELIGIBLE  ₹17000
+  report bank on day 4: COMPENSATION_ELIGIBLE  ₹17000
+  report bank on day 5: COMPENSATION_ELIGIBLE  ₹17000
+  report bank on day 6: CUSTOMER_LIABLE        ₹0
+  report bank on day 7: CUSTOMER_LIABLE        ₹0

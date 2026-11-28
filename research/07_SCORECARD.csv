@@ -1,0 +1,9 @@
+id,title,bharat_impact_30,aws_build_25,innovation_25,demo_story_20,rubric_total_100,execution_risk_0_20,risk_adjusted,pessimistic,optimistic,justification_evidence
+C01,Wapas fraud-recovery rights engine,25,21,21,18,85,6,79,64,88,"Impact: 12.64L incidents/₹981cr FY25 (A-001); speed-dependent freeze ₹11,158cr (X-005); new verified rights from 1 Jan 2027 (X-004). Build: deterministic core spike passes 14/14; works without Bedrock (06). Innovation: no RBI liability/compensation calculator found (R-004, R-001); regime-aware statute-as-code. Demo: screenshot → verdict + countdown + letter in <30s. Minus: bank decides; pre-2027 push scams not covered (08)."
+C03,Hisaab voice wage ledger,23,15,19,13,70,11,59,50,72,"Impact: 86.4% no written contract (A-023), but no national ₹ figure. Build: Transcribe Indic (C-004), but noisy-hall voice risk. Innovation: no worker-side claim-packet ledger found (R-007, R-008). Demo: harder to show payoff in 3 min; adoption unproven."
+C02,Atka DBT payment-failure diagnoser,22,18,12,15,67,8,59,49,70,"Impact: matches the official example 'scholarship schemes' (PS p1); UGC 54,111 verified but unpaid (A-005); weak national rates. Innovation: official NPCI BASE/PFMS checks already give the cause (R-003), leaving cross-script name match as the only novel piece. Aadhaar PII risk."
+C05,Consumer dispute evidence-to-notice,19,20,13,14,66,6,60,50,68,"e-Daakhil funnel (A-016, B-010); reads as a document generator; lower urgency."
+C09,Maharashtra RTS overdue tracker,18,20,15,14,67,9,58,47,66,"Statute clock; deadlines unverified (D-009); single state."
+C10,RTI deadline + appeal drafter,16,21,11,13,61,6,55,46,62,"Existing drafters; low novelty (D-006)."
+C04,GST ITC mismatch reconciler,17,20,11,13,61,7,54,45,62,"Saturated by paid tools (A-019, B-014)."
+C08,MGNREGA delay compensation,22,13,17,13,65,13,52,40,63,"Strong statute (D-008), but users rarely online, MIS scraping needed, contested (A-008, A-009)."
