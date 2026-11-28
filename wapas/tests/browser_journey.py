@@ -73,9 +73,13 @@ def main(argv: list[str] | None = None) -> int:
             if label == "desktop":
                 if not page.locator("#screen-act").is_visible():
                     note(label, "Act Now screen is not visible on load")
-                page.locator("#toIntake").click()
-            else:
-                page.locator("#toIntake").click()
+                if page.locator("html").get_attribute("lang") != "en":
+                    note(label, "English-first default was not applied")
+                if "Start recovery" not in page.locator("#toIntake").inner_text():
+                    note(label, "English primary action copy is missing")
+                if "Five steps from panic to a plan" not in page.locator("#how").inner_text():
+                    note(label, "Five-step landing section is missing")
+            page.locator("#toIntake").click()
             page.wait_for_timeout(100)
             report[label].append({"step": "intake", "screenshot": shot(page, f"{label}-02-intake")})
             page.locator("#loadSynthetic").click()
@@ -117,6 +121,13 @@ def main(argv: list[str] | None = None) -> int:
                 note(label, "Counterfactual diff is empty after moving report day to 6")
             report[label].append({"step": "counterfactual", "diff": diff,
                                   "screenshot": shot(page, f"{label}-05-counterfactual")})
+            page.locator('[data-milestone="report"]').click()
+            if "day" not in page.locator("#milestoneDetail").inner_text().lower():
+                note(label, "Selecting a timeline milestone did not show a detailed explanation")
+            page.locator('[data-timeline-view="sim"]').click()
+            if "Hypothetical" not in page.locator("#verdict").inner_text():
+                note(label, "Simulation view did not label the result as hypothetical")
+            page.locator('[data-timeline-view="current"]').click()
             page.locator("#showTrace").click()
             if not page.locator("#traceBox").evaluate("(e) => e.open"):
                 note(label, "Trace disclosure did not open")
@@ -128,8 +139,8 @@ def main(argv: list[str] | None = None) -> int:
             if bank_class != "REJECTED_NEGLIGENCE":
                 note(label, f"Bank reply classifier returned {bank_class!r} for the sample reply")
             bank_label = page.locator("#bankReplyOut .class").inner_text()
-            if not any("\u0900" <= ch <= "\u097f" for ch in bank_label):
-                note(label, f"Hindi UI did not translate the bank-reply class: {bank_label!r}")
+            if "Rejected" not in bank_label:
+                note(label, f"English UI did not translate the bank-reply class: {bank_label!r}")
             if page.locator("#bankReplyOut ol li").count() < 2:
                 note(label, "Bank reply translated next steps did not render")
             report[label].append({"step": "bank_reply", "class": bank_class, "label": bank_label,
@@ -161,12 +172,29 @@ def main(argv: list[str] | None = None) -> int:
                 note(label, f"Calendar download failed: {type(exc).__name__}")
             page.locator("[data-go=privacy]").click()
             page.wait_for_timeout(100)
+            privacy_en = page.locator("#screen-privacy").inner_text()
+            for phrase in ("screenshots stay in this browser", "Tesseract.js",
+                           "deterministic field parser", "short-lived server session"):
+                if phrase not in privacy_en:
+                    note(label, f"Privacy disclosure missing: {phrase!r}")
+            if "this tab only" in privacy_en.lower() or "offline demo" in privacy_en.lower():
+                note(label, "Stale offline/this-tab-only privacy claim is still present")
             report[label].append({"step": "privacy", "screenshot": shot(page, f"{label}-09-privacy")})
             page.locator("#langToggle").click()
             page.wait_for_timeout(100)
-            if page.locator("html").get_attribute("lang") != "en":
-                note(label, "Language toggle did not switch html lang to en")
-            report[label].append({"step": "english", "screenshot": shot(page, f"{label}-10-english")})
+            if page.locator("html").get_attribute("lang") != "hi":
+                note(label, "Language toggle did not switch html lang to hi")
+            privacy_hi = page.locator('[data-i18n="pr.1"]').inner_text()
+            if not any("\u0900" <= ch <= "\u097f" for ch in privacy_hi):
+                note(label, "Hindi privacy copy was not translated")
+            page.locator(".bottomnav [data-go=timeline]").click()
+            page.locator("#toBank").click()
+            hi_bank_label = page.locator("#bankReplyOut .class").inner_text()
+            if not any("\u0900" <= ch <= "\u097f" for ch in hi_bank_label):
+                note(label, f"Hindi UI did not translate the bank-reply class: {hi_bank_label!r}")
+            report[label].append({"step": "hindi", "label": hi_bank_label,
+                                  "screenshot": shot(page, f"{label}-10-hindi")})
+            page.locator("[data-go=privacy]").click()
             page.locator("#resetCase").click()
             page.wait_for_timeout(300)
             if not page.locator("#screen-act").is_visible():
@@ -254,10 +282,15 @@ def main(argv: list[str] | None = None) -> int:
             note("helper", "Helper banner is not visible")
         if not page.locator("#inAmount").is_disabled():
             note("helper", "Helper mode leaves fact inputs editable")
-        if not page.locator("#regimeToggle").is_disabled():
-            note("helper", "Helper mode leaves the regime toggle editable")
+        for control in ("#regimeToggle", "#daySlider", "#dayEarlier", "#dayLater", "#screenshotFile",
+                        "#loadSynthetic", "#extractFields", "#ocrFields", "#bankSample", "#analyseReply"):
+            if not page.locator(control).is_disabled():
+                note("helper", f"Helper mode leaves {control} editable")
         if any(not page.locator(".tick").nth(i).is_disabled() for i in range(page.locator(".tick").count())):
             note("helper", "Helper mode leaves event ticks editable")
+        if any(not page.locator("[data-timeline-view]").nth(i).is_disabled()
+               for i in range(page.locator("[data-timeline-view]").count())):
+            note("helper", "Helper mode leaves timeline views switchable")
         report["helper"] = {"screenshot": shot(page, "mobile-12-helper")}
         ctx.close()
 
@@ -282,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(body_stops) > 1 or len(set(interactive)) < 8:
             note("keyboard", f"Tab sequence did not traverse interactive controls: {sequence}")
         page.locator("#toIntake").click()
+        page.locator('[data-intake-mode="manual"]').click()
         page.locator("#inAmount").fill("abc")
         page.locator("#toQuestions").click()
         page.wait_for_timeout(100)

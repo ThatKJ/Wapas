@@ -32,26 +32,26 @@ MOBILE = {"width": 390, "height": 844}
 WIDTHS = (320, 360, 390, 430, 768, 1440)
 
 SCREEN_TITLES = [
-    ("act", "01 · रोकें / Act first"),
-    ("intake", "02 · तथ्य / Intake"),
-    ("intake-extraction", "02b · सुझाव / Suggestions"),
-    ("questions", "03 · प्रश्न / Questions"),
-    ("timeline", "04 · समयरेखा / Recovery Timeline"),
-    ("counterfactual", "04b · दिन 6 / Counterfactual"),
-    ("timeline-2017", "04c · 2017 नियम / 2017 rules"),
-    ("trace", "04d · कारण / Decision trace"),
-    ("bank", "05 · पत्र / Bank letter"),
-    ("bank-reply", "05b · वर्गीकरण / Bank reply"),
-    ("gaps", "06 · कमियाँ / Evidence gaps"),
-    ("packet", "07 · पैकेट / Case packet"),
-    ("privacy", "08 · गोपनीयता / Privacy"),
-    ("privacy-english", "08b · English privacy"),
-    ("reset", "09 · रीसेट / Reset"),
-    ("helper", "10 · सहायक / Helper view"),
-    ("tests", "11 · नियम-परीक्षण / Rule tests"),
-    ("invalid-amount", "12 · अमान्य राशि / Invalid amount"),
-    ("real-upload", "13 · वास्तविक अपलोड / Real upload"),
-    ("bank-empty", "14 · खाली जवाब / Empty reply"),
+    ("act", "01 · Act first"),
+    ("intake", "02 · Intake"),
+    ("intake-extraction", "02b · Confirmable suggestions"),
+    ("questions", "03 · Your situation"),
+    ("timeline", "04 · Recovery Timeline"),
+    ("counterfactual", "04b · Counterfactual report day"),
+    ("timeline-2017", "04c · 2017 rules"),
+    ("trace", "04d · Decision trace"),
+    ("bank", "05 · Bank letter"),
+    ("bank-reply", "05b · Bank reply"),
+    ("gaps", "06 · Evidence gaps"),
+    ("packet", "07 · Case packet"),
+    ("privacy", "08 · Privacy"),
+    ("privacy-hindi", "08b · Privacy in Hindi"),
+    ("reset", "09 · Reset"),
+    ("helper", "10 · Helper view"),
+    ("tests", "11 · Rule tests"),
+    ("invalid-amount", "12 · Invalid amount"),
+    ("real-upload", "13 · Real upload"),
+    ("bank-empty", "14 · Empty reply"),
 ]
 
 
@@ -131,6 +131,8 @@ def main() -> int:
             hook(page, f"journey-{label}")
             steps: list[dict[str, Any]] = []
             page.goto(base + "/", wait_until="networkidle")
+            if page.locator("html").get_attribute("lang") != "en":
+                note("journey", f"{label}: English-first default was not applied")
             snap(page, label, "act", steps)
 
             page.locator("#toIntake").click()
@@ -174,7 +176,10 @@ def main() -> int:
             page.locator("[data-go=privacy]").click()
             snap(page, label, "privacy", steps)
             page.locator("#langToggle").click()
-            snap(page, label, "privacy-english", steps)
+            if page.locator("html").get_attribute("lang") != "hi":
+                note("language", f"{label}: toggle did not switch to Hindi")
+            snap(page, label, "privacy-hindi", steps)
+            page.locator("#langToggle").click()
             page.locator("#resetCase").click()
             snap(page, label, "reset", steps)
             report["screens"][label] = steps
@@ -205,6 +210,7 @@ def main() -> int:
             hook(page, f"{label}-invalid")
             page.goto(base + "/", wait_until="networkidle")
             page.locator("#toIntake").click()
+            page.locator('[data-intake-mode="manual"]').click()
             page.locator("#inAmount").fill("abc")
             page.locator("#toQuestions").click()
             snap(page, label, "invalid-amount", report["screens"][label])
@@ -280,7 +286,7 @@ def main() -> int:
             if low or low_small:
                 note(f"{width}px", f"low contrast {low + low_small}")
 
-            page.locator("[data-go=act]").click()
+            page.locator(".bottomnav [data-go=act]").click()
             page.keyboard.press("Tab")
             focus = page.evaluate("""() => { const e = document.activeElement, cs = getComputedStyle(e);
               return {tag: e.tagName, id: e.id, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth}; }""")
@@ -309,9 +315,15 @@ def main() -> int:
             "(e) => getComputedStyle(e).getPropertyValue('--day-progress').trim()")
         page.locator("#dayEarlier").click()
         day_restored = int(page.locator("#daySlider").input_value())
+        page.locator('[data-milestone="report"]').click()
+        milestone_detail = page.locator("#milestoneDetail").inner_text()
+        page.locator('[data-timeline-view="sim"]').click()
+        sim_verdict = page.locator("#verdict").inner_text()
+        page.locator('[data-timeline-view="current"]').click()
         report["interactions"]["timeline"] = {
             "day_before": day_before, "day_after": day_after, "day_restored": day_restored,
             "readout": readout, "day_progress": progress,
+            "milestone_detail": milestone_detail, "sim_verdict": sim_verdict,
         }
         if day_after != day_before + 1 or day_restored != day_before:
             note("timeline", "stepper buttons did not move the existing slider as expected")
@@ -319,6 +331,10 @@ def main() -> int:
             note("timeline", f"day readout did not follow the slider: {readout!r}")
         if not progress:
             note("timeline", "timeline progress custom property was not set")
+        if "day" not in milestone_detail.lower():
+            note("timeline", "selectable milestone did not expose a detailed explanation")
+        if "Hypothetical" not in sim_verdict:
+            note("timeline", "simulation view did not label its result as hypothetical")
         finish_context(ctx)
 
         # Reduced motion and helper stepper isolation.
@@ -341,11 +357,13 @@ def main() -> int:
         hook(page, "helper-steppers")
         page.goto(f"{base}/index.html#helper=demo-read", wait_until="networkidle")
         report["interactions"]["helper_steppers"] = {
-            "earlier_disabled": page.locator("#dayEarlier").is_disabled(),
-            "later_disabled": page.locator("#dayLater").is_disabled(),
+            control: page.locator(control).is_disabled()
+            for control in ("#dayEarlier", "#dayLater", "#daySlider", "#regimeToggle",
+                            "#screenshotFile", "#loadSynthetic", "#extractFields", "#ocrFields",
+                            "#bankReplyText", "#bankSample", "#analyseReply")
         }
         if not all(report["interactions"]["helper_steppers"].values()):
-            note("helper", "timeline stepper buttons remain active in helper mode")
+            note("helper", "helper mode left fact, OCR, bank or timeline controls editable")
         finish_context(ctx)
 
         browser.close()
@@ -361,22 +379,22 @@ def main() -> int:
     # Paired review gallery.
     gallery = ["<!doctype html><html lang='en'><head><meta charset='utf-8'>",
                "<meta name='viewport' content='width=device-width,initial-scale=1'>",
-               "<title>Wapas redesign — finished local experience</title>",
+               "<title>Wapas — approved visual direction, integrated</title>",
                "<style>",
-               ":root{color-scheme:light;--paper:#F4F0E6;--ink:#17221F;--muted:#4D5C56;--pine:#123F3A;--rust:#8F3B29;--line:#D8D2C5}",
-               "*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.5}",
-               "header{padding:2rem max(1rem,calc((100vw - 1100px)/2));background:var(--pine);color:#FFFDF8;border-bottom:5px solid var(--rust)}",
-               "header p{margin:.25rem 0 0;color:#DEEAE5}main{max-width:1100px;margin:0 auto;padding:2rem 1rem 5rem}",
-               "article{margin:0 0 3rem;border-top:2px solid var(--ink);padding-top:1rem}",
-               "h2{font-family:Georgia,serif;font-size:1.6rem;margin:0 0 1rem}h3{margin:0 0 .5rem;color:var(--muted);font-size:.8rem;letter-spacing:.1em;text-transform:uppercase}",
+               ":root{color-scheme:light;--paper:#F5F7FA;--ink:#101828;--muted:#475467;--pine:#05603E;--line:#E4E7EC}",
+               "*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55}",
+               "header{padding:2.25rem max(1rem,calc((100vw - 1100px)/2));background:var(--pine);color:#FFFFFF}",
+               "header p{margin:.35rem 0 0;color:#D3F1E3}main{max-width:1100px;margin:0 auto;padding:2rem 1rem 5rem}",
+               "article{margin:0 0 3rem;border-top:1px solid var(--line);padding-top:1rem}",
+               "h2{font-size:1.5rem;letter-spacing:-.02em;margin:0 0 1rem}h3{margin:0 0 .5rem;color:var(--muted);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}",
                ".pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:1rem;align-items:start}",
-               "figure{margin:0;background:#FFFDF8;border:1px solid var(--line);padding:.5rem}",
+               "figure{margin:0;background:#FFFFFF;border:1px solid var(--line);border-radius:12px;padding:.5rem}",
                "figcaption{font-size:.75rem;color:var(--muted);padding:.25rem .25rem .5rem}",
-               "img{display:block;width:100%;height:auto;border:1px solid var(--line)}",
+               "img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}",
                "@media(max-width:800px){.pair{grid-template-columns:1fr}}",
                "</style></head><body>",
-               "<header><h1>Wapas — finished local experience</h1>",
-               "<p>Direction B foundation · Direction A editorial rules · Direction C regulatory clarity</p></header><main>"]
+               "<header><h1>Wapas — approved visual direction, integrated</h1>",
+               "<p>English-first premium fintech foundation · real engine and browser OCR · verified across six widths</p></header><main>"]
     for key, title in SCREEN_TITLES:
         gallery.append(f"<article><h2>{escape(title)}</h2><div class='pair'>")
         for label, width in (("desktop", "1440"), ("mobile", "390")):

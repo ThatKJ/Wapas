@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-28T21:48:25.807727+00:00",
-  "base": "http://127.0.0.1:62959",
+  "generated_at": "2026-11-28T22:50:52.936695+00:00",
+  "base": "http://127.0.0.1:52336",
   "screens": {
     "desktop": [
       {
@@ -69,8 +69,8 @@
         "overflow_px": 0
       },
       {
-        "step": "privacy-english",
-        "screenshot": "artifacts/redesign/screenshots/desktop-privacy-english.png",
+        "step": "privacy-hindi",
+        "screenshot": "artifacts/redesign/screenshots/desktop-privacy-hindi.png",
         "overflow_px": 0
       },
       {
@@ -171,8 +171,8 @@
         "overflow_px": 0
       },
       {
-        "step": "privacy-english",
-        "screenshot": "artifacts/redesign/screenshots/mobile-privacy-english.png",
+        "step": "privacy-hindi",
+        "screenshot": "artifacts/redesign/screenshots/mobile-privacy-hindi.png",
         "overflow_px": 0
       },
       {
@@ -214,11 +214,11 @@
           "screen": "act",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 40,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -226,11 +226,11 @@
           "screen": "intake",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -238,11 +238,11 @@
           "screen": "questions",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -250,11 +250,11 @@
           "screen": "timeline",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -262,11 +262,11 @@
           "screen": "bank",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -274,11 +274,11 @@
           "screen": "gaps",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -286,11 +286,11 @@
           "screen": "packet",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -298,11 +298,11 @@
           "screen": "privacy",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 34.4,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         }
@@ -310,8 +310,8 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
-          "fontPx": 11.52
+          "ratio": 7.69,
+          "fontPx": 11.2
         }
       ],
       "focus": {
@@ -320,8 +320,8 @@
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
-      "font_family": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-      "lang": "hi"
+      "font_family": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif",
+      "lang": "en"
     },
     "360": {
       "steps": [
@@ -329,11 +329,11 @@
           "screen": "act",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 43.2,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -341,11 +341,11 @@
           "screen": "intake",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -353,11 +353,11 @@
           "screen": "questions",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -365,11 +365,11 @@
           "screen": "timeline",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -377,11 +377,11 @@
           "screen": "bank",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -389,11 +389,11 @@
           "screen": "gaps",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -401,11 +401,11 @@
           "screen": "packet",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -413,11 +413,11 @@
           "screen": "privacy",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 36,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         }
@@ -425,8 +425,8 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
-          "fontPx": 11.52
+          "ratio": 7.69,
+          "fontPx": 11.2
         }
       ],
       "focus": {
@@ -435,8 +435,8 @@
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
-      "font_family": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-      "lang": "hi"
+      "font_family": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif",
+      "lang": "en"
     },
     "390": {
       "steps": [
@@ -444,11 +444,11 @@
           "screen": "act",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 46.8,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -456,11 +456,11 @@
           "screen": "intake",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -468,11 +468,11 @@
           "screen": "questions",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -480,11 +480,11 @@
           "screen": "timeline",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -492,11 +492,11 @@
           "screen": "bank",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -504,11 +504,11 @@
           "screen": "gaps",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -516,11 +516,11 @@
           "screen": "packet",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -528,11 +528,11 @@
           "screen": "privacy",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 39,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         }
@@ -540,8 +540,8 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
-          "fontPx": 12.48
+          "ratio": 7.69,
+          "fontPx": 11.2
         }
       ],
       "focus": {
@@ -550,8 +550,8 @@
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
-      "font_family": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-      "lang": "hi"
+      "font_family": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif",
+      "lang": "en"
     },
     "430": {
       "steps": [
@@ -559,11 +559,11 @@
           "screen": "act",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 51.6,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -571,11 +571,11 @@
           "screen": "intake",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -583,11 +583,11 @@
           "screen": "questions",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -595,11 +595,11 @@
           "screen": "timeline",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -607,11 +607,11 @@
           "screen": "bank",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -619,11 +619,11 @@
           "screen": "gaps",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -631,11 +631,11 @@
           "screen": "packet",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -643,11 +643,11 @@
           "screen": "privacy",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43,
-            "minPx": 11.52,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
+            "minPx": 11.2,
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         }
@@ -655,8 +655,8 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
-          "fontPx": 12.48
+          "ratio": 7.69,
+          "fontPx": 11.2
         }
       ],
       "focus": {
@@ -665,8 +665,8 @@
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
-      "font_family": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-      "lang": "hi"
+      "font_family": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif",
+      "lang": "en"
     },
     "768": {
       "steps": [
@@ -674,11 +674,11 @@
           "screen": "act",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 48,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -686,11 +686,11 @@
           "screen": "intake",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -698,11 +698,11 @@
           "screen": "questions",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -710,11 +710,11 @@
           "screen": "timeline",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -722,11 +722,11 @@
           "screen": "bank",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -734,11 +734,11 @@
           "screen": "gaps",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -746,11 +746,11 @@
           "screen": "packet",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -758,11 +758,11 @@
           "screen": "privacy",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 43.008,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 38.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         }
@@ -770,7 +770,7 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
+          "ratio": 7.69,
           "fontPx": 12.48
         }
       ],
@@ -780,8 +780,8 @@
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
-      "font_family": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-      "lang": "hi"
+      "font_family": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif",
+      "lang": "en"
     },
     "1440": {
       "steps": [
@@ -789,11 +789,11 @@
           "screen": "act",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 75.2,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -801,11 +801,11 @@
           "screen": "intake",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -813,11 +813,11 @@
           "screen": "questions",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -825,11 +825,11 @@
           "screen": "timeline",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -837,11 +837,11 @@
           "screen": "bank",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -849,11 +849,11 @@
           "screen": "gaps",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -861,11 +861,11 @@
           "screen": "packet",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         },
@@ -873,11 +873,11 @@
           "screen": "privacy",
           "overflow_px": 0,
           "typography": {
-            "bodyPx": 18,
-            "lineHeight": 1.58,
-            "h1Px": 64,
+            "bodyPx": 16,
+            "lineHeight": 1.55,
+            "h1Px": 62.4,
             "minPx": 11.2,
-            "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+            "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
           },
           "small_targets": []
         }
@@ -885,7 +885,7 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
+          "ratio": 7.69,
           "fontPx": 12.48
         }
       ],
@@ -895,8 +895,8 @@
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
-      "font_family": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-      "lang": "hi"
+      "font_family": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif",
+      "lang": "en"
     }
   },
   "interactions": {
@@ -904,8 +904,10 @@
       "day_before": 2,
       "day_after": 3,
       "day_restored": 2,
-      "readout": "दिन 3 / 10",
-      "day_progress": "30%"
+      "readout": "Day 3 / 10",
+      "day_progress": "30%",
+      "milestone_detail": "Report\n· I reported on day 2 · 2027-01-12 · Report to the bank within 5 calendar days: 2027-01-15",
+      "sim_verdict": "Hypothetical · May apply: ₹15,725\nRBI RBC (CB) 3rd Amendment Directions 2026, paras 76N and 76T(1) · likely"
     },
     "reduced_motion": {
       "matches": true,
@@ -913,8 +915,17 @@
       "animation": "1e-05s"
     },
     "helper_steppers": {
-      "earlier_disabled": true,
-      "later_disabled": true
+      "#dayEarlier": true,
+      "#dayLater": true,
+      "#daySlider": true,
+      "#regimeToggle": true,
+      "#screenshotFile": true,
+      "#loadSynthetic": true,
+      "#extractFields": true,
+      "#ocrFields": true,
+      "#bankReplyText": true,
+      "#bankSample": true,
+      "#analyseReply": true
     }
   },
   "console_errors": [],

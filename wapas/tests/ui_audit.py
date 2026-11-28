@@ -83,6 +83,8 @@ def main() -> int:
             ctx = browser.new_context(viewport={"width": width, "height": 844 if width < 700 else 900})
             page = ctx.new_page()
             page.goto(base, wait_until="networkidle")
+            if page.locator("html").get_attribute("lang") != "en":
+                note(f"{width}px", "English-first default was not applied")
             steps: list[dict[str, Any]] = []
 
             def step(name: str, screenshot: bool = False) -> None:
@@ -111,6 +113,11 @@ def main() -> int:
             step("packet")
             page.locator("[data-go=privacy]").click()
             step("privacy")
+            privacy_text = page.locator("#screen-privacy").inner_text()
+            for phrase in ("screenshots stay in this browser", "Tesseract.js",
+                           "deterministic field parser", "short-lived server session"):
+                if phrase not in privacy_text:
+                    note(f"{width}px", f"privacy disclosure missing: {phrase!r}")
 
             contrast = page.evaluate(CONTRAST_JS)
             low = [x for x in contrast if x["ratio"] < 4.5 and x["fontPx"] >= 18]
@@ -123,7 +130,7 @@ def main() -> int:
             if width < 700 and typo["h1Px"] is not None and typo["h1Px"] < 24:
                 note(f"{width}px", f"h1 too small on mobile: {typo['h1Px']}px")
 
-            page.locator("[data-go=act]").click()
+            page.locator(".bottomnav [data-go=act]").click()
             targets = page.evaluate(TARGETS_JS)
             if targets:
                 note(f"{width}px", f"small touch targets: {targets}")
@@ -133,17 +140,28 @@ def main() -> int:
             if focus["outlineStyle"] == "none" or focus["outlineWidth"] in ("0px", ""):
                 note(f"{width}px", f"focus indicator missing: {focus}")
 
-            # Hindi rendering: the app starts in Hindi and must keep a Devanagari fallback.
+            # Hindi rendering: English starts by default; the persistent switch must
+            # translate static copy and dynamic engine output, with a Devanagari fallback.
+            page.locator("#langToggle").click()
             lang = page.evaluate("document.documentElement.lang")
-            hi_text = page.locator("#toIntake").inner_text()
-            if lang != "hi" or "आगे" not in hi_text or "Devanagari" not in typo["fontFamily"]:
-                note(f"{width}px", f"Hindi rendering check failed: lang={lang}, text={hi_text!r}")
+            if lang != "hi" or "Devanagari" not in typo["fontFamily"]:
+                note(f"{width}px", f"Hindi switch failed: lang={lang}, font={typo['fontFamily']!r}")
+            page.locator(".bottomnav [data-go=act]").click()
+            page.locator("#toIntake").click()
+            hi_text = page.locator("#toQuestions").inner_text()
+            if "आगे" not in hi_text:
+                note(f"{width}px", f"Hindi static copy missing: {hi_text!r}")
+            page.locator("#toQuestions").click()
+            page.locator("#toTimeline").click()
+            hi_verdict = page.locator("#verdict").inner_text()
+            if not any("\u0900" <= ch <= "\u097f" for ch in hi_verdict):
+                note(f"{width}px", f"Hindi dynamic verdict missing: {hi_verdict!r}")
             page.locator("#langToggle").click()
             if page.evaluate("document.documentElement.lang") != "en":
-                note(f"{width}px", "English toggle did not update html lang")
-            page.locator("#langToggle").click()
+                note(f"{width}px", "English toggle did not restore html lang")
 
             # Loading, error and empty states on the intake screen.
+            page.locator(".bottomnav [data-go=act]").click()
             page.locator("#toIntake").click()
             png = ART / "synthetic-upload.png"
             if not png.exists():

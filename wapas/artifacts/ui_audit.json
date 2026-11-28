@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:63331",
+  "base": "http://127.0.0.1:53183",
   "viewports": {
     "375": {
       "steps": [
@@ -42,16 +42,16 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
-          "fontPx": 11.52
+          "ratio": 7.69,
+          "fontPx": 11.2
         }
       ],
       "typography": {
-        "bodyPx": 18,
-        "lineHeight": 1.58,
-        "h1Px": 37.5,
-        "minPx": 11.52,
-        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+        "bodyPx": 16,
+        "lineHeight": 1.55,
+        "h1Px": 38.4,
+        "minPx": 11.2,
+        "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -61,9 +61,9 @@
         "outlineWidth": "3px"
       },
       "states": {
-        "loading": "स्थानीय रूप से जाँच रहे हैं…",
-        "no_model": "कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।",
-        "error": "पहले एक छवि चुनें या नकली नमूना लोड करें।"
+        "loading": "Checking locally…",
+        "no_model": "No model is configured; no field was read automatically. Enter the fields below, or use OCR on your device.",
+        "error": "Choose an image or enter text first."
       }
     },
     "390": {
@@ -107,16 +107,16 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
-          "fontPx": 12.48
+          "ratio": 7.69,
+          "fontPx": 11.2
         }
       ],
       "typography": {
-        "bodyPx": 18,
-        "lineHeight": 1.58,
-        "h1Px": 39,
-        "minPx": 11.52,
-        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+        "bodyPx": 16,
+        "lineHeight": 1.55,
+        "h1Px": 38.4,
+        "minPx": 11.2,
+        "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -126,9 +126,9 @@
         "outlineWidth": "3px"
       },
       "states": {
-        "loading": "स्थानीय रूप से जाँच रहे हैं…",
-        "no_model": "कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।",
-        "error": "पहले एक छवि चुनें या नकली नमूना लोड करें।"
+        "loading": "Checking locally…",
+        "no_model": "No model is configured; no field was read automatically. Enter the fields below, or use OCR on your device.",
+        "error": "Choose an image or enter text first."
       }
     },
     "1440": {
@@ -172,16 +172,16 @@
       "contrast": [
         {
           "selector": ".bottomnav button",
-          "ratio": 6.93,
+          "ratio": 7.69,
           "fontPx": 12.48
         }
       ],
       "typography": {
-        "bodyPx": 18,
-        "lineHeight": 1.58,
-        "h1Px": 64,
+        "bodyPx": 16,
+        "lineHeight": 1.55,
+        "h1Px": 62.4,
         "minPx": 11.2,
-        "fontFamily": "\"Noto Sans\", \"Noto Sans Devanagari\", Devanagari, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+        "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -191,9 +191,9 @@
         "outlineWidth": "3px"
       },
       "states": {
-        "loading": "स्थानीय रूप से जाँच रहे हैं…",
-        "no_model": "कोई मॉडल कॉन्फ़िगर नहीं है; कोई फ़ील्ड स्वतः नहीं पढ़ा गया। नीचे मैन्युअल रूप से भरें।",
-        "error": "पहले एक छवि चुनें या नकली नमूना लोड करें।"
+        "loading": "Checking locally…",
+        "no_model": "No model is configured; no field was read automatically. Enter the fields below, or use OCR on your device.",
+        "error": "Choose an image or enter text first."
       }
     }
   },

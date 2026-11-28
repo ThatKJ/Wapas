@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:63245",
+  "base": "http://127.0.0.1:53108",
   "desktop": [
     {
       "step": "act",
@@ -19,12 +19,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "संभवतः वापसी: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
+      "verdict": "May apply: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
       "screenshot": "artifacts/screenshots/desktop-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "दिन 2 → दिन 6: संभवतः वापसी: ₹18,500 → अधिकार समाप्त · para 76M",
+      "diff": "Day 2 → Day 6: R2027.zero_liability.third_party: likely → window closed · R2027.zero_liability.third_party: 1850000 → undefined",
       "screenshot": "artifacts/screenshots/desktop-05-counterfactual.png"
     },
     {
@@ -34,7 +34,7 @@
     {
       "step": "bank_reply",
       "class": "REJECTED_NEGLIGENCE",
-      "label": "खारिज — ग्राहक-दोष का दावा",
+      "label": "Rejected — customer-fault allegation",
       "screenshot": "artifacts/screenshots/desktop-06b-bank-reply.png"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "step": "packet",
-      "length": 953,
+      "length": 989,
       "screenshot": "artifacts/screenshots/desktop-08-packet.png"
     },
     {
@@ -56,8 +56,9 @@
       "screenshot": "artifacts/screenshots/desktop-09-privacy.png"
     },
     {
-      "step": "english",
-      "screenshot": "artifacts/screenshots/desktop-10-english.png"
+      "step": "hindi",
+      "label": "खारिज — ग्राहक-दोष का दावा",
+      "screenshot": "artifacts/screenshots/desktop-10-hindi.png"
     },
     {
       "step": "reset",
@@ -83,12 +84,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "संभवतः वापसी: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
+      "verdict": "May apply: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
       "screenshot": "artifacts/screenshots/mobile-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "दिन 2 → दिन 6: संभवतः वापसी: ₹18,500 → अधिकार समाप्त · para 76M",
+      "diff": "Day 2 → Day 6: R2027.zero_liability.third_party: likely → window closed · R2027.zero_liability.third_party: 1850000 → undefined",
       "screenshot": "artifacts/screenshots/mobile-05-counterfactual.png"
     },
     {
@@ -98,7 +99,7 @@
     {
       "step": "bank_reply",
       "class": "REJECTED_NEGLIGENCE",
-      "label": "खारिज — ग्राहक-दोष का दावा",
+      "label": "Rejected — customer-fault allegation",
       "screenshot": "artifacts/screenshots/mobile-06b-bank-reply.png"
     },
     {
@@ -107,7 +108,7 @@
     },
     {
       "step": "packet",
-      "length": 953,
+      "length": 989,
       "screenshot": "artifacts/screenshots/mobile-08-packet.png"
     },
     {
@@ -120,8 +121,9 @@
       "screenshot": "artifacts/screenshots/mobile-09-privacy.png"
     },
     {
-      "step": "english",
-      "screenshot": "artifacts/screenshots/mobile-10-english.png"
+      "step": "hindi",
+      "label": "खारिज — ग्राहक-दोष का दावा",
+      "screenshot": "artifacts/screenshots/mobile-10-hindi.png"
     },
     {
       "step": "reset",
@@ -157,18 +159,18 @@
   "keyboard": {
     "first_focus": "A",
     "tab_sequence": [
+      "A:Wapasrecovery comp",
+      "A:How it works",
+      "A:Why Wapas",
+      "A:Your rights",
+      "A:Rule tests",
       "BUTTON:langToggle",
-      "A:01\n            193",
-      "A:02\n            ऑनल",
-      "BUTTON:✓ मैंने 1930 पर कॉ",
-      "BUTTON:✓ मैंने बैंक को सू",
+      "A:Start recovery",
+      "A:Call 1930",
+      "A:File online report",
       "BUTTON:toIntake",
-      "BUTTON:शुरू",
-      "BUTTON:अधिकार",
-      "BUTTON:सबूत",
-      "BUTTON:पैकेट",
-      "BUTTON:गोपनीयता",
-      "BODY:मुख्य सामग्री पर ज"
+      "BUTTON:Explore a syntheti",
+      "BUTTON:Review report step"
     ]
   },
   "error_state": {

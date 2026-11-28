@@ -1,526 +1,479 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#123F3A">
-  <meta name="description" content="वापस — a Hindi-first, rule-based companion for unauthorised UPI and card transactions.">
-  <title>वापस — Wapas</title>
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="Wapas — a rule-based recovery companion for unauthorised UPI and card transactions.">
+  <title>Wapas — Take back control</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body data-screen="act">
-  <a class="skip-link" href="#app">मुख्य सामग्री पर जाएँ · Skip to content</a>
+  <a class="skip-link" href="#app" data-i18n="common.skip">Skip to content</a>
 
-  <header class="topbar">
-    <div class="brand-block">
-      <div class="brand"><span class="mark" aria-hidden="true">व</span><span>वापस <small>Wapas</small></span></div>
-      <p class="brand-line">रिकवरी साथी · a recovery companion</p>
+  <header class="site-header topbar">
+    <div class="header-inner">
+      <a class="brand" href="./index.html" aria-label="Wapas home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4 10 4-7 4 7 4-10"/></svg>
+        </span>
+        <span>Wapas<small data-i18n="brand.tag">recovery companion</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#how" data-i18n="nav.how">How it works</a>
+        <a href="#why" data-i18n="nav.why">Why Wapas</a>
+        <a href="#app" data-go="timeline" data-i18n="nav.rights">Your rights</a>
+        <a href="#technical-details" data-i18n="nav.tests">Rule tests</a>
+      </nav>
+      <div class="header-actions header-status">
+        <span class="privacy-chip" data-i18n="header.privacy">Rule-based guidance</span>
+        <button id="langToggle" class="lang-switch quiet" type="button" aria-label="Switch to Hindi">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
+          <span id="langToggleLabel">हिन्दी</span>
+        </button>
+        <a class="btn btn-primary" href="#app" data-go="intake"><span data-i18n="nav.start">Start recovery</span></a>
+      </div>
     </div>
-    <div class="header-status">
-      <span class="privacy-chip" aria-label="Private local demo">निजी डेमो · this tab only</span>
-      <button id="langToggle" class="quiet" type="button" aria-label="Change language">English</button>
-    </div>
-    <ol class="chapter-progress" aria-label="Journey chapters">
-      <li data-chapter="act"><span>01</span> रोकें · Stop</li>
-      <li data-chapter="questions"><span>02</span> बताएँ · Tell</li>
-      <li data-chapter="timeline"><span>03</span> देखें · Trace</li>
-      <li data-chapter="bank"><span>04</span> पढ़ें · Read</li>
-      <li data-chapter="gaps"><span>05</span> जोड़ें · Mend</li>
-      <li data-chapter="packet"><span>06</span> दर्ज करें · File</li>
-      <li data-chapter="privacy"><span>07</span> भरोसा · Trust</li>
-    </ol>
   </header>
 
-  <div class="helper-banner" id="helperBanner" role="status" hidden data-i18n="helper.banner">केवल-पढ़ने की सहायक पहुँच — आप तथ्य बदल नहीं सकते।</div>
+  <div class="workflow-wrap" aria-label="Recovery progress">
+    <ol class="workflow-stepper chapter-progress">
+      <li data-chapter="act" class="workflow-step"><span class="step-dot">01</span><span data-i18n="step.report">Report</span></li>
+      <li data-chapter="intake" class="workflow-step"><span class="step-dot">02</span><span data-i18n="step.evidence">Evidence</span></li>
+      <li data-chapter="timeline" class="workflow-step"><span class="step-dot">03</span><span data-i18n="step.assessment">Assessment</span></li>
+      <li data-chapter="bank" class="workflow-step"><span class="step-dot">04</span><span data-i18n="step.plan">Recovery plan</span></li>
+      <li data-chapter="packet" class="workflow-step"><span class="step-dot">05</span><span data-i18n="step.packet">Case packet</span></li>
+    </ol>
+  </div>
+
+  <div class="helper-banner" id="helperBanner" role="status" hidden data-i18n="helper.banner">Read-only helper access — you cannot change facts.</div>
 
   <main id="app">
 
-    <!-- 01 · Act now — references 6, 9, 10, 11, 12, 13, 31 -->
+    <!-- 01 · Landing and emergency reporting -->
     <section class="screen" id="screen-act" data-references="6,9,10,11,12,13,31">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="act.eyebrow">सबसे पहले ये दो काम करें</p>
-          <h1 data-i18n="act.title">पैसे रुकवाइए, फिर समझिए</h1>
-          <p class="lede" data-i18n="act.lede">घबराइए मत। ये ऐप सरकारी सेवा नहीं है और पैसे वापसी की गारंटी नहीं देता। पहले इन दो कदमों से आपके अधिकार बचते हैं।</p>
+      <aside class="emergency-strip" aria-label="Emergency reporting">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 4.3 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/></svg>
+        <div>
+          <strong data-i18n="landing.emergency.title">Report the fraud now — before anything else</strong>
+          <p data-i18n="landing.emergency.desc">These two steps protect your rights. Wapas is not a government service.</p>
         </div>
-        <figure class="chapter-illustration illustration-act" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <path class="illu-stroke" d="M55 140c28-36 52-52 78-47 22 4 35 18 58 13 19-4 30-17 54-42"/>
-            <path class="illu-accent" d="M55 140c28-36 52-52 78-47 22 4 35 18 58 13"/>
-            <circle class="illu-node" cx="55" cy="140" r="7"/>
-            <circle class="illu-node-accent" cx="191" cy="106" r="7"/>
-            <circle class="illu-node" cx="245" cy="64" r="7"/>
-            <rect class="illu-stroke" x="96" y="52" width="58" height="76" rx="6"/>
-            <path class="illu-stroke" d="M108 62h34M108 74h22"/>
-            <text class="illu-number" x="104" y="113">1930</text>
-            <path class="illu-ochre" d="M217 128h30v22h-30z"/>
-            <path class="illu-ochre" d="M223 128v-8h18v8"/>
-          </svg>
-          <figcaption>एक कदम, एक रेखा · one step, one line</figcaption>
-        </figure>
-      </div>
-
-      <div class="act-grid">
-        <div class="action-ledger">
-          <p class="section-label">01 / तुरंत करें · do this now</p>
-          <a class="action-line action-primary" href="tel:1930">
-            <span class="action-index">01</span>
-            <span class="action-text"><span data-i18n="act.call">1930 पर कॉल करें</span><small>सबसे तेज़ पहला कदम · fastest first call</small></span>
-            <span class="action-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="action-line" href="https://cybercrime.gov.in" target="_blank" rel="noopener">
-            <span class="action-index">02</span>
-            <span class="action-text"><span data-i18n="act.report">ऑनलाइन रिपोर्ट दर्ज करें</span><small>cybercrime.gov.in · official reporting</small></span>
-            <span class="action-arrow" aria-hidden="true">↗</span>
-          </a>
-          <p class="margin-note">यह सरकारी सेवा नहीं है। यह केवल नियम-आधारित मार्गदर्शिका है।<span>Not a government service. Rule-based guidance only.</span></p>
+        <div class="emergency-links">
+          <a href="tel:1930"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4l2 5-2.5 1.5a15 15 0 0 0 6 6L15 14l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 3 5a1 1 0 0 1 1-1Z"/></svg><span data-i18n="landing.emergency.call">Call 1930</span></a>
+          <a href="https://cybercrime.gov.in" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg><span data-i18n="landing.emergency.report">File online report</span></a>
         </div>
+      </aside>
 
-        <aside class="act-side">
-          <div class="card" id="blockCard">
-            <p class="card-kicker">03 / बैंक ऐप · your bank app</p>
-            <h2 data-i18n="act.block">अपने बैंक ऐप में UPI / कार्ड ब्लॉक करें</h2>
-            <ol>
-              <li data-i18n="act.block1">ऐप खोलें → सुरक्षा / Security</li>
-              <li data-i18n="act.block2">UPI या कार्ड को ब्लॉक / लॉक करें</li>
-              <li data-i18n="act.block3">स्क्रीनशॉट और SMS रखें — मिटाएँ नहीं</li>
-            </ol>
+      <section class="hero reveal-on-scroll" aria-labelledby="hero-title">
+        <div>
+          <span class="eyebrow" data-i18n="landing.badge">For UPI and card fraud</span>
+          <h1 id="hero-title" data-i18n="landing.h1">Scammed online? Take back control.</h1>
+          <p class="lede" data-i18n="landing.lede">Know what to do next, understand your rights and build your recovery case with confidence.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary button primary" id="toIntake" type="button"><span data-i18n="landing.cta.primary">Start recovery</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button class="btn btn-secondary button secondary" type="button" data-go="timeline"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
           </div>
-        </aside>
-      </div>
+          <p class="hero-micro">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span data-i18n="landing.micro">Rule-based guidance. No refund promises. No legal advice.</span>
+          </p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="console">
+            <div class="console-bar">
+              <strong data-i18n="console.title">Your recovery case</strong>
+              <span class="chip chip-red chip-dot" data-i18n="console.status">Action needed</span>
+            </div>
+            <div class="console-body">
+              <p class="console-kicker" data-i18n="console.kicker">Example case · not your data</p>
+              <p class="console-headline" data-i18n="console.headline">A clear path, even when the facts are incomplete.</p>
+              <div class="mini-track" aria-hidden="true">
+                <span class="mini-node on" data-i18n="console.step0">Transaction</span>
+                <span class="mini-node on" data-i18n="console.step1">Discovered</span>
+                <span class="mini-node on" data-i18n="console.step2">Reported</span>
+                <span class="mini-node" data-i18n="console.step3">Bank reply</span>
+                <span class="mini-node" data-i18n="console.step4">Plan</span>
+              </div>
+              <div class="console-rows">
+                <div class="console-row"><span data-i18n="console.amount">Amount reported</span><b>₹18,500.00</b></div>
+                <div class="console-row"><span data-i18n="console.date">Transaction date</span><b>10 Jan 2027</b></div>
+                <div class="console-row"><span data-i18n="console.ref">Reference</span><b>UPIREF1234…</b></div>
+                <div class="console-row"><span data-i18n="console.bank">Bank</span><b data-i18n="bank.commercial">Commercial bank</b></div>
+              </div>
+              <div class="console-next">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg>
+                <span data-i18n="console.next">Next best step: report to 1930 and notify your bank today.</span>
+              </div>
+              <div class="console-actions">
+                <button class="btn btn-quiet" type="button" data-go="act"><span data-i18n="console.action.report">Review report steps</span></button>
+                <button class="btn btn-quiet" type="button" data-go="timeline"><span data-i18n="console.action.assessment">Open assessment</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div class="confirmation-row">
         <div class="ticks">
-          <button type="button" class="tick" data-event="ncrp" data-i18n="act.didCall">✓ मैंने 1930 पर कॉल किया</button>
-          <button type="button" class="tick" data-event="bank" data-i18n="act.didBlock">✓ मैंने बैंक को सूचित किया</button>
+          <button type="button" class="tick" data-event="ncrp" data-i18n="act.didCall">✓ I called 1930</button>
+          <button type="button" class="tick" data-event="bank" data-i18n="act.didBlock">✓ I told the bank</button>
         </div>
-        <p class="stamp" id="eventStamps"></p>
+        <p class="stamp" id="eventStamps" aria-live="polite"></p>
       </div>
-      <button class="button primary wide" id="toIntake" type="button" data-i18n="act.next">आगे बढ़ें</button>
+
+      <section class="section reveal-on-scroll" id="why">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="landing.s1.kicker">Built for this moment</span>
+          <h2 data-i18n="landing.s1.title">Clarity first. Confidence next.</h2>
+          <p class="lede" data-i18n="landing.s1.lede">A fraud leaves you with questions, screenshots and deadlines. Wapas turns them into one calm, reviewable case.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3 data-i18n="feature1.title">Act in the right order</h3>
+            <p data-i18n="feature1.desc">See the emergency steps first, then move into evidence and assessment when you are ready.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <h3 data-i18n="feature2.title">Know what may apply</h3>
+            <p data-i18n="feature2.desc">Plain-language outcomes show what depends on timing, fault and evidence — without promising a refund.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+            <h3 data-i18n="feature3.title">Carry a complete case</h3>
+            <p data-i18n="feature3.desc">Build a readable packet with deadlines, supporting evidence and the reasons behind each result.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section reveal-on-scroll" id="how">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="landing.s2.kicker">How it works</span>
+          <h2 data-i18n="landing.s2.title">Five steps from panic to a plan</h2>
+          <p class="lede" data-i18n="landing.s2.lede">You stay in control. Every fact is confirmable and every result is explainable.</p>
+        </div>
+        <div class="steps">
+          <article class="step"><h3 data-i18n="step1.title">Report</h3><p data-i18n="step1.desc">Call 1930 and notify your bank. Record what you did.</p></article>
+          <article class="step"><h3 data-i18n="step2.title">Evidence</h3><p data-i18n="step2.desc">Upload a screenshot, enter details, or paste a transaction message.</p></article>
+          <article class="step"><h3 data-i18n="step3.title">Assessment</h3><p data-i18n="step3.desc">Move through the timeline to see how reporting dates change possibilities.</p></article>
+          <article class="step"><h3 data-i18n="step4.title">Recovery plan</h3><p data-i18n="step4.desc">Get the next action and the evidence that supports it.</p></article>
+          <article class="step"><h3 data-i18n="step5.title">Case packet</h3><p data-i18n="step5.desc">Download or print a clear packet with deadlines and citations.</p></article>
+        </div>
+      </section>
+
+      <details class="technical section-card secondary-technical" id="technical-details">
+        <summary><span data-i18n="technical.summary">How the rules are checked</span></summary>
+        <div class="technical-body">
+          <p data-i18n="technical.intro">The main journey stays in plain language. Rule identifiers and source paragraphs remain available here for review; this is not legal advice.</p>
+          <p><a class="edit-link" href="./tests.html" data-i18n="technical.ruleTests">Open the browser rule tests</a></p>
+        </div>
+      </details>
+
+      <section class="cta-band" aria-labelledby="cta-title">
+        <div>
+          <h2 id="cta-title" data-i18n="landing.cta.title">Start with what you know</h2>
+          <p data-i18n="landing.cta.desc">You can begin with a single screenshot. Try the synthetic demonstration first if you want to see how it works.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-primary button primary" type="button" data-go="intake"><span data-i18n="landing.cta.primary">Start recovery</span></button>
+          <button class="btn btn-secondary button secondary" type="button" data-go="timeline"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
+        </div>
+      </section>
     </section>
 
-    <!-- 02 · Intake — references 18, 19, 20, 24, 25 -->
+    <!-- 02 · Intake / evidence -->
     <section class="screen" id="screen-intake" hidden data-references="18,19,20,24,25">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="intake.eyebrow">क्या हुआ?</p>
-          <h1 data-i18n="intake.title">जानकारी डालें, फिर जाँच लें</h1>
-          <p class="lede" data-i18n="intake.lede">स्क्रीनशॉट अपलोड करें या नीचे मैन्युअल रूप से भरें। हर फ़ील्ड आप ही कन्फ़र्म करते हैं।</p>
-        </div>
-        <figure class="chapter-illustration illustration-intake" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <rect class="illu-stroke" x="70" y="42" width="112" height="112" rx="3"/>
-            <path class="illu-stroke" d="M88 68h70M88 86h54M88 104h64M88 122h38"/>
-            <circle class="illu-accent" cx="190" cy="82" r="30"/>
-            <path class="illu-accent" d="M211 103l28 28"/>
-            <path class="illu-ochre" d="M58 42c0-8 6-14 14-14h8v14"/>
-            <path class="illu-stroke" d="M60 140h136"/>
-          </svg>
-          <figcaption>सुझाव अलग, पुष्टि आपकी · suggestions apart, confirmation yours</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="intake.badge">Step 2 · Evidence</span>
+        <h1 data-i18n="intake.h1">Tell us what happened</h1>
+        <p class="lede" data-i18n="intake.lede">Choose the easiest way to give the details. You can check and edit everything before continuing.</p>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Evidence method">
+        <button type="button" class="active" data-intake-mode="upload" aria-pressed="true"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span data-i18n="intake.mode.upload">Upload screenshot</span></button>
+        <button type="button" data-intake-mode="manual" aria-pressed="false"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span data-i18n="intake.mode.manual">Enter manually</span></button>
+        <button type="button" data-intake-mode="paste" aria-pressed="false"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 6H5v14h14V6h-2"/><path d="M9 12h6M9 16h4"/></svg><span data-i18n="intake.mode.paste">Paste text</span></button>
+      </div>
+
+      <div class="intake-progress">
+        <span id="intakeProgressText" data-i18n="intake.progressLabel">Evidence · 0 of 4 checked</span>
+        <div class="progress-line" aria-hidden="true"><span id="intakeProgressBar"></span></div>
+        <span class="chip chip-mint" data-i18n="common.synthetic">Synthetic demo available</span>
       </div>
 
       <div class="intake-layout">
-        <div class="factsheet">
-          <p class="section-label">A / तथ्य दर्ज करें · case facts</p>
-          <div class="row">
-            <label class="field"><span data-i18n="intake.amount">राशि (₹)</span><input id="inAmount" inputmode="numeric" value="18500"></label>
-            <label class="field"><span data-i18n="intake.date">लेनदेन की तारीख और समय</span><input id="inDate" type="datetime-local" step="60" value="2027-01-10T10:00"></label>
+        <div class="panel panel-pad" data-intake-panel="manual" hidden>
+          <h2 data-i18n="intake.manual.title">Enter the facts yourself</h2>
+          <p class="hint" data-i18n="intake.manual.desc">Use the SMS or bank message as your source. You can switch methods at any time.</p>
+          <div class="manual-grid">
+            <label class="form-field"><span data-i18n="field.amount">Amount (₹)</span><input id="inAmount" inputmode="numeric" value="18500"></label>
+            <label class="form-field"><span data-i18n="field.date">Transaction date and time</span><input id="inDate" type="datetime-local" step="60" value="2027-01-10T10:00"></label>
+            <label class="form-field"><span data-i18n="field.utr">UTR / reference number</span><input id="inUtr" value="UPIREF123456789"></label>
+            <label class="form-field"><span data-i18n="field.alert">Bank alert time</span><input id="inAlert" type="datetime-local" step="60"></label>
           </div>
-          <label class="field"><span>UTR / संदर्भ संख्या · reference</span><input id="inUtr" value="UPIREF123456789"></label>
-          <label class="field"><span data-i18n="intake.alert">बैंक का alert कब आया? (2017 नियमों में ज़रूरी)</span><input id="inAlert" type="datetime-local" step="60"></label>
-          <button class="button secondary" id="useSample" type="button" data-i18n="intake.sample">नमूना केस भरें</button>
+          <button class="btn btn-secondary button secondary" id="useSample" type="button" data-i18n="intake.useSample">Fill a sample case</button>
         </div>
 
         <div class="evidence-desk">
-          <div class="card" id="uploadCard">
-            <p class="card-kicker">B / सबूत · evidence</p>
-            <h2 data-i18n="intake.uploadTitle">स्क्रीनशॉट से फ़ील्ड निकालें (वैकल्पिक)</h2>
-            <p class="hint" data-i18n="intake.uploadLede">यह डेमो ऑफ़लाइन है: कोई AI मॉडल नहीं चलता। नमूना चुनने पर आपको सुझाव दिखते हैं; आप ही उन्हें कन्फ़र्म करते हैं।</p>
-            <label class="field"><span data-i18n="intake.file">स्क्रीनशॉट / SMS छवि (.png, .jpg, .webp)</span><input id="screenshotFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <div class="card panel panel-pad" data-intake-panel="upload">
+            <p class="card-kicker" data-i18n="intake.evidenceKicker">A / evidence</p>
+            <h2 data-i18n="intake.uploadTitle">Suggest fields from a screenshot (optional)</h2>
+            <p class="hint" data-i18n="intake.uploadLede">The image stays on your device. Browser OCR loads Tesseract.js and reads it locally; a labelled synthetic sample also gives suggestions. You confirm every field.</p>
+            <label class="dropzone upload-drop" id="uploadDrop">
+              <span class="drop-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+              <span><strong data-i18n="intake.drop.title">Drop a screenshot here</strong><small data-i18n="intake.drop.desc">PNG, JPG or WEBP · up to 2 MB · OCR runs in your browser</small></span>
+              <input id="screenshotFile" type="file" accept="image/png,image/jpeg,image/webp">
+            </label>
             <div class="row buttons">
-              <button class="button secondary" id="loadSynthetic" type="button" data-i18n="intake.synthetic">नकली (synthetic) नमूना लोड करें</button>
-              <button class="button secondary" id="extractFields" type="button" data-i18n="intake.extract">फ़ील्ड सुझाव दें</button>
-              <button class="button secondary" id="ocrFields" type="button" data-i18n="intake.ocr">छवि से OCR (डिवाइस पर)</button>
+              <button class="btn btn-secondary button secondary" id="loadSynthetic" type="button" data-i18n="intake.synthetic">Load synthetic sample</button>
+              <button class="btn btn-secondary button secondary" id="extractFields" type="button" data-i18n="intake.extract">Suggest fields</button>
+              <button class="btn btn-secondary button secondary" id="ocrFields" type="button" data-i18n="intake.ocr">OCR the image (on device)</button>
             </div>
-            <p class="stamp" id="uploadStatus" role="status" aria-live="polite"></p>
-            <img id="uploadPreview" alt="Uploaded screenshot preview" hidden>
+            <p class="ocr-feedback" id="uploadStatus" role="status" aria-live="polite"><span class="ocr-spinner" id="ocrSpinner" hidden aria-hidden="true"></span><span id="uploadStatusText"></span></p>
+            <div class="preview-row" id="uploadPreviewRow" hidden>
+              <img class="preview-image" id="uploadPreview" alt="Uploaded screenshot preview" hidden>
+              <div class="preview-meta">
+                <h3 data-i18n="intake.previewTitle">Actual screenshot preview</h3>
+                <p class="stamp" id="uploadMeta"></p>
+              </div>
+            </div>
+            <div class="missing-state" id="missingNotice" hidden data-i18n="intake.notice">We could not find the bank alert time. Add it if you have it — older cases can depend on it.</div>
             <div id="extractResult" aria-live="polite"></div>
           </div>
 
-          <div class="card" id="typedCard">
-            <p class="card-kicker">C / पाठ · paste</p>
-            <h2 data-i18n="intake.typedTitle">या हिंदी/अंग्रेज़ी पाठ चिपकाएँ</h2>
-            <p class="hint" data-i18n="intake.typedLede">SMS या बैंक मैसेज का पाठ यहाँ चिपकाएँ। पाठ सर्वर पर केवल फ़ील्ड निकालने के लिए भेजा जाता है; हर फ़ील्ड आप ही पुष्टि करते हैं। ऑडियो अपलोड नहीं होता।</p>
-            <label class="field"><span data-i18n="intake.typedLabel">लेनदेन का पाठ</span><textarea id="hindiText" rows="4" data-i18n-placeholder="intake.typedPlaceholder" placeholder="जैसे: UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, test@upi, HDFC Bank"></textarea></label>
-            <button class="button secondary" id="parseHindi" type="button" data-i18n="intake.parse">पाठ से फ़ील्ड सुझाव दें</button>
+          <div class="card panel panel-pad" data-intake-panel="paste" hidden>
+            <p class="card-kicker" data-i18n="intake.pasteKicker">C / message text</p>
+            <h2 data-i18n="intake.typedTitle">Or paste Hindi / English text</h2>
+            <p class="hint" data-i18n="intake.typedLede">Paste an SMS or bank message. Typed text is sent to the public API only to propose fields; no model or AI decides. You confirm each field. No audio is uploaded.</p>
+            <label class="form-field"><span data-i18n="intake.typedLabel">Transaction text</span><textarea id="hindiText" rows="4" data-i18n-placeholder="intake.typedPlaceholder" placeholder="e.g. UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, HDFC Bank"></textarea></label>
+            <button class="btn btn-secondary button secondary" id="parseHindi" type="button" data-i18n="intake.parse">Suggest fields from text</button>
           </div>
         </div>
       </div>
 
-      <p class="hint intake-footnote" data-i18n="intake.confirm">यह ऑफ़लाइन डेमो है: नकली नमूने से सुझाव मिलते हैं; कोई AI मॉडल नहीं चलता और कुछ भेजा नहीं जाता। निर्णय नियम करते हैं।</p>
-      <button class="button primary wide" id="toQuestions" type="button" data-i18n="intake.next">जानकारी कन्फ़र्म करें</button>
+      <label class="confirm-check"><input id="factsConfirmed" type="checkbox"><span data-i18n="intake.confirmLabel">I have checked these facts</span></label>
+      <p class="hint intake-footnote" data-i18n="intake.footnote">Rules make the decision. A screenshot stays in this browser; typed text is sent only to the deterministic field parser.</p>
+      <button class="btn btn-primary button primary wide" id="toQuestions" type="button" data-i18n="intake.next">Confirm details and continue</button>
     </section>
 
-    <!-- 03 · Questions — references 7, 14, 15, 16, 17, 29 -->
+    <!-- 03 · Questions -->
     <section class="screen" id="screen-questions" hidden data-references="7,14,15,16,17,29">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="q.eyebrow">कुछ और सवाल</p>
-          <h1 data-i18n="q.title">आपके अधिकार किन नियमों से चलेंगे?</h1>
-          <p class="lede">तीन छोटे खंड। पता न हो तो “पता नहीं” चुनें — हर रास्ता दिखेगा।<span>Three short sections. Choose “not sure” and every route stays visible.</span></p>
-        </div>
-        <figure class="chapter-illustration illustration-questions" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <path class="illu-stroke" d="M150 48v92M104 140h92"/>
-            <path class="illu-stroke" d="M104 64h92M118 64l-24 44h48l-24-44zM182 64l-24 44h48l-24-44z"/>
-            <path class="illu-accent" d="M118 64l-24 44h48l-24-44z"/>
-            <circle class="illu-node-accent" cx="150" cy="48" r="6"/>
-            <path class="illu-ochre" d="M64 140v-26h26v26M210 140v-26h26v26"/>
-          </svg>
-          <figcaption>ज़िम्मेदारी तय करने वाले प्रश्न · questions that set the route</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="q.badge">Step 3 · Your situation</span>
+        <h1 data-i18n="q.title">Which rules apply to you?</h1>
+        <p class="lede" data-i18n="q.lede">Three short sections. Choose “not sure” and every route stays visible.</p>
       </div>
 
       <div class="questions-grid">
-        <div class="question-column">
-          <p class="section-label">1 / संस्था · institution</p>
-          <label class="field"><span data-i18n="q.bank">बैंक का प्रकार</span>
+        <div class="question-column card panel panel-pad">
+          <p class="section-label" data-i18n="q.institution">1 / institution</p>
+          <label class="form-field"><span data-i18n="q.bank">Bank type</span>
             <select id="inBank">
-              <option value="commercial">व्यावसायिक बैंक (Commercial)</option>
-              <option value="small_finance">Small Finance Bank</option>
-              <option value="payments">Payments Bank</option>
-              <option value="regional_rural">Regional Rural Bank</option>
-              <option value="urban_coop">Urban Co-operative Bank</option>
-              <option value="unknown" data-i18n="q.unsure">पता नहीं</option>
+              <option value="commercial" data-i18n="bank.commercial">Commercial bank</option>
+              <option value="small_finance" data-i18n="bank.small_finance">Small Finance Bank</option>
+              <option value="payments" data-i18n="bank.payments">Payments Bank</option>
+              <option value="regional_rural" data-i18n="bank.regional_rural">Regional Rural Bank</option>
+              <option value="urban_coop" data-i18n="bank.urban_coop">Urban Co-operative Bank</option>
+              <option value="unknown" data-i18n="q.unsure">Not sure</option>
             </select>
           </label>
-          <label class="field"><span data-i18n="q.account">खाते का प्रकार</span>
+          <label class="form-field"><span data-i18n="q.account">Account type</span>
             <select id="inAccount">
-              <option value="savings">बचत खाता (Savings)</option>
-              <option value="bsbd">BSBD / Jan Dhan</option>
-              <option value="current_msme">Current — MSME</option>
-              <option value="current_individual_le25l">Current — individual ≤ ₹25 lakh</option>
-              <option value="credit_card_le5l">Credit card ≤ ₹5 lakh</option>
-              <option value="credit_card_gt5l">Credit card &gt; ₹5 lakh</option>
-              <option value="current_other">Current — other</option>
-              <option value="ppi">Prepaid / wallet</option>
-              <option value="unknown" data-i18n="q.unsure">पता नहीं</option>
+              <option value="savings" data-i18n="account.savings">Savings account</option>
+              <option value="bsbd" data-i18n="account.bsbd">BSBD / Jan Dhan</option>
+              <option value="current_msme" data-i18n="account.current_msme">Current — MSME</option>
+              <option value="current_individual_le25l" data-i18n="account.current_individual_le25l">Current — individual ≤ ₹25 lakh</option>
+              <option value="credit_card_le5l" data-i18n="account.credit_card_le5l">Credit card ≤ ₹5 lakh</option>
+              <option value="credit_card_gt5l" data-i18n="account.credit_card_gt5l">Credit card &gt; ₹5 lakh</option>
+              <option value="current_other" data-i18n="account.current_other">Current — other</option>
+              <option value="ppi" data-i18n="account.ppi">Prepaid / wallet</option>
+              <option value="unknown" data-i18n="q.unsure">Not sure</option>
             </select>
           </label>
         </div>
 
-        <div class="question-column">
-          <p class="section-label">2 / घटना · circumstance</p>
+        <div class="question-column card panel panel-pad">
+          <p class="section-label" data-i18n="q.circumstance">2 / circumstance</p>
           <fieldset class="field">
-            <legend data-i18n="q.fault">गलती किसकी लगी?</legend>
-            <label><input type="radio" name="fault" value="customer" checked> <span data-i18n="q.customer">मैंने OTP / PIN बताया</span></label>
-            <label><input type="radio" name="fault" value="third_party"> <span data-i18n="q.third">तीसरा पक्ष / बैंक की गलती</span></label>
-            <label><input type="radio" name="fault" value="bank"> <span data-i18n="q.bankFault">बैंक की गलती</span></label>
-            <label><input type="radio" name="fault" value="unknown"> <span data-i18n="q.unsure2">निश्चित नहीं — सभी रास्ते दिखाएँ</span></label>
+            <legend data-i18n="q.fault">Who was at fault?</legend>
+            <label><input type="radio" name="fault" value="customer" checked> <span data-i18n="q.customer">I shared an OTP / PIN</span></label>
+            <label><input type="radio" name="fault" value="third_party"> <span data-i18n="q.third">Third party / bank failure</span></label>
+            <label><input type="radio" name="fault" value="bank"> <span data-i18n="q.bankFault">Bank failure</span></label>
+            <label><input type="radio" name="fault" value="unknown"> <span data-i18n="q.unsure2">Not sure — show all branches</span></label>
           </fieldset>
         </div>
 
-        <div class="question-column question-column-wide">
-          <p class="section-label">3 / इतिहास व धारक · history & holder</p>
-          <div class="row">
-            <label class="field"><span data-i18n="q.holder">खाता धारक</span>
+        <div class="question-column question-column-wide card panel panel-pad">
+          <p class="section-label" data-i18n="q.history">3 / history and holder</p>
+          <div class="row manual-grid">
+            <label class="form-field"><span data-i18n="q.holder">Account holder</span>
               <select id="inHolder">
-                <option value="individual">व्यक्तिगत (Individual)</option>
-                <option value="sole_proprietor">Sole proprietor</option>
-                <option value="other">अन्य</option>
-                <option value="unknown" data-i18n="q.unsure">पता नहीं</option>
+                <option value="individual" data-i18n="holder.individual">Individual</option>
+                <option value="sole_proprietor" data-i18n="holder.sole_proprietor">Sole proprietor</option>
+                <option value="other" data-i18n="holder.other">Other</option>
+                <option value="unknown" data-i18n="q.unsure">Not sure</option>
               </select>
             </label>
-            <label class="field"><span data-i18n="q.used">क्या 76T की compensation पहले ले चुके हैं?</span>
-              <select id="inUsed"><option value="false">नहीं</option><option value="true">हाँ</option><option value="null" data-i18n="q.unsure">पता नहीं</option></select>
+            <label class="form-field"><span data-i18n="q.used">Claimed 76T compensation before?</span>
+              <select id="inUsed"><option value="false" data-i18n="q.no">No</option><option value="true" data-i18n="q.yes">Yes</option><option value="null" data-i18n="q.unsure">Not sure</option></select>
             </label>
           </div>
         </div>
       </div>
 
-      <button class="button primary wide" id="toTimeline" type="button" data-i18n="q.next">अधिकार देखें</button>
+      <button class="btn btn-primary button primary wide" id="toTimeline" type="button" data-i18n="q.next">See my rights</button>
     </section>
 
-    <!-- 04 · Timeline — references 3, 21, 22, 23, 27, 28, 30, 33 -->
+    <!-- 04 · Signature Recovery Timeline -->
     <section class="screen" id="screen-timeline" hidden data-references="3,21,22,23,27,28,30,33">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="t.eyebrow">आपकी रिकवरी टाइमलाइन</p>
-          <h1 data-i18n="t.title">तारीख बदलिए, result बदलिए</h1>
-          <p class="lede">बिंदु को खिसकाइए या − / + दबाइए। हर दिन नियम बदलता है; नीचे कारण भी दिखता है।<span>Move the marker or use − / +. Each day changes the rule — and the reason is shown below.</span></p>
-        </div>
-        <figure class="chapter-illustration illustration-timeline" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <path class="illu-stroke" d="M20 132h260"/>
-            <path class="illu-accent" d="M20 132h104"/>
-            <path class="illu-ochre" d="M124 132h68"/>
-            <circle class="illu-node-accent" cx="124" cy="132" r="9"/>
-            <path class="illu-stroke" d="M124 132V68h58"/>
-            <circle class="illu-node" cx="182" cy="68" r="6"/>
-            <path class="illu-stroke" d="M46 100v-22h44v22M84 78l30 22"/>
-            <text class="illu-number" x="52" y="93">5</text>
-          </svg>
-          <figcaption>दिन बदलें, परिणाम बदलें · move a day, move the result</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="t.badge">Step 4 · Assessment</span>
+        <h1 data-i18n="t.title">What changes when you report</h1>
+        <p class="lede" data-i18n="t.lede">Follow the current case, then explore a hypothetical reporting date. Every change shows its reason.</p>
+      </div>
+
+      <div class="mode-tabs" role="group" aria-label="Assessment mode">
+        <button type="button" class="active" data-timeline-view="current" aria-pressed="true" data-i18n="t.view.current">Current case</button>
+        <button type="button" data-timeline-view="sim" aria-pressed="false" data-i18n="t.view.sim">What-if simulation</button>
       </div>
 
       <div class="timeline-ribbon">
-        <p class="section-label">04 / समयरेखा · recovery atlas</p>
-        <p class="timeline-cue">रिपोर्ट का दिन सबसे महत्वपूर्ण तथ्य है।<span>The report date is the decisive fact.</span></p>
+        <p class="section-label" data-i18n="t.ribbonLabel">Recovery atlas</p>
+        <p class="timeline-cue"><span data-i18n="t.ribbonCue">The report date is the decisive fact.</span> <span data-i18n="t.ribbonCue.sub">Move it to see the rule result change.</span></p>
       </div>
 
       <div class="verdict" id="verdict" aria-live="polite"></div>
       <p class="diff" id="diff" aria-live="polite"></p>
 
-      <div class="card chart" id="timelineMap">
+      <div class="card chart panel" id="timelineMap">
         <div class="chart-head">
-          <span><span data-i18n="t.reportDay">मैंने रिपोर्ट किया: दिन</span> <strong id="dayLabel">2</strong></span>
-          <span class="regime-pill" id="regimePill">2027 नियम</span>
+          <span><span data-i18n="t.reportDay">I reported on day</span> <strong id="dayLabel">2</strong></span>
+          <span class="regime-pill" id="regimePill">2027 rules</span>
         </div>
         <div class="scrub-controls">
           <button class="stepper" id="dayEarlier" type="button" aria-label="Earlier report day / पिछला दिन">−</button>
           <input id="daySlider" type="range" min="0" max="10" step="1" value="2" aria-label="Report day">
           <button class="stepper" id="dayLater" type="button" aria-label="Later report day / अगला दिन">+</button>
-          <output class="day-readout" id="dayReadout" for="daySlider">दिन 2 / Day 2</output>
+          <output class="day-readout" id="dayReadout" for="daySlider">Day 2 / 10</output>
         </div>
         <div class="band" id="band"></div>
-        <div class="events" id="events" title="किसी बिंदु पर क्लिक करें / click a point to jump"></div>
-        <div class="map-axis" aria-hidden="true"><span>0 · लेनदेन</span><span>5</span><span>10 · सीमा</span></div>
+        <div class="events" id="events" title="Click a point to jump / किसी बिंदु पर क्लिक करें"></div>
+        <div class="map-axis" aria-hidden="true"><span>0 · <span data-i18n="milestone.txn">Transaction</span></span><span>5</span><span>10 · <span data-i18n="t.axisEnd">limit</span></span></div>
       </div>
+
+      <div class="milestone-grid" id="milestoneGrid" aria-label="Case milestones"></div>
+      <div class="notice" id="milestoneDetail" aria-live="polite"></div>
+
+      <div class="timeline-columns">
+        <article class="outcome-card card panel" id="outcomeCard" aria-live="polite"></article>
+        <div class="sim-box card panel" id="simBox" aria-live="polite"></div>
+      </div>
+
+      <ul class="deadline-list" id="deadlineList" aria-label="Deadlines"></ul>
+      <ul class="next-actions" id="nextActions" aria-label="Next actions"></ul>
 
       <div class="row buttons">
-        <button class="button secondary" id="regimeToggle" type="button" data-i18n="t.switch">2017 नियमों में देखें</button>
-        <button class="button secondary" id="showTrace" type="button" data-i18n="t.why">क्यों? (RBI पैराग्राफ)</button>
-        <button class="button secondary" id="toBank" type="button" data-i18n="t.bank">बैंक ने जवाब दिया?</button>
+        <button class="btn btn-secondary button secondary" id="regimeToggle" type="button" data-i18n="t.switch">View under 2017 rules</button>
+        <button class="btn btn-secondary button secondary" id="showTrace" type="button" data-i18n="t.why">Why? (RBI paragraphs)</button>
+        <button class="btn btn-secondary button secondary" id="toBank" type="button" data-i18n="t.bank">Did the bank reply?</button>
       </div>
-      <details id="traceBox" class="card trace-card"><summary data-i18n="t.trace">निर्णय का हिसाब</summary><div id="trace"></div></details>
+      <details id="traceBox" class="card panel trace-card"><summary data-i18n="t.trace">Decision trace</summary><div id="trace"></div></details>
       <div id="allPaths"></div>
-      <button class="button primary wide" id="toGaps" type="button" data-i18n="t.next">अगला: सबूत</button>
+      <button class="btn btn-primary button primary wide" id="toGaps" type="button" data-i18n="t.next">Next: evidence</button>
     </section>
 
-    <!-- 04b · Bank reply — references 8, 24, 27, 28 -->
+    <!-- 04b · Bank reply -->
     <section class="screen" id="screen-bank" hidden data-references="8,24,27,28">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="b.eyebrow">बैंक का जवाब</p>
-          <h1 data-i18n="b.title">जवाब पढ़ें, निर्णय बैंक का</h1>
-          <p class="lede" data-i18n="b.lede">यह केवल नियम-आधारित मार्गदर्शिका है। यह निश्चित नहीं करती कि पैसे मिलेंगे या नहीं; कोई मॉडल नहीं चलता।</p>
-        </div>
-        <figure class="chapter-illustration illustration-bank" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <path class="illu-stroke" d="M62 52h176v96H62z"/>
-            <path class="illu-stroke" d="M62 52l88 58 88-58"/>
-            <path class="illu-accent" d="M84 84h50M84 100h34"/>
-            <circle class="illu-node-accent" cx="218" cy="126" r="15"/>
-            <path class="illu-accent" d="M212 126l4 4 8-9"/>
-          </svg>
-          <figcaption>पाठ सबूत है, निर्णय नहीं · text is evidence, not a verdict</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="b.badge">Bank reply</span>
+        <h1 data-i18n="b.title">Read the reply; the bank decides</h1>
+        <p class="lede" data-i18n="b.lede">Rule-based routing only. It does not promise money; no model runs.</p>
       </div>
-
       <div class="bank-layout">
-        <div class="bank-letter">
-          <p class="section-label">A / आया पत्र · incoming letter</p>
-          <label class="field"><span data-i18n="b.text">बैंक ने क्या लिखा? (पाठ)</span><textarea id="bankReplyText" rows="5" placeholder="उदाहरण: We reject the claim because the OTP was shared." data-i18n-placeholder="b.placeholder"></textarea></label>
+        <div class="bank-letter card panel panel-pad">
+          <p class="section-label" data-i18n="b.incoming">A / incoming letter</p>
+          <label class="form-field"><span data-i18n="b.text">What did the bank write?</span><textarea id="bankReplyText" rows="5" data-i18n-placeholder="b.placeholder" placeholder="Example: We reject the claim because the OTP was shared."></textarea></label>
           <div class="row buttons">
-            <button class="button secondary" id="bankSample" type="button" data-i18n="b.sample">नमूना जवाब भरें</button>
-            <button class="button primary" id="analyseReply" type="button" data-i18n="b.analyse">जवाब वर्गीकृत करें</button>
+            <button class="btn btn-secondary button secondary" id="bankSample" type="button" data-i18n="b.sample">Fill sample reply</button>
+            <button class="btn btn-primary button primary" id="analyseReply" type="button" data-i18n="b.analyse">Classify reply</button>
           </div>
         </div>
         <div class="bank-reading">
-          <p class="section-label">B / वर्गीकरण · reading</p>
-          <div class="card" id="bankReplyOut" aria-live="polite"></div>
+          <p class="section-label" data-i18n="b.reading">B / reading</p>
+          <div class="card panel bank-result" id="bankReplyOut" aria-live="polite"></div>
         </div>
       </div>
-      <button class="button primary wide" id="bankToGaps" type="button" data-i18n="b.next">अगला: सबूत</button>
+      <button class="btn btn-primary button primary wide" id="bankToGaps" type="button" data-i18n="b.next">Next: evidence</button>
     </section>
 
-    <!-- 05 · Gaps — references 4, 5, 26 -->
+    <!-- 05 · Gaps -->
     <section class="screen" id="screen-gaps" hidden data-references="4,5,26">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="g.eyebrow">फ़ाइल तैयार करने से पहले</p>
-          <h1 data-i18n="g.title">क्या-क्या गायब है?</h1>
-          <p class="lede">बाईं रेखा बाधक है; हरा रंग मज़बूती है।<span>The rust rule is a blocker; the pine rule strengthens the file.</span></p>
-        </div>
-        <figure class="chapter-illustration illustration-gaps" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <path class="illu-stroke" d="M60 44h180v110H60z"/>
-            <path class="illu-stroke" d="M84 72h72M84 92h132M84 112h96"/>
-            <path class="illu-accent" d="M84 132h44"/>
-            <path class="illu-ochre" d="M176 72h24v14h-24zM176 104h16v14h-16z"/>
-            <circle class="illu-node" cx="60" cy="44" r="5"/>
-          </svg>
-          <figcaption>काग़ज़ तैयार होने से पहले · before the file is filed</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="g.badge">Before filing</span>
+        <h1 data-i18n="g.title">What is missing?</h1>
+        <p class="lede" data-i18n="g.lede">A blocker must be fixed. A green item strengthens the file.</p>
       </div>
-      <div class="gap-intro"><p class="section-label">05 / जाँच · completeness check</p></div>
-      <ul class="checklist" id="gapList"></ul>
-      <button class="button primary wide" id="toPacket" type="button" data-i18n="g.next">केस पैकेट बनाएँ</button>
+      <div class="card panel panel-pad">
+        <p class="section-label" data-i18n="g.check">Completeness check</p>
+        <ul class="checklist" id="gapList"></ul>
+      </div>
+      <button class="btn btn-primary button primary wide" id="toPacket" type="button" data-i18n="g.next">Build the case packet</button>
     </section>
 
-    <!-- 06 · Packet — references 4, 8, 26, 30 -->
+    <!-- 06 · Packet -->
     <section class="screen" id="screen-packet" hidden data-references="4,8,26,30">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="p.eyebrow">एक क्लिक में तैयार</p>
-          <h1 data-i18n="p.title">केस पैकेट</h1>
-          <p class="lede" data-i18n="p.lede">बैंक शिकायत, 1930/NCRP फ़ॉर्म शीट, समयरेखा और सबूतों की hash सूची। डाउनलोड या प्रिंट करके PDF बनाएँ।</p>
-        </div>
-        <figure class="chapter-illustration illustration-packet" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <rect class="illu-stroke" x="86" y="36" width="128" height="118" rx="2"/>
-            <path class="illu-stroke" d="M106 60h88M106 78h70M106 96h84M106 114h54"/>
-            <circle class="illu-accent" cx="214" cy="136" r="16"/>
-            <text class="illu-number" x="205" y="142">व</text>
-          </svg>
-          <figcaption>एक दस्तावेज़, सब तथ्य · one document, all facts</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="p.badge">Ready in one tap</span>
+        <h1 data-i18n="p.title">Case packet</h1>
+        <p class="lede" data-i18n="p.lede">Bank complaint, 1930/NCRP field sheet, timeline and evidence hashes. Download or print to save as PDF.</p>
       </div>
-
       <div class="packet-layout">
-        <div class="card packet-sheet" id="packetPreview"></div>
-        <aside class="packet-side">
-          <p class="section-label">06 / जमा करें · file it</p>
-          <p class="margin-note">यह दस्तावेज़ कानूनी सलाह नहीं है।<span>This document is not legal advice.</span></p>
+        <div class="card panel packet-sheet" id="packetPreview"></div>
+        <aside class="packet-side card panel panel-pad">
+          <p class="section-label" data-i18n="p.file">File it</p>
+          <p class="margin-note" data-i18n="p.notice">This document is not legal advice.</p>
           <div class="row buttons">
-            <button class="button primary" id="printPacket" type="button" data-i18n="p.pdf">PDF बनाएँ / प्रिंट करें</button>
-            <button class="button secondary" id="downloadIcs" type="button" data-i18n="p.ics">कैलेंडर फ़ाइल (.ics)</button>
+            <button class="btn btn-primary button primary" id="printPacket" type="button" data-i18n="p.pdf">Save as PDF / print</button>
+            <button class="btn btn-secondary button secondary" id="downloadIcs" type="button" data-i18n="p.ics">Calendar file (.ics)</button>
           </div>
           <p class="stamp" id="hashInfo"></p>
         </aside>
       </div>
     </section>
 
-    <!-- 07 · Privacy — references 7, 8, 29 -->
+    <!-- 07 · Privacy -->
     <section class="screen" id="screen-privacy" hidden data-references="7,8,29">
-      <div class="chapter-head">
-        <div class="chapter-copy">
-          <p class="eyebrow" data-i18n="pr.eyebrow">गोपनीयता</p>
-          <h1 data-i18n="pr.title">आपका डेटा, आपका नियंत्रण</h1>
-          <p class="lede" data-i18n="pr.lede">यह डेमो ब्राउज़र में चलता है; कोई सूचना भेजी नहीं जाती। चुनी गई फ़ाइल केवल इसी टैब में रहती है और रीफ़्रेश पर हट जाती है। हर निर्णय नियमों से आता है, AI से नहीं।</p>
-        </div>
-        <figure class="chapter-illustration illustration-privacy" aria-hidden="true">
-          <svg viewBox="0 0 300 190" fill="none">
-            <path class="illu-rule" d="M14 164h272M14 26h272"/>
-            <path class="illu-stroke" d="M78 148V76c0-24 18-42 42-42h60c24 0 42 18 42 42v72"/>
-            <path class="illu-stroke" d="M68 148h164"/>
-            <circle class="illu-accent" cx="150" cy="96" r="16"/>
-            <path class="illu-accent" d="M150 112v26"/>
-            <path class="illu-ochre" d="M112 148v-18h76v18"/>
-          </svg>
-          <figcaption>कुंजी आपके पास · the key stays with you</figcaption>
-        </figure>
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="pr.badge">Privacy</span>
+        <h1 data-i18n="pr.title">Your data, your control</h1>
+        <p class="lede" data-i18n="pr.lede">We keep the boundary explicit: screenshots stay in this browser, typed text goes only to the deterministic field parser, and helper links may create a short-lived server session.</p>
       </div>
-
       <div class="privacy-grid">
-        <div class="privacy-statement">
-          <p class="section-label">07 / तीन वादे · three promises</p>
-          <p><b>01</b> कोई अपलोड नहीं — स्क्रीनशॉट इसी टैब में रहता है।<span>No upload — the screenshot stays in this tab.</span></p>
-          <p><b>02</b> कोई AI निर्णय नहीं — हर परिणाम नियमों से आता है।<span>No AI decision — every result comes from rules.</span></p>
-          <p><b>03</b> रीफ़्रेश पर सब हटता है — कोई छिपा हुआ रिकॉर्ड नहीं।<span>Refresh clears everything — no hidden record.</span></p>
+        <div class="privacy-statement card panel panel-pad">
+          <p class="section-label" data-i18n="pr.statementLabel">What happens to your data</p>
+          <p><b>01</b><span data-i18n="pr.1">Screenshot images are never uploaded. Browser OCR loads Tesseract.js from a CDN and reads the image on your device.</span></p>
+          <p><b>02</b><span data-i18n="pr.2">Typed Hindi/English text is sent to the public API only to propose fields. No AI model makes the decision; you confirm each field.</span></p>
+          <p><b>03</b><span data-i18n="pr.3">A helper link may create a short-lived server session so a trusted person can read the case. Facts stay read-only for them.</span></p>
+          <p><b>04</b><span data-i18n="pr.4">The public API can store cases in DynamoDB when configured. This app does not send your screenshot there.</span></p>
         </div>
-        <div class="privacy-actions">
-          <button class="button danger" id="resetCase" type="button" data-i18n="pr.reset">केस हटाएँ / रीसेट करें</button>
-          <a class="button secondary" href="./tests.html" data-i18n="pr.tests">नियम-परीक्षण देखें</a>
-          <a class="button secondary" href="./index.html#helper=demo-read" data-i18n="pr.helper">सहायक दृश्य (केवल पढ़ें)</a>
+        <div class="privacy-actions card panel panel-pad">
+          <button class="btn btn-danger button danger" id="resetCase" type="button" data-i18n="pr.reset">Delete case / reset</button>
+          <a class="btn btn-secondary button secondary" href="./tests.html" data-i18n="pr.tests">View rule tests</a>
+          <a class="btn btn-secondary button secondary" href="./index.html#helper=demo-read" data-i18n="pr.helper">Helper view (read-only)</a>
         </div>
       </div>
     </section>
 
     <nav class="bottomnav" aria-label="Screens">
-      <button type="button" data-go="act" data-i18n="nav.act">शुरू</button>
-      <button type="button" data-go="timeline" data-i18n="nav.rights">अधिकार</button>
-      <button type="button" data-go="gaps" data-i18n="nav.gaps">सबूत</button>
-      <button type="button" data-go="packet" data-i18n="nav.packet">पैकेट</button>
-      <button type="button" data-go="privacy" data-i18n="nav.privacy">गोपनीयता</button>
+      <button type="button" data-go="act" data-i18n="nav.act">Start</button>
+      <button type="button" data-go="timeline" data-i18n="nav.rights">Rights</button>
+      <button type="button" data-go="gaps" data-i18n="nav.gaps">Evidence</button>
+      <button type="button" data-go="packet" data-i18n="nav.packet">Packet</button>
+      <button type="button" data-go="privacy" data-i18n="nav.privacy">Privacy</button>
     </nav>
   </main>
 
   <script type="module" src="./app.js"></script>
-  <script type="module">
-    // Presentation-only enhancement for the signature Recovery Timeline.
-    // It never computes a rule outcome; it only drives the existing slider.
-    const whenReady = (fn) => document.readyState === "loading"
-      ? document.addEventListener("DOMContentLoaded", fn, { once: true })
-      : fn();
-
-    whenReady(() => {
-      const slider = document.querySelector("#daySlider");
-      const earlier = document.querySelector("#dayEarlier");
-      const later = document.querySelector("#dayLater");
-      const readout = document.querySelector("#dayReadout");
-      const map = document.querySelector("#timelineMap");
-      const events = document.querySelector("#events");
-      const chapters = [...document.querySelectorAll(".chapter-progress li")];
-
-      const syncProgress = () => {
-        const active = document.querySelector(".bottomnav button.active");
-        const name = active?.dataset.go || "act";
-        document.body.dataset.screen = name;
-        const activeIndex = chapters.findIndex(li => li.dataset.chapter === name);
-        chapters.forEach((li, i) => {
-          li.classList.toggle("current", i === activeIndex);
-          li.classList.toggle("passed", activeIndex >= 0 && i < activeIndex);
-          if (i === activeIndex) li.setAttribute("aria-current", "step");
-          else li.removeAttribute("aria-current");
-        });
-      };
-
-      const syncDay = () => {
-        if (!slider) return;
-        const day = Number(slider.value);
-        const min = Number(slider.min || 0);
-        const max = Number(slider.max || 10);
-        map?.style.setProperty("--day-progress", `${((day - min) / (max - min || 1)) * 100}%`);
-        if (readout) readout.textContent = document.documentElement.lang === "hi"
-          ? `दिन ${day} / ${max}` : `Day ${day} / ${max}`;
-        if (earlier) earlier.disabled = slider.disabled || day <= min;
-        if (later) later.disabled = slider.disabled || day >= max;
-      };
-
-      const setDay = (day) => {
-        if (!slider || slider.disabled) return;
-        const min = Number(slider.min || 0);
-        const max = Number(slider.max || 10);
-        const value = Math.max(min, Math.min(max, day));
-        if (Number(slider.value) === value) return;
-        slider.value = String(value);
-        slider.dispatchEvent(new Event("input", { bubbles: true }));
-        syncDay();
-      };
-
-      earlier?.addEventListener("click", () => setDay(Number(slider?.value) - 1));
-      later?.addEventListener("click", () => setDay(Number(slider?.value) + 1));
-      slider?.addEventListener("input", syncDay);
-      events?.addEventListener("click", (event) => {
-        if (!slider || slider.disabled || !events) return;
-        const rect = events.getBoundingClientRect();
-        if (!rect.width) return;
-        const ratio = (event.clientX - rect.left) / rect.width;
-        setDay(Math.round(Number(slider.min || 0) + ratio * (Number(slider.max || 10) - Number(slider.min || 0))));
-      });
-
-      document.querySelectorAll(".bottomnav button").forEach(button =>
-        new MutationObserver(syncProgress).observe(button, { attributes: true, attributeFilter: ["class"] }));
-      if (slider) new MutationObserver(syncDay).observe(slider, { attributes: true, attributeFilter: ["disabled"] });
-      new MutationObserver(syncDay).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-
-      // A helper invite is read-only before the asynchronous exchange resolves.
-      if (new URLSearchParams(location.hash.slice(1)).has("helper")) {
-        [earlier, later].forEach(button => { if (button) button.disabled = true; });
-      }
-      syncProgress();
-      syncDay();
-    });
-  </script>
 </body>
 </html>
