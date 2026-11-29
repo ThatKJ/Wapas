@@ -1,59 +1,77 @@
 // Guided recovery screen. All decisions come from engine/guide.ts (deterministic) and the
-// engine itself; this file only renders the current question, the facts and the live plan.
+// engine itself; this file renders the plan, the current question and the recovery home.
 import * as G from "./engine/guide.js";
-import { openCase, go, actionTitle, actionDesc, wsText } from "./workspace.js";
+import { continueFromGuide, actionTitle, actionDesc } from "./workspace.js";
 
 const KEY = "wapas-guide";          // sessionStorage: this tab only
-let ctx = null;                     // { t, lang, show }
+let ctx = null;                     // { t, lang, show, trDeadline }
 let state = null;
-let sub = null;                     // "yes" while the date field of a yes/no question is open
+let sub = null;                     // "yes" / "more" while a follow-up field is open
 let error = null;
+let note = null;
 
 const S = {
-  "g.lede": ["Write it the way you would tell a friend. Wapas reads a few things from it — amount, date, reference — and asks the rest one question at a time.", "जैसे किसी दोस्त को बताते, वैसे लिखें। Wapas इसमें से कुछ बातें पढ़ता है — रकम, तारीख, रेफ़रेंस — और बाकी एक-एक सवाल करके पूछता है।"],
-  "g.placeholder": ["For example: I paid ₹10,000 to a fake KYC agent yesterday", "उदाहरण: कल मैंने नकली KYC एजेंट को ₹10,000 भेजे"],
+  "g.placeholder": ["For example: I lost 10k yesterday on UPI", "उदाहरण: कल UPI पर मेरे 10 हज़ार चले गए"],
   "g.label": ["What happened?", "क्या हुआ?"],
-  "g.examples": ["Or start from one of these", "या इनमें से किसी से शुरू करें"],
-  "g.start": ["Continue", "आगे बढ़ें"],
+  "g.examples": ["Or tap one", "या किसी पर टैप करें"],
+  "g.start": ["Get my plan", "मेरी योजना दिखाएँ"],
   "g.form": ["Prefer a form? Enter the details yourself", "फ़ॉर्म पसंद है? ख़ुद विवरण भरें"],
-  "g.limits": ["Wapas matches fixed patterns, not free conversation. Everything it reads is shown for you to confirm.", "Wapas तय पैटर्न पहचानता है, खुली बातचीत नहीं। जो भी पढ़ता है, आपकी पुष्टि के लिए दिखाता है।"],
+  "g.limits": ["Wapas looks for an amount, a date and what happened. You check everything it reads.", "Wapas रकम, तारीख और घटना पहचानता है। जो भी पढ़ता है, आप जाँचते हैं।"],
   "g.you": ["You wrote", "आपने लिखा"],
-  "g.intent.lost_money": ["We understood: you lost money in a scam.", "हमने समझा: ठगी में आपके पैसे गए।"],
-  "g.intent.unauthorised_debit": ["We understood: money left your account without your permission.", "हमने समझा: आपकी अनुमति के बिना खाते से पैसे गए।"],
-  "g.intent.bank_rejected": ["We understood: your bank rejected your complaint. We will open the bank-reply step at the end.", "हमने समझा: बैंक ने शिकायत अस्वीकार की। अंत में बैंक-जवाब वाला चरण खुलेगा।"],
-  "g.intent.paid_scammer": ["We understood: you sent money to a scammer.", "हमने समझा: आपने ठग को पैसे भेजे।"],
-  "g.intent.partial_recovery": ["We understood: only part of your money came back.", "हमने समझा: पैसे का कुछ ही हिस्सा वापस आया।"],
-  "g.intent.unknown": ["We could not match this to a situation we know, so we will simply ask.", "हम इसे किसी जानी-पहचानी स्थिति से नहीं मिला पाए, इसलिए सीधे पूछेंगे।"],
-  "g.known": ["What we know so far", "अब तक हम क्या जानते हैं"],
-  "g.src.text": ["From your words · confirmed", "आपके शब्दों से · पुष्टि की"],
-  "g.src.manual": ["You entered", "आपने भरा"],
-  "g.src.disputed": ["Differs from what you wrote — check in evidence", "आपके लिखे से अलग — सबूत में जाँचें"],
-  "g.src.proposed": ["Read from your words · not confirmed", "आपके शब्दों से पढ़ा · पुष्टि नहीं"],
+  "g.restart": ["Start again", "फिर से शुरू करें"],
+  "g.call1930": ["Call 1930", "1930 पर कॉल करें"],
+  "g.intent.lost_money": ["You lost money to a scam.", "ठगी में आपके पैसे गए।"],
+  "g.intent.unauthorised_debit": ["Money left your account without your permission.", "आपकी अनुमति के बिना खाते से पैसे गए।"],
+  "g.intent.bank_rejected": ["Your bank turned down your complaint.", "बैंक ने आपकी शिकायत ठुकरा दी।"],
+  "g.intent.paid_scammer": ["You sent money to a scammer.", "आपने ठग को पैसे भेजे।"],
+  "g.intent.partial_recovery": ["Only part of your money came back.", "पैसे का कुछ ही हिस्सा वापस आया।"],
+  "g.intent.unknown": ["We will ask a few short questions.", "हम कुछ छोटे सवाल पूछेंगे।"],
+  "g.now": ["Do this now", "अभी यह करें"],
+  "g.soFar": ["Plan so far — it updates as you answer.", "अब तक की योजना — जवाबों के साथ बदलती है।"],
+  "g.needs.amount": ["the amount", "रकम"], "g.needs.when": ["when it happened", "कब हुआ"],
+  "g.missing": ["Still needed for your rights and deadlines: {list}.", "आपके अधिकार और समय-सीमा के लिए अभी चाहिए: {list}।"],
+  "g.final": ["Based on what you confirmed. The bank makes the final decision.", "आपकी पुष्टि पर आधारित। अंतिम फ़ैसला बैंक करता है।"],
+  "g.disputed": ["{n} detail(s) differ from what you wrote. Fix them before sending any complaint.", "{n} विवरण आपके लिखे से अलग हैं। शिकायत भेजने से पहले ठीक करें।"],
+  "g.report": ["Report online", "ऑनलाइन रिपोर्ट करें"],
   "g.progress": ["Question {n} of {m}", "सवाल {n} / {m}"],
   "g.back": ["Back", "पीछे"],
-  "g.save": ["Save answer", "जवाब सहेजें"],
+  "g.save": ["Save", "सहेजें"],
   "g.right": ["Yes, that's right", "हाँ, सही है"],
   "g.or": ["Or enter it yourself", "या ख़ुद भरें"],
-  "g.read": ["From what you wrote: {v}", "आपके लिखे से: {v}"],
-  "g.addTime": ["You wrote the date {v}. Add the time too — deadlines count from it.", "आपने तारीख {v} लिखी। समय भी जोड़ें — समय-सीमा उसी से गिनी जाती है।"],
+  "g.read": ["You wrote {v}", "आपने लिखा {v}"],
+  "g.choices": ["You mentioned more than one amount. Which one was taken? If there were several payments, pick one — you can add the others later.", "आपने एक से ज़्यादा रकम लिखी। कौन-सी गई? कई भुगतान थे तो एक चुनें — बाकी बाद में जोड़ सकते हैं।"],
+  "g.addTime": ["You wrote {v}. Add the time — deadlines count from it.", "आपने {v} लिखा। समय जोड़ें — समय-सीमा उसी से गिनी जाती है।"],
+  "g.dontRemember": ["I don't remember", "याद नहीं"],
   "g.suggested": ["Matches what you wrote", "आपके लिखे से मेल खाता है"],
   "g.yes": ["Yes", "हाँ"], "g.notYet": ["Not yet", "अभी नहीं"], "g.no": ["No", "नहीं"], "g.unsure": ["Not sure", "पता नहीं"],
-  "g.q.amount": ["How much money was taken?", "कितने पैसे गए?"],
-  "g.w.amount": ["Liability limits and which steps apply depend on the amount.", "देनदारी की सीमा और लागू कदम रकम पर निर्भर हैं।"],
-  "g.q.when": ["When was the money taken?", "पैसे कब गए?"],
-  "g.w.when": ["Every deadline counts from this moment, so the time matters.", "हर समय-सीमा इसी पल से गिनी जाती है, इसलिए समय ज़रूरी है।"],
-  "g.q.fault": ["Which is closest to what happened?", "जो हुआ, उसके सबसे क़रीब क्या है?"],
-  "g.w.fault": ["This only chooses which rules to show you. It is not an admission — the bank decides.", "इससे सिर्फ़ यह तय होता है कि कौन-से नियम दिखाएँ। यह कोई स्वीकारोक्ति नहीं — फ़ैसला बैंक करता है।"],
   "g.q.ncrp": ["Have you reported it to 1930 or cybercrime.gov.in?", "क्या आपने 1930 या cybercrime.gov.in पर रिपोर्ट की?"],
-  "g.w.ncrp": ["A quick report can freeze the money before it moves on. If not, do it now — you can continue here afterwards.", "जल्दी रिपोर्ट से पैसा आगे जाने से पहले फ्रीज़ हो सकता है। नहीं की, तो अभी करें — फिर यहाँ जारी रखें।"],
+  "g.w.ncrp": ["A quick report can freeze the money before it moves on.", "जल्दी रिपोर्ट से पैसा आगे जाने से पहले फ्रीज़ हो सकता है।"],
   "g.q.bank": ["Have you told your bank?", "क्या आपने बैंक को बताया?"],
-  "g.w.bank": ["Your share of the loss can depend on how fast the bank was told.", "आपका नुकसान इस पर निर्भर हो सकता है कि बैंक को कितनी जल्दी बताया।"],
+  "g.w.bank": ["How fast the bank was told can decide how much of the loss is yours.", "बैंक को कितनी जल्दी बताया, इससे तय हो सकता है कि नुकसान कितना आपका है।"],
+  "g.q.amount": ["How much money was taken?", "कितने पैसे गए?"],
+  "g.w.amount": ["Limits on your loss depend on the amount.", "आपके नुकसान की सीमा रकम पर निर्भर है।"],
+  "g.q.when": ["When was the money taken?", "पैसे कब गए?"],
+  "g.w.when": ["Deadlines count from this time. Your bank SMS or UPI app history shows it.", "समय-सीमा इसी समय से गिनी जाती है। बैंक SMS या UPI ऐप की हिस्ट्री में दिखता है।"],
+  "g.q.how": ["How did the money go?", "पैसे कैसे गए?"],
+  "g.w.how": ["Tell us what happened, not whose fault it was — the bank decides that.", "बताइए क्या हुआ, गलती किसकी थी यह नहीं — वह बैंक तय करता है।"],
+  "g.otp": ["Wapas never asks for your OTP, PIN or password. Never share them with anyone.", "Wapas कभी आपका OTP, PIN या पासवर्ड नहीं माँगता। इन्हें किसी से साझा न करें।"],
+  "g.how.paid_myself": ["I made the payment or approved a request myself", "भुगतान या रिक्वेस्ट मैंने ख़ुद मंज़ूर की"],
+  "g.how.shared_otp": ["I shared an OTP or PIN with someone", "मैंने किसी को OTP या PIN बताया"],
+  "g.how.without_me": ["It went without me doing or sharing anything", "मेरे कुछ किए या बताए बिना गया"],
+  "g.how.bank_error": ["The bank's app or system made an error", "बैंक के ऐप या सिस्टम में गड़बड़ी"],
+  "g.how.unsure": ["I'm not sure", "पता नहीं"],
   "g.q.recovered": ["How much has come back so far?", "अब तक कितना वापस आया?"],
   "g.w.recovered": ["We plan the next step for the money still missing.", "बचे हुए पैसे के लिए अगला कदम तय करते हैं।"],
-  "g.q.bankCategory": ["What kind of bank is it?", "यह किस तरह का बैंक है?"],
-  "g.w.bankCategory": ["Rule references are verified for commercial banks; others are marked.", "नियम-संदर्भ वाणिज्यिक बैंकों के लिए जाँचे गए हैं; बाकी पर निशान है।"],
+  "g.q.bankName": ["Which bank is the account with?", "खाता किस बैंक में है?"],
+  "g.w.bankName": ["So we can point you to the right rules and helpline.", "ताकि सही नियम और हेल्पलाइन बता सकें।"],
+  "g.bank.sbi": ["SBI", "SBI"], "g.bank.hdfc": ["HDFC Bank", "HDFC बैंक"], "g.bank.icici": ["ICICI Bank", "ICICI बैंक"],
+  "g.bank.axis": ["Axis Bank", "एक्सिस बैंक"], "g.bank.kotak": ["Kotak", "कोटक"], "g.bank.pnb": ["PNB", "PNB"],
+  "g.bank.bob": ["Bank of Baroda", "बैंक ऑफ़ बड़ौदा"], "g.bank.canara": ["Canara Bank", "केनरा बैंक"], "g.bank.union": ["Union Bank", "यूनियन बैंक"],
+  "g.bank.payments_bank": ["Paytm / Airtel / India Post Payments Bank", "Paytm / Airtel / इंडिया पोस्ट पेमेंट्स बैंक"],
+  "g.bank.other": ["Another bank / not sure", "कोई और बैंक / पता नहीं"],
   "g.q.accountType": ["Which account was it?", "कौन-सा खाता था?"],
   "g.w.accountType": ["The account type sets the cap on your share of the loss.", "खाते के प्रकार से आपके नुकसान की सीमा तय होती है।"],
+  "g.moreAccounts": ["Another type of account", "कोई और खाता"],
   "g.q.holderType": ["Who holds the account?", "खाता किसके नाम है?"],
   "g.w.holderType": ["The 2027 compensation is for individuals.", "2027 का मुआवज़ा व्यक्तियों के लिए है।"],
   "g.q.compensationUsedBefore": ["Have you claimed the 2027 compensation before?", "क्या आपने पहले 2027 का मुआवज़ा लिया है?"],
@@ -64,39 +82,50 @@ const S = {
   "g.err.invalid": ["Please check this answer.", "कृपया यह जवाब जाँचें।"],
   "g.err.future": ["That time is in the future.", "यह समय भविष्य में है।"],
   "g.err.before_txn": ["That is before the money was taken.", "यह पैसे जाने से पहले का समय है।"],
+  "g.err.after_report": ["That is after you reported it. Please check both times.", "यह आपकी रिपोर्ट के बाद का समय है। दोनों समय जाँचें।"],
   "g.err.ack_format": ["The acknowledgement number has 14 digits.", "पावती संख्या 14 अंकों की होती है।"],
   "g.err.needs_time": ["Please add the time.", "कृपया समय जोड़ें।"],
-  "g.err.too_large": ["That amount is larger than we can take here.", "यह रकम यहाँ स्वीकार सीमा से बड़ी है।"],
-  "g.plan": ["Your plan right now", "अभी आपकी योजना"],
-  "g.next": ["Do this next", "अब यह करें"],
-  "g.provisional": ["Provisional — it may change as you answer.", "अस्थायी — जवाबों के साथ बदल सकती है।"],
-  "g.final": ["Based on your confirmed answers. The bank decides.", "आपके पुष्ट जवाबों पर आधारित। फ़ैसला बैंक करता है।"],
-  "g.routes": ["Routes the rules show", "नियमों के अनुसार रास्ते"],
-  "g.disputed": ["{n} detail(s) disagree with what you wrote. Resolve them before any complaint goes out.", "{n} विवरण आपके लिखे से मेल नहीं खाते। शिकायत भेजने से पहले इन्हें हल करें।"],
-  "g.open": ["Open my recovery plan", "मेरी रिकवरी योजना खोलें"],
-  "g.openEarly": ["Open the full workspace now", "पूरा वर्कस्पेस अभी खोलें"],
-  "g.done": ["That's everything we need. Nothing is sent anywhere until you choose to.", "बस इतना ही चाहिए। आपकी मर्ज़ी के बिना कुछ भी कहीं नहीं भेजा जाता।"],
-  "g.restart": ["Start again", "फिर से शुरू करें"],
-  "g.call": ["Call 1930 now", "अभी 1930 पर कॉल करें"],
-  "g.report": ["Report at cybercrime.gov.in", "cybercrime.gov.in पर रिपोर्ट करें"],
-  "g.urgent": ["Do this first if you have not: report the fraud. Every hour counts.", "अगर नहीं किया है तो पहले यह करें: धोखाधड़ी की रिपोर्ट करें। हर घंटा मायने रखता है।"],
-  "g.status.likely": ["Likely", "संभावित"], "g.status.conditional": ["Depends on facts", "तथ्यों पर निर्भर"],
-  "g.status.window_closed": ["Time limit passed", "समय-सीमा बीत गई"], "g.status.guidance": ["Guidance", "मार्गदर्शन"],
-  "g.status.unsupported": ["Not covered", "शामिल नहीं"], "g.status.not_applicable": ["Does not apply", "लागू नहीं"],
+  "g.err.too_large": ["That amount is too large here. Please check it.", "यह रकम यहाँ बहुत बड़ी है। कृपया जाँचें।"],
+  "g.home": ["Your recovery", "आपकी रिकवरी"],
+  "g.lost": ["Money taken", "गई रकम"], "g.back_": ["Came back", "वापस आया"],
+  "g.todo": ["Also on your list", "आपकी सूची में और"],
+  "g.waiting": ["waiting for the bank", "बैंक का इंतज़ार"],
+  "g.dates": ["Important dates", "ज़रूरी तारीखें"],
+  "g.d.report_bank": ["Tell your bank by this date", "इस तारीख तक बैंक को बताएँ"],
+  "g.d.report_ncrp": ["Report to 1930 by this date", "इस तारीख तक 1930 पर रिपोर्ट करें"],
+  "g.d.limited_window": ["After this, more of the loss can fall on you", "इसके बाद नुकसान का बड़ा हिस्सा आप पर आ सकता है"],
+  "g.d.shadow_reversal": ["The bank should put the money back in your account for now (pending its decision)", "बैंक को फ़िलहाल पैसा आपके खाते में लौटाना चाहिए (फ़ैसले तक)"],
+  "g.d.cc_shadow_reversal": ["The bank should hold the disputed card amount for now", "बैंक को फ़िलहाल विवादित कार्ड रकम रोकनी चाहिए"],
+  "g.d.resolution": ["The bank should finish your complaint", "बैंक को आपकी शिकायत निपटानी चाहिए"],
+  "g.d.bank_response": ["The bank should reply to you", "बैंक को आपको जवाब देना चाहिए"],
+  "g.noDates": ["Dates appear once we know when the money was taken.", "पैसे कब गए, यह पता होने पर तारीखें दिखेंगी।"],
+  "g.findDate": ["Find when it happened", "कब हुआ, यह पता करें"],
+  "g.findDateHow": ["Open your bank SMS or the UPI app's history. Every deadline counts from that time.", "बैंक SMS या UPI ऐप की हिस्ट्री देखें। हर समय-सीमा उसी समय से गिनी जाती है।"],
+  "g.addDate": ["Add the date", "तारीख जोड़ें"],
+  "g.update": ["Something new?", "कुछ नया हुआ?"],
+  "g.u.ncrp": ["I reported to 1930", "मैंने 1930 पर रिपोर्ट की"],
+  "g.u.bank": ["I told my bank", "मैंने बैंक को बताया"],
+  "g.u.recovered": ["I got some money back", "कुछ पैसे वापस मिले"],
+  "g.u.reply": ["The bank replied", "बैंक ने जवाब दिया"],
+  "g.u.evidence": ["I have a screenshot or SMS", "मेरे पास स्क्रीनशॉट या SMS है"],
+  "g.u.txn": ["Another payment was taken", "एक और भुगतान गया"],
+  "g.u.letter": ["Prepare a complaint letter", "शिकायत पत्र तैयार करें"],
+  "g.needCase": ["Add the amount and when it happened first.", "पहले रकम और समय जोड़ें।"],
+  "g.more": ["More tools", "और टूल"],
+  "g.known": ["What you told us", "आपने क्या बताया"],
+  "g.src.text": ["from your words", "आपके शब्दों से"], "g.src.manual": ["you entered", "आपने भरा"],
+  "g.src.disputed": ["differs from what you wrote", "आपके लिखे से अलग"], "g.src.proposed": ["read, not confirmed", "पढ़ा, पुष्टि नहीं"],
+  "g.unknownDate": ["not known yet", "अभी पता नहीं"],
+  "g.sent": ["Nothing is sent to your bank or anyone else unless you do it.", "जब तक आप ख़ुद न करें, बैंक या किसी को कुछ नहीं भेजा जाता।"],
 };
 const EXAMPLES = [
-  ["I lost ₹10,000 in a UPI scam.", "UPI ठगी में मेरे ₹10,000 गए।"],
-  ["Someone took money from my bank account.", "किसी ने मेरे बैंक खाते से पैसे निकाल लिए।"],
-  ["My bank rejected my complaint.", "बैंक ने मेरी शिकायत अस्वीकार कर दी।"],
-  ["I paid a scammer yesterday.", "कल मैंने एक ठग को पैसे भेजे।"],
-  ["I received only part of my money back.", "मुझे पैसे का कुछ ही हिस्सा वापस मिला।"],
+  ["I lost 10k on UPI yesterday.", "कल UPI पर मेरे 10 हज़ार चले गए।"],
+  ["Someone took money from my account without my permission.", "किसी ने बिना अनुमति मेरे खाते से पैसे निकाल लिए।"],
+  ["My bank says it's my fault.", "बैंक कह रहा है कि गलती मेरी है।"],
+  ["I got only part of my money back.", "मुझे पैसे का कुछ ही हिस्सा वापस मिला।"],
 ];
-const OPTION_KEY = {
-  fault: { customer: "q.customer", third_party: "q.third", bank: "q.bankFault", unknown: "q.unsure2" },
-  bankCategory: { commercial: "bank.commercial", small_finance: "bank.small_finance", payments: "bank.payments", regional_rural: "bank.regional_rural", urban_coop: "bank.urban_coop", unknown: "q.unsure" },
-  accountType: { unknown: "q.unsure", savings: "account.savings", bsbd: "account.bsbd", current_msme: "account.current_msme", current_individual_le25l: "account.current_individual_le25l", credit_card_le5l: "account.credit_card_le5l", credit_card_gt5l: "account.credit_card_gt5l", current_other: "account.current_other", ppi: "account.ppi" },
-  holderType: { individual: "holder.individual", sole_proprietor: "holder.sole_proprietor", other: "holder.other", unknown: "q.unsure" },
-};
+const ACCOUNT_KEY = { unknown: "q.unsure", savings: "account.savings", bsbd: "account.bsbd", current_msme: "account.current_msme", current_individual_le25l: "account.current_individual_le25l", credit_card_le5l: "account.credit_card_le5l", credit_card_gt5l: "account.credit_card_gt5l", current_other: "account.current_other", ppi: "account.ppi" };
+const HOLDER_KEY = { individual: "holder.individual", sole_proprietor: "holder.sole_proprietor", other: "holder.other", unknown: "q.unsure" };
 
 const hi = () => ctx.lang() === "hi";
 function s(key, params = {}) {
@@ -112,8 +141,9 @@ const nowLocal = () => nowIso().slice(0, 16);
 const toIso = (local) => (local ? `${local.slice(0, 16)}:00+05:30` : null);
 const money = (p) => `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const paise = (v) => { const n = Number(String(v ?? "").replace(/[^\d.]/g, "")); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : NaN; };
-const fmtWhen = (v) => (typeof v === "string" ? (v.length > 10 ? `${v.slice(0, 10)} ${v.slice(11, 16)}` : v) : "");
-const optionLabel = (q, v) => ctx.t(OPTION_KEY[q]?.[v] ?? v);
+const fmtDate = (d) => new Date(`${d.slice(0, 10)}T12:00:00+05:30`).toLocaleDateString(hi() ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
+const fmtWhen = (v) => (typeof v === "string" ? (v.length > 10 ? `${fmtDate(v)}, ${v.slice(11, 16)}` : fmtDate(v)) : "");
+const optionLabel = (q, v) => (q === "how" ? s(`g.how.${v}`) : q === "bankName" ? s(`g.bank.${v}`) : q === "accountType" ? ctx.t(ACCOUNT_KEY[v]) : ctx.t(HOLDER_KEY[v] ?? v));
 
 function persist() {
   try { state ? sessionStorage.setItem(KEY, JSON.stringify(state)) : sessionStorage.removeItem(KEY); } catch { /* storage unavailable */ }
@@ -122,6 +152,7 @@ export function initGuide(helpers) {
   ctx = helpers;
   try { state = G.restoreGuide(JSON.parse(sessionStorage.getItem(KEY) || "null"), nowIso()); } catch { state = null; }
 }
+function setState(next, focus = true) { state = next; error = null; sub = null; note = null; persist(); renderGuide(focus); }
 
 function submit(id, value) {
   const out = G.answer(state, id, value, nowIso());
@@ -129,50 +160,44 @@ function submit(id, value) {
     // Keep what the user typed; only the error message is new.
     const typed = $$("#guideRoot input[id]").map((el) => [el.id, el.value]);
     error = out.error; renderGuide();
-    for (const [id, v] of typed) { const el = document.getElementById(id); if (el) el.value = v; }
+    for (const [elId, v] of typed) { const el = document.getElementById(elId); if (el) el.value = v; }
     return;
   }
-  state = out.state; error = null; sub = null;
-  persist();
-  renderGuide(true);
+  setState(out.state);
+}
+
+/* Move to the full workspace. The first time, the guide's case is created there; later,
+   only what changed in the guide is applied, as history, to that same case. */
+function toWorkspace(module = "overview") {
+  const model = G.toCase(state, nowIso());
+  if (!model) { note = "g.needCase"; renderGuide(); return; }
+  const change = state.synced ? G.changedFacts(state) : null;
+  state = G.markSynced(state); persist();
+  continueFromGuide(model, change, module);
 }
 
 /* ───────────── rendering ───────────── */
 
-function emergencyHtml() {
-  if (!G.showEmergency(state)) return "";
-  return `<aside class="guide-urgent" role="note"><p>${esc(s("g.urgent"))}</p>
-    <div class="emergency-links"><a href="tel:1930">${esc(s("g.call"))}</a><a href="https://cybercrime.gov.in" target="_blank" rel="noopener">${esc(s("g.report"))}</a></div></aside>`;
+function nextHtml(p) {
+  const a = p.next;
+  const urgent = a?.id === "report_1930";
+  const links = urgent ? `<div class="guide-links"><a class="btn btn-primary" href="tel:1930">${esc(s("g.call1930"))}</a><a class="btn btn-secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">${esc(s("g.report"))}</a></div>` : "";
+  const missing = p.missing.length ? `<p class="guide-missing">${esc(s("g.missing", { list: p.missing.map((m) => s(`g.needs.${m}`)).join(hi() ? " और " : " and ") }))}</p>` : "";
+  return `<section class="guide-next${urgent ? " urgent" : ""}" aria-labelledby="guideNow" aria-live="polite">
+    <span class="guide-kicker" id="guideNow">${esc(s("g.now"))}</span>
+    ${a ? `<b class="guide-next-title">${esc(actionTitle(a))}</b><p>${esc(actionDesc(a))}</p>` : ""}
+    ${links}
+    ${p.contradictions.length ? `<p class="guide-warn">${esc(s("g.disputed", { n: p.contradictions.length }))}</p>` : ""}
+    ${missing}
+    <p class="guide-basis">${esc(s(p.provisional ? "g.soFar" : "g.final"))}</p>
+  </section>`;
 }
 
-function startHtml() {
-  return `<div class="panel panel-pad guide-start">
-    <label class="form-field"><span>${esc(s("g.label"))}</span>
-      <textarea id="guideText" maxlength="${G.MAX_TEXT}" rows="4" placeholder="${esc(s("g.placeholder"))}"></textarea></label>
-    <p class="hint">${esc(s("g.limits"))}</p>
-    <p class="guide-examples-label">${esc(s("g.examples"))}</p>
-    <div class="guide-replies">${EXAMPLES.map((e, i) => `<button type="button" class="guide-reply" data-example="${i}">${esc(e[hi() ? 1 : 0])}</button>`).join("")}</div>
-    <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideStart">${esc(s("g.start"))}</button>
-      <button type="button" class="btn btn-quiet" id="guideForm">${esc(s("g.form"))}</button></div>
-  </div>`;
-}
-
-function factsHtml() {
-  const a = state.answers, p = state.proposals;
-  const row = (label, value, src) => `<li><span class="guide-fact-label">${esc(label)}</span><b>${esc(value)}</b><span class="chip ${src === "disputed" ? "chip-amber" : src === "proposed" ? "" : "chip-mint"}">${esc(s(`g.src.${src}`))}</span></li>`;
-  const rows = [];
-  if (a.amount !== undefined) rows.push(row(s("g.amountLabel"), money(a.amount), G.factSource(state, "amount")));
-  else if (p.amount !== undefined) rows.push(row(s("g.amountLabel"), money(p.amount), "proposed"));
-  if (a.when !== undefined) rows.push(row(s("g.when"), fmtWhen(a.when), G.factSource(state, "when")));
-  else if (p.when !== undefined) rows.push(row(s("g.when"), fmtWhen(p.when), "proposed"));
-  if (a.fault !== undefined) rows.push(row(s("g.q.fault"), optionLabel("fault", a.fault), "manual"));
-  if (a.ncrp) rows.push(row("1930", a.ncrp.done ? `${fmtWhen(a.ncrp.at)}${a.ncrp.ack ? ` · ${a.ncrp.ack}` : ""}` : s("g.notYet"), a.ncrp.ack && G.factSource(state, "ack") === "disputed" ? "disputed" : "manual"));
-  if (a.bank) rows.push(row(s("g.q.bank"), a.bank.done ? fmtWhen(a.bank.at) : s("g.notYet"), "manual"));
-  if (a.recovered !== undefined) rows.push(row(s("g.q.recovered"), money(a.recovered), "manual"));
-  for (const q of ["bankCategory", "accountType", "holderType"]) if (a[q] !== undefined) rows.push(row(s(`g.q.${q}`), optionLabel(q, a[q]), "manual"));
-  if (p.reference) rows.push(row("UTR", p.reference, "proposed"));
-  if (!rows.length) return "";
-  return `<section class="guide-known" aria-labelledby="guideKnown"><h2 id="guideKnown">${esc(s("g.known"))}</h2><ul>${rows.join("")}</ul></section>`;
+function saidHtml() {
+  return `<div class="guide-said"><p><span class="guide-fact-label">${esc(s("g.you"))}</span> <q>${esc(state.text)}</q></p>
+    <p class="guide-intent">${esc(s(`g.intent.${state.intent}`))}</p>
+    <div class="guide-said-actions"><button type="button" class="btn btn-quiet ws-mini" id="guideRestart">${esc(s("g.restart"))}</button>
+      ${G.showEmergency(state) ? "" : `<a class="btn btn-quiet ws-mini" href="tel:1930">${esc(s("g.call1930"))}</a>`}</div></div>`;
 }
 
 function yesNoHtml(q) {
@@ -186,27 +211,33 @@ function yesNoHtml(q) {
     <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideSave">${esc(s("g.save"))}</button></div>`;
 }
 
+function amountHtml(q) {
+  let top = "";
+  if (q.choices) top = `<p class="guide-read">${esc(s("g.choices"))}</p><div class="guide-replies">${q.choices.map((c) => `<button type="button" class="guide-reply" data-amount="${c}">${esc(money(c))}</button>`).join("")}</div><p class="guide-or">${esc(s("g.or"))}</p>`;
+  else if (q.proposal !== undefined) top = `<p class="guide-read">${esc(s("g.read", { v: money(q.proposal) }))}</p><div class="guide-replies"><button type="button" class="guide-reply suggested" data-accept>${esc(s("g.right"))}</button></div><p class="guide-or">${esc(s("g.or"))}</p>`;
+  return `${top}<div class="guide-inline"><label class="form-field"><span>${esc(s("g.amountLabel"))}</span><input id="guideAmount" inputmode="decimal" autocomplete="off"></label>
+    <button type="button" class="btn btn-secondary" id="guideSave">${esc(s("g.save"))}</button></div>`;
+}
+
 function questionHtml(q) {
   const { answered, total } = G.progress(state);
   let body = "";
-  if (q.id === "amount" || q.id === "recovered") {
-    const confirm = q.proposal !== undefined ? `<p class="guide-read">${esc(s("g.read", { v: money(q.proposal) }))}</p>
-      <div class="guide-replies"><button type="button" class="guide-reply suggested" data-accept>${esc(s("g.right"))}</button></div><p class="guide-or">${esc(s("g.or"))}</p>` : "";
-    body = `${confirm}<label class="form-field"><span>${esc(s("g.amountLabel"))}</span><input id="guideAmount" inputmode="decimal" autocomplete="off"></label>
-      <div class="guide-actions"><button type="button" class="btn btn-${q.proposal !== undefined ? "secondary" : "primary"}" id="guideSave">${esc(s("g.save"))}</button></div>`;
-  } else if (q.id === "when") {
+  if (q.id === "amount" || q.id === "recovered") body = amountHtml(q);
+  else if (q.id === "when") {
     const full = typeof q.proposal === "string" && q.proposal.length > 10;
-    const confirm = full ? `<p class="guide-read">${esc(s("g.read", { v: fmtWhen(q.proposal) }))}</p>
-      <div class="guide-replies"><button type="button" class="guide-reply suggested" data-accept>${esc(s("g.right"))}</button></div><p class="guide-or">${esc(s("g.or"))}</p>`
-      : q.proposal ? `<p class="guide-read">${esc(s("g.addTime", { v: q.proposal }))}</p>` : "";
-    body = `${confirm}<label class="form-field"><span>${esc(s("g.when"))}</span><input id="guideWhen" type="datetime-local" step="60" max="${nowLocal()}" value=""></label>
-      <div class="guide-actions"><button type="button" class="btn btn-${full ? "secondary" : "primary"}" id="guideSave">${esc(s("g.save"))}</button></div>`;
-  } else if (q.id === "ncrp" || q.id === "bank") {
-    body = yesNoHtml(q);
-  } else if (q.id === "compensationUsedBefore") {
+    const top = full ? `<p class="guide-read">${esc(s("g.read", { v: fmtWhen(q.proposal) }))}</p><div class="guide-replies"><button type="button" class="guide-reply suggested" data-accept>${esc(s("g.right"))}</button></div><p class="guide-or">${esc(s("g.or"))}</p>`
+      : q.proposal ? `<p class="guide-read">${esc(s("g.addTime", { v: fmtDate(q.proposal) }))}</p>` : "";
+    body = `${top}<div class="guide-inline"><label class="form-field"><span>${esc(s("g.when"))}</span><input id="guideWhen" type="datetime-local" step="60" max="${nowLocal()}"></label>
+      <button type="button" class="btn btn-secondary" id="guideSave">${esc(s("g.save"))}</button></div>
+      <div class="guide-replies guide-alt"><button type="button" class="guide-reply${q.suggested === "unknown" ? " suggested" : ""}" data-unknown>${esc(s("g.dontRemember"))}</button></div>`;
+  } else if (q.id === "ncrp" || q.id === "bank") body = yesNoHtml(q);
+  else if (q.id === "compensationUsedBefore") {
     body = `<div class="guide-replies">${[["false", "g.no"], ["true", "g.yes"], ["null", "g.unsure"]].map(([v, k]) => `<button type="button" class="guide-reply" data-option="${v}">${esc(s(k))}</button>`).join("")}</div>`;
   } else {
-    body = `<div class="guide-replies">${q.options.map((v) => `<button type="button" class="guide-reply${q.suggested === v ? " suggested" : ""}" data-option="${esc(v)}">${esc(optionLabel(q.id, v))}${q.suggested === v ? `<small>${esc(s("g.suggested"))}</small>` : ""}</button>`).join("")}</div>`;
+    const opts = q.id === "accountType" && sub !== "more" ? G.ACCOUNT_COMMON : q.options;
+    body = `<div class="guide-replies${q.id === "bankName" ? " guide-grid" : ""}">${opts.map((v) => `<button type="button" class="guide-reply${q.suggested === v ? " suggested" : ""}" data-option="${esc(v)}">${esc(optionLabel(q.id, v))}${q.suggested === v ? `<small>${esc(s("g.suggested"))}</small>` : ""}</button>`).join("")}
+      ${q.id === "accountType" && sub !== "more" ? `<button type="button" class="guide-reply guide-quiet" data-more>${esc(s("g.moreAccounts"))}</button>` : ""}</div>`;
+    if (q.id === "how") body += `<p class="guide-otp">${esc(s("g.otp"))}</p>`;
   }
   return `<section class="panel panel-pad guide-question" aria-labelledby="guideQ">
     <div class="guide-qhead"><span class="eyebrow">${esc(s("g.progress", { n: answered + 1, m: total }))}</span>
@@ -218,64 +249,97 @@ function questionHtml(q) {
   </section>`;
 }
 
-function planHtml(p) {
-  if (!p) return "";
-  const routes = p.assessment.pathways.filter((x) => x.status !== "not_applicable");
-  const disputed = p.contradictions.length;
-  return `<section class="panel panel-pad guide-plan" aria-labelledby="guidePlan" aria-live="polite">
-    <h2 id="guidePlan">${esc(s("g.plan"))}</h2>
-    ${p.next ? `<div class="guide-next"><span class="ws-kicker">${esc(s("g.next"))}</span><b>${esc(actionTitle(p.next))}</b><p>${esc(actionDesc(p.next))}</p></div>` : ""}
-    ${disputed ? `<p class="notice">${esc(s("g.disputed", { n: disputed }))}</p>` : ""}
-    <h3>${esc(s("g.routes"))}</h3>
-    <ul class="guide-routes">${routes.map((r) => `<li><span>${esc(wsText(`kind.${r.kind}`))}</span><span class="chip">${esc(s(`g.status.${r.status}`))}</span></li>`).join("")}</ul>
-    <p class="hint">${esc(s(p.provisional ? "g.provisional" : "g.final"))}</p>
-    ${p.provisional ? `<button type="button" class="btn btn-quiet" id="guideOpenEarly">${esc(s("g.openEarly"))}</button>` : ""}
-  </section>`;
+function factsHtml() {
+  const a = state.answers, p = state.proposals;
+  const row = (label, value, src) => `<li><span>${esc(label)}</span><b>${esc(value)}</b>${src ? `<small class="guide-src ${src}">${esc(s(`g.src.${src}`))}</small>` : ""}</li>`;
+  const rows = [];
+  if (a.amount !== undefined) rows.push(row(s("g.lost"), money(a.amount), G.factSource(state, "amount")));
+  else if (p.amount !== undefined) rows.push(row(s("g.lost"), money(p.amount), "proposed"));
+  if (a.recovered !== undefined) rows.push(row(s("g.back_"), money(a.recovered), G.factSource(state, "recovered")));
+  if (a.when !== undefined) rows.push(row(s("g.when"), a.when === null ? s("g.unknownDate") : fmtWhen(a.when), a.when === null ? null : G.factSource(state, "when")));
+  else if (p.when !== undefined) rows.push(row(s("g.when"), fmtWhen(p.when), "proposed"));
+  if (a.how !== undefined) rows.push(row(s("g.q.how"), optionLabel("how", a.how), null));
+  if (a.ncrp) rows.push(row("1930", a.ncrp.done ? `${fmtWhen(a.ncrp.at)}${a.ncrp.ack ? ` · ${a.ncrp.ack}` : ""}` : s("g.notYet"), null));
+  if (a.bank) rows.push(row(s("g.q.bank"), a.bank.done ? fmtWhen(a.bank.at) : s("g.notYet"), null));
+  if (a.bankName) rows.push(row(s("g.q.bankName"), optionLabel("bankName", a.bankName), null));
+  if (a.accountType) rows.push(row(s("g.q.accountType"), optionLabel("accountType", a.accountType), null));
+  if (!rows.length) return "";
+  return `<details class="guide-known"><summary>${esc(s("g.known"))} (${rows.length})</summary><ul>${rows.join("")}</ul></details>`;
 }
 
-function finishHtml() {
-  return `<section class="panel panel-pad guide-question guide-done" aria-labelledby="guideQ">
-    <h2 id="guideQ" tabindex="-1">${esc(s("g.done"))}</h2>
-    <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideOpen">${esc(s("g.open"))}</button>
+function homeHtml(p) {
+  const a = state.answers;
+  const pending = p.actions.filter((x) => x !== p.next && ["now", "clarify", "evidence", "parallel", "waiting"].includes(x.cls));
+  // Plain labels; the limited-liability window only matters when someone else took the money.
+  const fault = p.model.facts.fault;
+  const dates = p.assessment.deadlines
+    .filter((d) => d.dueDate && d.state === "upcoming" && (!d.id.endsWith("limited_window") || fault === "third_party" || fault === "unknown"))
+    .sort((x, y) => x.dueDate.localeCompare(y.dueDate)).slice(0, 3);
+  const dateLabel = (d) => (S[`g.d.${d.id.split(".")[1]}`] ? s(`g.d.${d.id.split(".")[1]}`) : ctx.trDeadline(d));
+  const updates = [];
+  if (!a.ncrp?.done) updates.push(["ncrp", "g.u.ncrp"]);
+  if (!a.bank?.done) updates.push(["bank", "g.u.bank"]);
+  updates.push(["recovered", "g.u.recovered"], ["ws:bank", "g.u.reply"], ["ws:evidence", "g.u.evidence"], ["ws:transactions", "g.u.txn"], ["ws:appeals", "g.u.letter"]);
+  const amountLine = a.amount !== undefined ? `<p class="guide-amount"><span>${esc(s("g.lost"))}</span> <b>${esc(money(a.amount))}</b>${a.recovered ? ` · <span>${esc(s("g.back_"))}</span> <b>${esc(money(a.recovered))}</b>` : ""}</p>` : "";
+  return `<section class="panel panel-pad guide-home" aria-labelledby="guideQ">
+    <h2 id="guideQ" tabindex="-1">${esc(s("g.home"))}</h2>
+    ${amountLine}
+    ${a.when === null ? `<div class="guide-find"><b>${esc(s("g.findDate"))}</b><p>${esc(s("g.findDateHow"))}</p><button type="button" class="btn btn-secondary ws-mini" data-reopen="when">${esc(s("g.addDate"))}</button></div>` : ""}
+    ${pending.length ? `<h3>${esc(s("g.todo"))}</h3><ul class="guide-todo">${pending.map((x) => `<li><span>${esc(actionTitle(x))}</span>${x.cls === "waiting" ? `<small>${esc(s("g.waiting"))}</small>` : ""}</li>`).join("")}</ul>` : ""}
+    <h3>${esc(s("g.dates"))}</h3>
+    ${dates.length ? `<ul class="guide-dates">${dates.map((d) => `<li><b>${esc(fmtDate(d.dueDate))}</b><span>${esc(dateLabel(d))}</span></li>`).join("")}</ul>` : `<p class="hint">${esc(s("g.noDates"))}</p>`}
+    <h3>${esc(s("g.update"))}</h3>
+    <div class="guide-replies">${updates.map(([k, label]) => `<button type="button" class="guide-reply" data-update="${k}">${esc(s(label))}</button>`).join("")}</div>
+    ${note ? `<p class="notice" role="status">${esc(s(note))}</p>` : ""}
+    <p class="hint">${esc(s("g.sent"))}</p>
+    <div class="guide-actions"><button type="button" class="btn btn-quiet" id="guideMore">${esc(s("g.more"))} →</button>
       <button type="button" class="btn btn-quiet" id="guideBack">${esc(s("g.back"))}</button></div>
   </section>`;
 }
 
-function openWorkspace() {
-  const model = G.toCase(state, nowIso());
-  if (!model) return;
-  const module = G.landingModule(state);
-  openCase(model);
-  if (module !== "overview") go(module);
+function startHtml() {
+  return `<aside class="guide-urgent" role="note"><p>${esc(ctx.t("landing.emergency.desc"))}</p>
+      <div class="guide-links"><a class="btn btn-primary" href="tel:1930">${esc(s("g.call1930"))}</a><a class="btn btn-secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">${esc(s("g.report"))}</a></div></aside>
+    <div class="panel panel-pad guide-start">
+      <label class="form-field"><span>${esc(s("g.label"))}</span>
+        <textarea id="guideText" maxlength="${G.MAX_TEXT}" rows="3" placeholder="${esc(s("g.placeholder"))}"></textarea></label>
+      <p class="hint">${esc(s("g.limits"))}</p>
+      <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideStart">${esc(s("g.start"))}</button></div>
+      <p class="guide-or">${esc(s("g.examples"))}</p>
+      <div class="guide-replies">${EXAMPLES.map((e, i) => `<button type="button" class="guide-reply" data-example="${i}">${esc(e[hi() ? 1 : 0])}</button>`).join("")}</div>
+      <button type="button" class="btn btn-quiet guide-form" id="guideForm">${esc(s("g.form"))}</button>
+    </div>`;
 }
 
 export function renderGuide(moveFocus = false) {
   const root = $("#guideRoot");
   if (!root || !ctx) return;
+  document.body.classList.toggle("guide-active", Boolean(state));
   if (!state) {
-    root.innerHTML = emergencyHtml() + startHtml();
-    $$("[data-example]", root).forEach((b) => { b.onclick = () => { $("#guideText").value = EXAMPLES[Number(b.dataset.example)][hi() ? 1 : 0]; $("#guideText").focus(); }; });
-    $("#guideStart").onclick = () => {
-      const text = $("#guideText").value.trim();
-      if (!text) { $("#guideText").focus(); return; }
-      state = G.startGuide(text, nowIso()); error = null; sub = null;
-      persist(); renderGuide(true);
-    };
+    root.innerHTML = startHtml();
+    const begin = (text) => { if (!text.trim()) { $("#guideText").focus(); return; } setState(G.startGuide(text, nowIso())); };
+    $$("[data-example]", root).forEach((b) => { b.onclick = () => begin(EXAMPLES[Number(b.dataset.example)][hi() ? 1 : 0]); });
+    $("#guideStart").onclick = () => begin($("#guideText").value);
     $("#guideForm").onclick = () => ctx.show("intake");
     return;
   }
   const q = G.nextQuestion(state);
   const p = G.plan(state, nowIso());
-  root.innerHTML = `${emergencyHtml()}
-    <div class="guide-said"><span class="guide-fact-label">${esc(s("g.you"))}</span><q>${esc(state.text)}</q><p>${esc(s(`g.intent.${state.intent}`))}</p>
-      <button type="button" class="btn btn-quiet ws-mini" id="guideRestart">${esc(s("g.restart"))}</button></div>
-    <div class="guide-layout"><div>${q ? questionHtml(q) : finishHtml()}${factsHtml()}</div>${planHtml(p)}</div>`;
-  $("#guideRestart").onclick = () => { state = null; error = null; sub = null; persist(); renderGuide(); };
-  $("#guideBack", root)?.addEventListener("click", () => { state = G.undo(state); error = null; sub = null; persist(); renderGuide(true); });
-  $("#guideOpen", root)?.addEventListener("click", openWorkspace);
-  $("#guideOpenEarly", root)?.addEventListener("click", openWorkspace);
+  root.innerHTML = `${saidHtml()}${nextHtml(p)}${q ? questionHtml(q) : homeHtml(p)}${factsHtml()}`;
+  $("#guideRestart").onclick = () => setState(null, false);
+  $("#guideBack", root)?.addEventListener("click", () => setState(G.undo(state)));
+  $("#guideMore", root)?.addEventListener("click", () => toWorkspace(G.landingModule(state)));
+  $$("[data-reopen]", root).forEach((b) => b.addEventListener("click", () => setState(G.reopen(state, b.dataset.reopen))));
+  $$("[data-update]", root).forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.update;
+    if (k.startsWith("ws:")) toWorkspace(k.slice(3));
+    else setState(G.reopen(state, k));
+  }));
   if (q) {
     $("[data-accept]", root)?.addEventListener("click", () => submit(q.id, q.proposal));
+    $$("[data-amount]", root).forEach((b) => b.addEventListener("click", () => submit(q.id, Number(b.dataset.amount))));
+    $("[data-unknown]", root)?.addEventListener("click", () => submit("when", null));
+    $("[data-more]", root)?.addEventListener("click", () => { sub = "more"; renderGuide(); });
     $$("[data-option]", root).forEach((b) => b.addEventListener("click", () => {
       const v = b.dataset.option;
       submit(q.id, q.id === "compensationUsedBefore" ? JSON.parse(v) : v);
@@ -288,5 +352,5 @@ export function renderGuide(moveFocus = false) {
       else submit(q.id, { done: true, at: toIso($("#guideWhen").value), ack: $("#guideAck")?.value ?? null });
     });
   }
-  if (moveFocus) $("#guideQ", root)?.focus();
+  if (moveFocus) { $("#guideQ", root)?.focus({ preventScroll: true }); root.scrollIntoView({ block: "start", behavior: "auto" }); }
 }

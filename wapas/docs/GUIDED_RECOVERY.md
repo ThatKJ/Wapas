@@ -4,14 +4,15 @@ The landing page's primary action opens a guided flow. It is a thin, determinist
 
 ## What it does
 
-1. **Reads a statement with fixed rules.** Five situations are recognised by keyword rules in English and Hindi: lost money, unauthorised debit, bank rejected, paid a scammer, partial recovery. Anything else is "unknown", and the user is simply asked the questions. The screen says Wapas matches fixed patterns, not free conversation.
-2. **Proposes, never decides.** Amount, date, UTR and acknowledgement number are read with the existing `parseEvidenceText`, plus "today / yesterday / N days ago". Each is shown as "Read from your words · not confirmed" until the user accepts it or types another value. A date without a time cannot be accepted; the user must add the time, and none is invented.
-3. **Asks one question at a time, only when the rules use it.** Order: amount → time → fault → 1930 → bank → (recovered, partial only) → bank type → (account type, third-party or unknown fault only) → (holder and earlier compensation, 2027 payments only). Each question says why it is asked. The statement may *highlight* a fault reply; the user still chooses. Changing fault or date drops answers that no longer apply.
-4. **Plans with the real engine after every answer.** `plan()` runs `assess` → `findContradictions` → `buildStrategy` → `nextAction`. The plan is labelled provisional until the last question. The finished guide opens the workspace on the same case; a bank-rejected case opens on the bank-reply module.
-5. **Shows where each fact came from**: "From your words · confirmed", "You entered", or "Differs from what you wrote". A typed value that disagrees with the statement becomes an open contradiction in the workspace, not a silent overwrite.
-6. **Keeps urgent steps first.** The 1930 / cybercrime.gov.in card shows before any question and stays until the user records the report.
+1. **Reads one sentence with fixed rules.** Recognised situations: lost money, unauthorised debit, bank rejected (including "the bank says it's my fault"), paid a scammer, partial refund. Wording is understood in English, Hindi and common Hinglish ("Mere 10000 rupaye chale gaye"). Anything else gets plain questions.
+2. **Proposes, never decides.** Amounts are read including "10k", "1.5 lakh" and "rupaye". Money "back" is kept apart from money lost. If several amounts appear, the user picks one; Wapas never guesses. Dates come from "today / yesterday / N days ago" or explicit dates. A date that follows "reported", "complained" or "told the bank" is not offered as the payment date. Every value shows as unconfirmed until the user accepts or replaces it. A date without a time cannot be accepted, and "I don't remember" keeps the date unknown.
+3. **Plans immediately.** The engine runs on whatever is confirmed, even nothing. Before any answer it already shows "Do this now: report to 1930" with call and report buttons, names what is still missing (amount, when), and gives no liability or deadline it cannot compute.
+4. **Asks the most urgent question next, in plain words.** Order: reported to 1930? → told the bank? → amount → when → how did the money go? → which bank → (account type, only when it changes the liability cap) → (2027 questions, only for 2027 payments). "How did the money go?" offers factual options, and the engine's fault category is derived from them. It warns that Wapas never asks for an OTP, PIN or password.
+5. **Recovery home.** After the questions the user stays in the guide. It shows the amount, one next action and why, the rest of the list, important dates in plain words, and "Something new?" updates: reported to 1930, told the bank, money came back, the bank replied, a screenshot, another payment, a complaint letter. Updates the guide owns are asked as questions. The others open the matching workspace step, which needs the amount and date first. The workspace stays under "More tools".
+6. **One case, kept in sync.** The first move to the workspace creates the case there. Later guide updates are applied to that same case as history entries ("Case details changed"), so bank replies, files and drafts made in the workspace are kept.
+7. **Shows where facts came from**: from your words, you entered, or differs from what you wrote. A differing value becomes an open contradiction in the workspace.
 
-The guide never submits complaints, contacts a bank, shares evidence, confirms a disputed fact or promises money. Nothing leaves the browser until the user saves the case in the workspace.
+The guide never submits complaints, contacts a bank, shares evidence, confirms a disputed fact or promises money.
 
 ## Threat model
 
@@ -22,7 +23,7 @@ The guide never submits complaints, contacts a bank, shares evidence, confirms a
 | False reporting dates | Future dates, dates before the payment, and malformed instants are rejected. The engine also flags `conflict.report_before_txn`. Wapas cannot detect a plausible false date; the bank decides. | `guide.test.ts` abuse test |
 | Complaint document misuse | No tool creates bank or government acknowledgements. Drafts are editable text the user must review. The synthetic demo stays labelled. | existing workspace tests |
 | Prompt injection in text | No model reads the text. Keyword rules choose only the intent; injected instructions cannot set answers, confirm facts or skip questions. | `guide.test.ts`, `guide_journey.py` |
-| Tampered session state | Stored guide state is re-validated on load. Proposals are re-read from the stored text, and every answer is replayed through validation. Any invalid field discards the whole state. | `guide.test.ts` persistence test |
+| Tampered session state | Stored guide state (v2) is re-validated on load. Proposals are re-read from the stored text; answers and the last-synced snapshot are replayed through validation; unknown keys discard the whole state. | `guide.test.ts` persistence test |
 | Cross-case access, helper abuse | Unchanged: bearer-only case and helper tokens, scoped helper sessions, revocation, compare-and-set case writes. | red team 19/19 |
 | API spam, excess resource use | The guide makes no API calls. The text is capped at 2,000 characters. Existing body caps and AI budgets are unchanged. | `guide.test.ts`; `test_api.py` |
 | Sensitive-information leakage | Guide state lives in this tab's `sessionStorage` only and is never sent anywhere. | `web/guide.js` |
@@ -32,3 +33,4 @@ The guide never submits complaints, contacts a bank, shares evidence, confirms a
 - Only the five situations above are recognised. Unusual wording falls back to plain questions, by design.
 - One transaction per guided case. Add more in the workspace ("My payments").
 - No bank alert time is asked. The engine reports it as a gap, and the workspace evidence step collects it.
+- Bank names cover the largest banks and payments banks; any other bank is "unknown", which only marks citations as unverified.

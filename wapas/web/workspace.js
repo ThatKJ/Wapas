@@ -444,6 +444,25 @@ export function openDemo({ readOnly: ro = false } = {}) {
   open();
 }
 export function hasCase() { return Boolean(model); }
+/* Guided recovery hands its case over once; later guide updates become history entries on
+   that same case, so nothing done in the workspace is discarded. `change` is null on first handoff. */
+export function continueFromGuide(guideModel, change, module = "overview") {
+  if (!model && change) {
+    try { model = W.restoreModel(JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") ?? {}); } catch { model = null; }
+  }
+  const same = change && model && !model.synthetic && !helper && model.facts.transactions.some((t) => t.id === change.txnId);
+  if (!same) {
+    openCase(guideModel);
+  } else {
+    let facts = { ...model.facts, ...change.caseFields };
+    if (Object.keys(change.txn).length) facts = { ...facts, transactions: facts.transactions.map((t) => (t.id === change.txnId ? { ...t, ...change.txn } : t)) };
+    if (Object.keys(change.caseFields).length || Object.keys(change.txn).length) model = W.recordChange(model, facts, nowIso(), "details_changed");
+    current = "overview";
+    open();
+    persist();
+  }
+  if (module !== "overview") go(module);
+}
 function stashDraft() {
   if (!model || helper) return;
   try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(W.toStored(model))); } catch { /* storage unavailable */ }

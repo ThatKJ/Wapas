@@ -1320,7 +1320,7 @@ try {
   if (savedLang === "hi" || savedLang === "en") state.lang = savedLang;
 } catch { /* storage may be unavailable */ }
 initWorkspace({ lang: () => state.lang, show, trGap, trDeadline, trCondition, trBankClass, trBankStep });
-initGuide({ lang: () => state.lang, show, t });
+initGuide({ lang: () => state.lang, show, t, trDeadline });
 renderI18n();
 show("act");
 void initHelper().finally(() => {

@@ -28,7 +28,7 @@ This is the final recorded-demo beat sheet. The run uses the current-law “Meer
 
 **Say:** “Unauthorised UPI collect requests are a paperwork problem as much as a money problem. Wapas is an administrative organiser for that paperwork. It first puts the emergency strip on screen, then asks for the facts.”
 
-**Do:** Load `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP`. Show the header and emergency strip. Click `Start recovery` (`#toIntake`). Do not stay on the landing page longer than ten seconds.
+**Do:** Load `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP`. Show the header and emergency strip. Click `Start recovery` (`#toIntake`). On a build from `be12bcf` or later, the same `#toIntake` control is the link “Prefer a form? Enter the details yourself”; the primary button `Tell us what happened` (`#toGuide`) opens the guided flow (see `docs/GUIDED_RECOVERY.md`). The deployed `/dev` URL still runs the earlier build until it is redeployed with approval. Do not stay on the landing page longer than ten seconds.
 
 ### 0:15–0:35 — Sample and confirm
 
