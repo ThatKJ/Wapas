@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:52005",
+  "base": "http://127.0.0.1:57569",
   "desktop": [
     {
       "step": "act",
@@ -19,12 +19,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "May apply: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
+      "verdict": "PROTECTIONS ON YOUR CONFIRMED FACTS\nFull reversal (zero liability) · third-party breach\nDepends on facts\n₹18,400\n2017 circular\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
       "screenshot": "artifacts/screenshots/desktop-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "Day 2 → Day 6: R2027.zero_liability.third_party: likely → window closed · R2027.zero_liability.third_party: 1850000 → undefined",
+      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides · now shown Conditions met · bank decides\nCapped liability · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026 → 1 Dec 2026\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026 → 5 Dec 2026\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/desktop-05-counterfactual.png"
     },
     {
@@ -43,13 +43,13 @@
     },
     {
       "step": "packet",
-      "length": 989,
+      "length": 1797,
       "screenshot": "artifacts/screenshots/desktop-08-packet.png"
     },
     {
       "step": "calendar",
       "file": "artifacts/desktop-reminders.ics",
-      "bytes": 517
+      "bytes": 435
     },
     {
       "step": "privacy",
@@ -84,12 +84,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "May apply: ₹18,500\nRBI RBC (CB) 3rd Amendment Directions 2026, para 76M · likely",
+      "verdict": "PROTECTIONS ON YOUR CONFIRMED FACTS\nFull reversal (zero liability) · third-party breach\nDepends on facts\n₹18,400\n2017 circular\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
       "screenshot": "artifacts/screenshots/mobile-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "Day 2 → Day 6: R2027.zero_liability.third_party: likely → window closed · R2027.zero_liability.third_party: 1850000 → undefined",
+      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides · now shown Conditions met · bank decides\nCapped liability · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026 → 1 Dec 2026\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026 → 5 Dec 2026\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/mobile-05-counterfactual.png"
     },
     {
@@ -108,13 +108,13 @@
     },
     {
       "step": "packet",
-      "length": 989,
+      "length": 1797,
       "screenshot": "artifacts/screenshots/mobile-08-packet.png"
     },
     {
       "step": "calendar",
       "file": "artifacts/mobile-reminders.ics",
-      "bytes": 517
+      "bytes": 435
     },
     {
       "step": "privacy",
@@ -162,7 +162,7 @@
       "A:Wapasrecovery comp",
       "A:How it works",
       "A:Why Wapas",
-      "A:Your rights",
+      "A:Your case",
       "A:Privacy",
       "A:Rule tests",
       "BUTTON:langToggle",

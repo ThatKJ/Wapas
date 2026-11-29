@@ -165,6 +165,7 @@ LAYOUT_JS = r"""() => {
     technical: technical ? rect(technical) : null,
     section: section ? rect(section) : null,
     confirmationInLanding: document.querySelectorAll('#screen-act .confirmation-row').length,
+    wsNav: [...document.querySelectorAll('.ws-nav')].filter(visible).length,
     controls, obstructed, overlaps, steps, stepOverlaps,
   };
 }"""
@@ -208,15 +209,21 @@ def main() -> int:
     def wait_state(page: Any, name: str) -> None:
         """Wait for a fully parsed document and the app's explicit view state."""
         expected_view = "landing" if name == "act" else "workspace"
+        screen_id = "workspace" if name.startswith("ws-") else name
+        module = name[3:] if name.startswith("ws-") else ""
         page.wait_for_function(
             f"""() => {{
-              const screen = document.getElementById('screen-{name}');
+              const screen = document.getElementById('screen-{screen_id}');
+              const panel = document.getElementById('wsPanel');
               return document.readyState === 'complete'
-                && document.body.dataset.screen === '{name}'
+                && document.body.dataset.screen === '{screen_id}'
                 && document.body.dataset.view === '{expected_view}'
-                && screen && !screen.hidden;
+                && screen && !screen.hidden
+                && ('{module}' === '' || (panel && panel.dataset.module === '{module}'));
             }}"""
         )
+        if module:
+            page.wait_for_timeout(260)
 
     def navigate(page: Any, name: str) -> None:
         if name == "intake":
@@ -225,23 +232,22 @@ def main() -> int:
             page.locator("#extractFields").click()
             page.wait_for_timeout(120)
         elif name == "questions":
+            page.locator("#confirmFields").click()
             page.locator("#toQuestions").click()
             for control, value in (("#inBank", "commercial"), ("#inAccount", "savings"),
                                    ("#inHolder", "individual"), ("#inUsed", "false")):
                 page.locator(control).select_option(value)
             page.locator('input[name="fault"][value="third_party"]').check()
-        elif name == "timeline":
-            page.locator("#toTimeline").click()
-        elif name == "bank":
-            page.locator("#toBank").click()
-            page.locator("#bankSample").click()
-            page.locator("#analyseReply").click()
-        elif name == "gaps":
-            page.locator("#bankToGaps").click()
-        elif name == "packet":
-            page.locator("#toPacket").click()
+        elif name == "ws-overview":
+            page.locator("#toWorkspace").click()
+        elif name.startswith("ws-"):
+            nav = "#wsNav"
+            page.locator(f'{nav} [data-module="{name[3:]}"]').click()
+            if name == "ws-bank":
+                page.locator("#bankSample").click()
+                page.locator("#analyseReply").click()
         elif name == "privacy":
-            page.locator('[data-go="privacy"]:visible').first.click()
+            page.locator("#wsNav [data-privacy]").click()
         else:
             raise ValueError(name)
         wait_state(page, name)
@@ -251,11 +257,13 @@ def main() -> int:
         label = case["name"]
         width = data["viewport"]["w"]
         expected_view = "landing" if screen == "act" else "workspace"
+        in_ws = screen.startswith("ws-")
+        expected_screen = "workspace" if in_ws else screen
 
         check(label, screen, data["body"]["view"] == expected_view,
               f"view state is {data['body']['view']!r}, expected {expected_view!r}")
-        check(label, screen, data["body"]["screen"] == screen,
-              f"screen is {data['body']['screen']!r}, expected {screen!r}")
+        check(label, screen, data["body"]["screen"] == expected_screen,
+              f"screen is {data['body']['screen']!r}, expected {expected_screen!r}")
         check(label, screen, data["overflow"] <= 1, f"horizontal overflow {data['overflow']}px")
         check(label, screen, not data["obstructed"], f"obstructed controls: {data['obstructed']}")
         check(label, screen, not data["overlaps"], f"overlapping controls: {data['overlaps']}")
@@ -268,7 +276,7 @@ def main() -> int:
             check(label, screen, not data["bottomnav"]["visible"], "bottom navigation is visible on desktop")
         else:
             check(label, screen, not data["mainNav"]["visible"], "compact primary navigation is still visible")
-            check(label, screen, data["bottomnav"]["visible"] == (screen != "act"),
+            check(label, screen, data["bottomnav"]["visible"] == in_ws,
                   "bottom navigation visibility does not match the view state")
 
         if screen == "act":
@@ -296,8 +304,18 @@ def main() -> int:
             if data["footer"]["inner"] and data["section"]:
                 check(label, screen, close(data["footer"]["inner"]["x"], data["section"]["x"]),
                       "footer is not aligned with the main landing container")
+        elif in_ws:
+            check(label, screen, not data["workflow"]["visible"], "onboarding stepper duplicates the workspace navigation")
+            check(label, screen, data["wsNav"] == 1, f"workspace navigation count is {data['wsNav']}")
+            check(label, screen, not data["footer"]["visible"], "landing footer is visible in workspace")
+            check(label, screen, data["screen"] is not None and data["headerInner"] is not None
+                  and close(data["screen"]["x"], data["headerInner"]["x"], 4),
+                  "workspace container is not aligned with the header")
+            check(label, screen, data["pageHead"] is not None
+                  and data["pageHead"]["y"] >= data["header"]["bottom"] - 1,
+                  "sticky header covers the workspace heading")
         else:
-            check(label, screen, data["workflow"]["visible"], "recovery stepper is missing in workspace")
+            check(label, screen, data["workflow"]["visible"], "recovery stepper is missing in onboarding")
             check(label, screen, not data["footer"]["visible"], "landing footer is visible in workspace")
             check(label, screen, data["screen"] is not None and data["headerInner"] is not None
                   and close(data["screen"]["x"], data["headerInner"]["x"], 4),
@@ -348,10 +366,11 @@ def main() -> int:
             page.screenshot(path=str(path), full_page=True)
             entry["screenshots"].append(str(path.relative_to(ROOT)))
 
-            for name in ("intake", "questions", "timeline", "bank", "gaps", "packet", "privacy"):
+            for name in ("intake", "questions", "ws-overview", "ws-twin", "ws-evidence", "ws-transactions",
+                         "ws-strategy", "ws-bank", "ws-appeals", "ws-deadlines", "ws-family", "ws-packet", "privacy"):
                 navigate(page, name)
                 current = probe(name)
-                if case["name"] in FULL_CAPTURE or name in ("timeline", "packet"):
+                if case["name"] in FULL_CAPTURE or name in ("ws-overview", "ws-twin", "ws-packet"):
                     path = SHOTS / f"{case['name']}-{name}.png"
                     page.screenshot(path=str(path), full_page=True)
                     entry["screenshots"].append(str(path.relative_to(ROOT)))

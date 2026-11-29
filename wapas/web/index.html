@@ -253,6 +253,7 @@
 
       <label class="confirm-check"><input id="factsConfirmed" type="checkbox"><span data-i18n="intake.confirmLabel">I have checked these facts</span></label>
       <p class="hint intake-footnote" data-i18n="intake.footnote">Rules make the decision. A screenshot stays in this browser; typed text is sent only to the deterministic field parser.</p>
+      <p class="notice notice-red" id="intakeError" role="alert" hidden></p>
       <button class="btn btn-primary button primary wide" id="toQuestions" type="button" data-i18n="intake.next">Confirm details and continue</button>
     </section>
 
@@ -360,6 +361,7 @@
           <p><b>04</b><span data-i18n="pr.4">The public API can store cases in DynamoDB when configured. This app does not send your screenshot there.</span></p>
         </div>
         <div class="privacy-actions card panel panel-pad">
+          <button class="btn btn-primary button primary" id="backToCase" type="button" data-go="workspace" data-i18n="pr.back">Back to my case</button>
           <button class="btn btn-danger button danger" id="resetCase" type="button" data-i18n="pr.reset">Delete case / reset</button>
           <a class="btn btn-secondary button secondary" href="./tests.html" data-i18n="pr.tests">View rule tests</a>
           <a class="btn btn-secondary button secondary" href="./index.html#helper=demo-read" data-i18n="pr.helper">Helper view (read-only)</a>

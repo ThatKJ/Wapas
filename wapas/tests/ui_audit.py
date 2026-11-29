@@ -101,17 +101,24 @@ def main() -> int:
             step("act")
             page.locator("#toIntake").click()
             step("intake", screenshot=True)
+            page.locator('[data-intake-mode="manual"]').click()
+            page.locator("#useSample").click()
             page.locator("#toQuestions").click()
             step("questions")
-            page.locator("#toTimeline").click()
+            page.locator("#toWorkspace").click()
+            page.wait_for_selector("#wsPanel .ws-hero")
             step("timeline", screenshot=True)
-            page.locator("#toBank").click()
-            step("bank", screenshot=True)
-            page.locator("#bankToGaps").click()
-            step("gaps")
-            page.locator("#toPacket").click()
-            step("packet")
-            page.locator('[data-go="privacy"]:visible').first.click()
+            ws_targets = page.evaluate(TARGETS_JS)
+            if ws_targets:
+                note(f"{width}px", f"small touch targets in workspace: {ws_targets}")
+            for mod in ("twin", "evidence", "transactions", "strategy", "bank", "appeals", "deadlines", "family", "packet"):
+                page.locator(f'#wsNav [data-module="{mod}"]').click()
+                page.wait_for_timeout(120)
+                step(mod, screenshot=mod == "bank")
+                mod_targets = page.evaluate(TARGETS_JS)
+                if mod_targets:
+                    note(f"{width}px", f"small touch targets in {mod}: {mod_targets}")
+            page.locator("#wsNav [data-privacy]").click()
             step("privacy")
             privacy_text = page.locator("#screen-privacy").inner_text()
             for phrase in ("screenshots stay in this browser", "Tesseract.js",
@@ -151,8 +158,10 @@ def main() -> int:
             hi_text = page.locator("#toQuestions").inner_text()
             if "आगे" not in hi_text:
                 note(f"{width}px", f"Hindi static copy missing: {hi_text!r}")
+            page.locator('[data-intake-mode="manual"]').click()
+            page.locator("#useSample").click()
             page.locator("#toQuestions").click()
-            page.locator("#toTimeline").click()
+            page.locator("#toWorkspace").click()
             hi_verdict = page.locator("#verdict").inner_text()
             if not any("\u0900" <= ch <= "\u097f" for ch in hi_verdict):
                 note(f"{width}px", f"Hindi dynamic verdict missing: {hi_verdict!r}")
@@ -186,9 +195,15 @@ def main() -> int:
             error = page.locator("#uploadStatus").inner_text()
             if not error.strip():
                 note(f"{width}px", "invalid upload produced no error message")
+            page.locator('[data-intake-mode="manual"]').click()
+            page.locator("#inAmount").fill("")
             page.locator("#toQuestions").click()
-            page.locator("#toTimeline").click()
-            page.locator("#toBank").click()
+            if not page.locator("#intakeError").is_visible():
+                note(f"{width}px", "missing intake facts produced no visible error")
+            page.locator("#useSample").click()
+            page.locator("#toQuestions").click()
+            page.locator("#toWorkspace").click()
+            page.locator('#wsNav [data-module="bank"]').click()
             page.locator("#analyseReply").click()
             if not page.locator("#bankReplyOut").inner_text().strip():
                 note(f"{width}px", "empty bank reply produced no empty state")

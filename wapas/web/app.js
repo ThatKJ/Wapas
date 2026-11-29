@@ -159,6 +159,7 @@ const I18N = {
     "intake.err.missing": "Add the amount, the transaction date and time, and the reference number to continue.",
     "intake.err.future": "The transaction time cannot be in the future.",
     "resume.text": "You have a saved recovery case on this device.",
+    "pr.back": "Back to my case",
     "resume.button": "Resume my case",
     "resume.fail": "The saved case could not be opened. It may have expired.",
     "bank.commercial": "Commercial bank",
@@ -428,6 +429,7 @@ const I18N = {
     "intake.err.missing": "आगे बढ़ने के लिए राशि, लेनदेन की तारीख़ व समय और संदर्भ संख्या जोड़ें।",
     "intake.err.future": "लेनदेन का समय भविष्य का नहीं हो सकता।",
     "resume.text": "इस डिवाइस पर आपका एक सहेजा रिकवरी केस है।",
+    "pr.back": "मेरे केस पर लौटें",
     "resume.button": "मेरा केस फिर खोलें",
     "resume.fail": "सहेजा केस नहीं खुल सका। शायद उसकी अवधि समाप्त हो गई।",
     "bank.commercial": "व्यावसायिक बैंक",
@@ -705,6 +707,7 @@ function show(name) {
   document.body.dataset.screen = name;
   document.body.dataset.view = name === "act" ? "landing" : "workspace";
   window.scrollTo(0, 0);
+  if (name === "workspace") renderWorkspace();
 }
 async function resumeOrIntake() {
   if (!(await resumeSaved())) {
@@ -1019,8 +1022,9 @@ $("#toQuestions").onclick = () => {
   const amount = rupeesToPaise($("#inAmount").value);
   const dt = $("#inDate").value;
   const utr = $("#inUtr").value.trim();
-  if (!amount || !dt || !utr) { setIntakeMode("manual"); setStatus(t("intake.err.missing")); $("#inAmount").focus(); return; }
-  if (dt > nowLocal()) { setIntakeMode("manual"); setStatus(t("intake.err.future")); $("#inDate").focus(); return; }
+  $("#intakeError").hidden = true;
+  if (!amount || !dt || !utr) { setIntakeMode("manual"); fail("#intakeError", "intake.err.missing"); $(amount ? (dt ? "#inUtr" : "#inDate") : "#inAmount").focus(); return; }
+  if (dt > nowLocal()) { setIntakeMode("manual"); fail("#intakeError", "intake.err.future"); $("#inDate").focus(); return; }
   state.amountPaise = amount;
   state.txnDate = dt.slice(0, 16);
   state.alertDate = $("#inAlert").value;

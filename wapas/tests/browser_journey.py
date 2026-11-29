@@ -96,9 +96,9 @@ def main(argv: list[str] | None = None) -> int:
                 note(label, "Suggested fields are hidden after switching to paste mode")
             page.locator('[data-intake-mode="upload"]').click()
             page.locator("#confirmFields").click()
-            if page.locator("#inAmount").input_value() != "18500":
+            if page.locator("#inAmount").input_value() != "18400":
                 note(label, "Confirmed extraction did not populate the amount input")
-            if page.locator("#inUtr").input_value() != "UPIREF123456789":
+            if page.locator("#inUtr").input_value() != "UPI634100218893":
                 note(label, "Confirmed extraction did not populate the UTR input")
             page.locator("#toQuestions").click()
             page.wait_for_timeout(100)
@@ -108,37 +108,41 @@ def main(argv: list[str] | None = None) -> int:
             page.locator("#inHolder").select_option("individual")
             page.locator("#inUsed").select_option("false")
             page.locator("input[name=fault][value=third_party]").check()
-            page.locator("#toTimeline").click()
-            page.wait_for_timeout(150)
+            page.locator("#toWorkspace").click()
+            page.wait_for_selector("#wsPanel .ws-hero")
+
+            def module(name: str) -> None:
+                nav = "#wsBottomNav" if label == "mobile" and name in ("overview", "twin", "strategy", "evidence", "packet") else "#wsNav"
+                page.locator(f'{nav} [data-module="{name}"]').click()
+                page.wait_for_timeout(300)
+
             verdict = page.locator("#verdict").inner_text()
             if not verdict.strip():
-                note(label, "Timeline verdict is empty")
-            if page.locator(".path-row").count() == 0:
-                note(label, "Timeline shows no pathways")
+                note(label, "Workspace verdict is empty")
+            if page.locator(".ws-path").count() == 0:
+                note(label, "Workspace shows no pathways")
             report[label].append({"step": "timeline", "verdict": verdict,
                                   "screenshot": shot(page, f"{label}-04-timeline")})
-            page.locator("#daySlider").fill("6")
-            page.locator("#daySlider").dispatch_event("input")
-            page.wait_for_timeout(100)
-            diff = page.locator("#diff").inner_text()
-            if not diff.strip():
-                note(label, "Counterfactual diff is empty after moving report day to 6")
+            module("twin")
+            page.locator('[data-move="bank"]').click()
+            page.locator('.tw-day[data-day="6"]').click()
+            page.wait_for_timeout(150)
+            diff = page.locator(".tw-changes").inner_text()
+            if page.locator(".tw-changes .ws-changes li").count() == 0:
+                note(label, "Digital Twin showed no change after moving the bank report to day 6")
+            if "Simulation" not in page.locator("#twinChip").inner_text():
+                note(label, "Digital Twin is not labelled as a simulation")
             report[label].append({"step": "counterfactual", "diff": diff,
                                   "screenshot": shot(page, f"{label}-05-counterfactual")})
-            page.locator('[data-milestone="report"]').click()
-            if "day" not in page.locator("#milestoneDetail").inner_text().lower():
-                note(label, "Selecting a timeline milestone did not show a detailed explanation")
-            page.locator('[data-timeline-view="sim"]').click()
-            if "Hypothetical" not in page.locator("#verdict").inner_text():
-                note(label, "Simulation view did not label the result as hypothetical")
-            page.locator('[data-timeline-view="current"]').click()
-            page.locator("#showTrace").click()
-            if not page.locator("#traceBox").evaluate("(e) => e.open"):
-                note(label, "Trace disclosure did not open")
+            module("overview")
+            page.locator(".ws-path summary").first.click()
+            if page.locator(".ws-path[open] .ws-conds li").count() == 0:
+                note(label, "Pathway explanation did not expand with its conditions")
             report[label].append({"step": "trace", "screenshot": shot(page, f"{label}-06-trace")})
-            page.locator("#toBank").click()
+            module("bank")
             page.locator("#bankSample").click()
             page.locator("#analyseReply").click()
+            page.wait_for_timeout(150)
             bank_class = page.locator("#bankReplyOut .class").get_attribute("data-class")
             if bank_class != "REJECTED_NEGLIGENCE":
                 note(label, f"Bank reply classifier returned {bank_class!r} for the sample reply")
@@ -149,18 +153,17 @@ def main(argv: list[str] | None = None) -> int:
                 note(label, "Bank reply translated next steps did not render")
             report[label].append({"step": "bank_reply", "class": bank_class, "label": bank_label,
                                   "screenshot": shot(page, f"{label}-06b-bank-reply")})
-            page.locator("#bankToGaps").click()
-            page.wait_for_timeout(100)
+            module("evidence")
             if page.locator("#gapList li").count() == 0:
-                note(label, "Evidence gaps list is empty")
+                note(label, "Evidence checks list is empty")
             report[label].append({"step": "gaps", "screenshot": shot(page, f"{label}-07-gaps")})
-            page.locator("#toPacket").click()
-            page.wait_for_timeout(150)
+            module("packet")
             packet = page.locator("#packetText").inner_text()
             if "1930" not in packet and "NCRP" not in packet:
-                note(label, "Case packet missing 1930/NCRP field sheet content")
+                note(label, "Case packet missing 1930/NCRP content")
             report[label].append({"step": "packet", "length": len(packet),
                                   "screenshot": shot(page, f"{label}-08-packet")})
+            module("deadlines")
             try:
                 with page.expect_download(timeout=3000) as info:
                     page.locator("#downloadIcs").click()
@@ -174,11 +177,11 @@ def main(argv: list[str] | None = None) -> int:
                                       "bytes": path.stat().st_size})
             except Exception as exc:  # noqa: BLE001 - report, do not abort journey
                 note(label, f"Calendar download failed: {type(exc).__name__}")
-            page.locator('[data-go="privacy"]:visible').first.click()
+            page.locator('#wsNav [data-privacy]').click()
             page.wait_for_timeout(100)
             privacy_en = page.locator("#screen-privacy").inner_text()
             for phrase in ("screenshots stay in this browser", "Tesseract.js",
-                           "deterministic field parser", "short-lived server session"):
+                           "deterministic field parser", "short-lived server session", "DynamoDB"):
                 if phrase not in privacy_en:
                     note(label, f"Privacy disclosure missing: {phrase!r}")
             if "this tab only" in privacy_en.lower() or "offline demo" in privacy_en.lower():
@@ -191,15 +194,15 @@ def main(argv: list[str] | None = None) -> int:
             privacy_hi = page.locator('[data-i18n="pr.1"]').inner_text()
             if not any("\u0900" <= ch <= "\u097f" for ch in privacy_hi):
                 note(label, "Hindi privacy copy was not translated")
-            page.locator(".brand").click()
-            page.locator("#screen-act [data-go=timeline]").first.click()
-            page.locator("#toBank").click()
+            page.locator("#backToCase").click()
+            page.wait_for_selector("#wsPanel .ws-mod-head, #wsPanel .ws-hero")
+            page.locator('#wsNav [data-module="bank"]').click()
             hi_bank_label = page.locator("#bankReplyOut .class").inner_text()
             if not any("\u0900" <= ch <= "\u097f" for ch in hi_bank_label):
                 note(label, f"Hindi UI did not translate the bank-reply class: {hi_bank_label!r}")
             report[label].append({"step": "hindi", "label": hi_bank_label,
                                   "screenshot": shot(page, f"{label}-10-hindi")})
-            page.locator('[data-go="privacy"]:visible').first.click()
+            page.locator('#wsNav [data-privacy]').click()
             page.locator("#resetCase").click()
             page.wait_for_timeout(300)
             if not page.locator("#screen-act").is_visible():
@@ -233,9 +236,13 @@ def main(argv: list[str] | None = None) -> int:
         if page.locator(".warning-list li").count() == 0:
             note("upload-real", "Real upload did not show manual-entry warnings")
         report["upload_real"] = {"values": values, "screenshot": shot(page, "desktop-14-real-upload")}
+        page.locator('[data-intake-mode="manual"]').click()
+        page.locator("#inAmount").fill("1000")
+        page.locator("#inDate").fill("2026-11-20T10:00")
+        page.locator("#inUtr").fill("MANUALREF0001")
         page.locator("#toQuestions").click()
-        page.locator("#toTimeline").click()
-        page.locator("#toBank").click()
+        page.locator("#toWorkspace").click()
+        page.locator('#wsNav [data-module="bank"]').click()
         page.locator("#analyseReply").click()
         empty_text = page.locator("#bankReplyOut").inner_text()
         if not empty_text.strip() or page.locator("#bankReplyOut .class").count():
@@ -255,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         page.wait_for_timeout(100)
         page.locator("#confirmFields").click()
         page.locator("#toQuestions").click()
-        page.locator("#toTimeline").click()
+        page.locator("#toWorkspace").click()
         errors_before = len(report["page_errors"])
         page.reload(wait_until="networkidle")
         if not page.locator("#screen-act").is_visible():
@@ -287,15 +294,17 @@ def main(argv: list[str] | None = None) -> int:
             note("helper", "Helper banner is not visible")
         if not page.locator("#inAmount").is_disabled():
             note("helper", "Helper mode leaves fact inputs editable")
-        for control in ("#regimeToggle", "#daySlider", "#dayEarlier", "#dayLater", "#screenshotFile",
-                        "#loadSynthetic", "#extractFields", "#ocrFields", "#bankSample", "#analyseReply"):
+        for control in ("#screenshotFile", "#loadSynthetic", "#extractFields", "#ocrFields"):
             if not page.locator(control).is_disabled():
                 note("helper", f"Helper mode leaves {control} editable")
-        if any(not page.locator(".tick").nth(i).is_disabled() for i in range(page.locator(".tick").count())):
-            note("helper", "Helper mode leaves event ticks editable")
-        if any(not page.locator("[data-timeline-view]").nth(i).is_disabled()
-               for i in range(page.locator("[data-timeline-view]").count())):
-            note("helper", "Helper mode leaves timeline views switchable")
+        if not page.locator("#wsPanel .ws-hero").is_visible():
+            note("helper", "Helper link did not open the read-only workspace")
+        for control in ("#dFault", "#dBank", "#dAccount"):
+            if not page.locator(control).is_disabled():
+                note("helper", f"Helper mode leaves {control} editable")
+        page.locator('#wsBottomNav [data-module="evidence"]').click()
+        if not page.locator("#evRead").is_disabled():
+            note("helper", "Helper mode leaves evidence entry enabled")
         report["helper"] = {"screenshot": shot(page, "mobile-12-helper")}
         ctx.close()
 
@@ -324,8 +333,8 @@ def main(argv: list[str] | None = None) -> int:
         page.locator("#inAmount").fill("abc")
         page.locator("#toQuestions").click()
         page.wait_for_timeout(100)
-        if not page.locator("#screen-questions").is_visible():
-            note("error-state", "Invalid amount blocked the flow instead of falling back safely")
+        if not page.locator("#screen-intake").is_visible() or not page.locator("#intakeError").is_visible():
+            note("error-state", "Invalid amount was not stopped with an explanation")
         report["error_state"] = {"screenshot": shot(page, "desktop-13-invalid-amount")}
         ctx.close()
         browser.close()

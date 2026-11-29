@@ -77,14 +77,14 @@ def main() -> int:
         page.wait_for_selector("#wsPanel .ws-hero")
         check("Customer bears loss until reported" in page.inner_text("#verdict"), "2017 customer-fault outcome from the engine")
         check(page.locator(".ws-badges").inner_text().find("Synthetic") >= 0, "synthetic case labelled")
-        page.screenshot(path=str(ART / "desktop-overview.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-overview.png"), full_page=True)
 
         # Evidence intelligence: the amount disagreement is shown with its real decision impact.
         page.click('#wsNav [data-module="evidence"]')
         card = page.locator(".ev-card").first
         check(card.count() == 1, "contradiction detected between sample and manual amount")
         check("No rule outcome changes" in card.inner_text(), "impact classified as no rule change (2017 customer fault)")
-        page.screenshot(path=str(ART / "desktop-evidence.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-evidence.png"), full_page=True)
         page.click('#wsNav [data-module="strategy"]')
         check("Resolve disputed facts first" in page.inner_text("#wsPanel"), "documents blocked by disputed facts")
         check("Do now" in page.inner_text("#wsPanel"), "emergency action still available")
@@ -108,7 +108,10 @@ def main() -> int:
         check("Small-value compensation" in twin, "2027 simulation shows the compensation pathway")
         check("₹15,640" in twin, "85% of the confirmed ₹18,400 loss computed by the engine")
         check("Not your current legal position" in twin, "future simulation clearly labelled")
-        page.screenshot(path=str(ART / "desktop-twin-2027.png"), full_page=True)
+        confirmed_col = page.inner_text(".tw-outcome:not(.hypo)")
+        check("Customer bears loss until reported" in confirmed_col and "2017" in confirmed_col, "confirmed column stays the real current-law case during a simulation")
+        check("now shown" in page.inner_text(".tw-changes"), "simulation lists the 2027 pathways as changes")
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-twin-2027.png"), full_page=True)
         page.click('#wsNav [data-module="overview"]')
         check("Customer bears loss until reported" in page.inner_text("#verdict"), "twin never modifies confirmed facts")
 
@@ -126,7 +129,7 @@ def main() -> int:
         check("para 7(i)" not in draft, "customer-liability rule not cited against the customer")
         page.click('[data-kind="ombudsman"]')
         check("Ready to review" in page.inner_text(".ap-status"), "ombudsman draft appropriate after rejection")
-        page.screenshot(path=str(ART / "desktop-appeals.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-appeals.png"), full_page=True)
 
         # Transactions: duplicate guard, totals, removal.
         page.click('#wsNav [data-module="transactions"]')
@@ -140,7 +143,7 @@ def main() -> int:
         page.fill("#nAmount", "5000")
         page.click("#nAdd")
         check("₹23,400" in page.inner_text(".wide-ledger"), "total = 18,400 + 5,000 with no double counting")
-        page.screenshot(path=str(ART / "desktop-transactions.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-transactions.png"), full_page=True)
         page.locator('[data-remove="UPI634100219001"]').click()
         check("₹18,400" in page.inner_text(".wide-ledger"), "removal updates totals")
 
@@ -200,7 +203,7 @@ def main() -> int:
         page.click("#langToggle")
         check("डिजिटल ट्विन" in page.inner_text("#wsNav"), "workspace navigation translated")
         check("रिपोर्ट तक नुकसान ग्राहक का" in page.inner_text("#verdict"), "engine outcome translated")
-        page.screenshot(path=str(ART / "desktop-overview-hi.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-overview-hi.png"), full_page=True)
         page.click("#langToggle")
 
         # Mobile layout.
@@ -209,11 +212,11 @@ def main() -> int:
         check(page.locator("#wsBottomNav").is_visible(), "bottom navigation on mobile workspace")
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check(overflow <= 0, f"no horizontal overflow on mobile ({overflow}px)")
-        page.screenshot(path=str(ART / "mobile-overview.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "mobile-overview.png"), full_page=True)
         page.click('#wsBottomNav [data-module="twin"]')
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check(overflow <= 0, f"no horizontal overflow on mobile twin ({overflow}px)")
-        page.screenshot(path=str(ART / "mobile-twin.png"), full_page=True)
+        page.wait_for_timeout(350); page.screenshot(path=str(ART / "mobile-twin.png"), full_page=True)
         page.set_viewport_size({"width": 1440, "height": 900})
         check(not page.locator("#wsBottomNav").is_visible(), "no bottom navigation on desktop")
 

@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:52123",
+  "base": "http://127.0.0.1:57669",
   "viewports": {
     "375": {
       "steps": [
@@ -22,12 +22,36 @@
           "screenshot": "artifacts/screenshots/ui-375-timeline.png"
         },
         {
+          "screen": "twin",
+          "overflow_px": 0
+        },
+        {
+          "screen": "evidence",
+          "overflow_px": 0
+        },
+        {
+          "screen": "transactions",
+          "overflow_px": 0
+        },
+        {
+          "screen": "strategy",
+          "overflow_px": 0
+        },
+        {
           "screen": "bank",
           "overflow_px": 0,
           "screenshot": "artifacts/screenshots/ui-375-bank.png"
         },
         {
-          "screen": "gaps",
+          "screen": "appeals",
+          "overflow_px": 0
+        },
+        {
+          "screen": "deadlines",
+          "overflow_px": 0
+        },
+        {
+          "screen": "family",
           "overflow_px": 0
         },
         {
@@ -39,13 +63,7 @@
           "overflow_px": 0
         }
       ],
-      "contrast": [
-        {
-          "selector": ".bottomnav button",
-          "ratio": 7.69,
-          "fontPx": 11.2
-        }
-      ],
+      "contrast": [],
       "typography": {
         "bodyPx": 16,
         "lineHeight": 1.55,
@@ -87,12 +105,36 @@
           "screenshot": "artifacts/screenshots/ui-390-timeline.png"
         },
         {
+          "screen": "twin",
+          "overflow_px": 0
+        },
+        {
+          "screen": "evidence",
+          "overflow_px": 0
+        },
+        {
+          "screen": "transactions",
+          "overflow_px": 0
+        },
+        {
+          "screen": "strategy",
+          "overflow_px": 0
+        },
+        {
           "screen": "bank",
           "overflow_px": 0,
           "screenshot": "artifacts/screenshots/ui-390-bank.png"
         },
         {
-          "screen": "gaps",
+          "screen": "appeals",
+          "overflow_px": 0
+        },
+        {
+          "screen": "deadlines",
+          "overflow_px": 0
+        },
+        {
+          "screen": "family",
           "overflow_px": 0
         },
         {
@@ -104,13 +146,7 @@
           "overflow_px": 0
         }
       ],
-      "contrast": [
-        {
-          "selector": ".bottomnav button",
-          "ratio": 7.69,
-          "fontPx": 11.2
-        }
-      ],
+      "contrast": [],
       "typography": {
         "bodyPx": 16,
         "lineHeight": 1.55,
@@ -152,12 +188,36 @@
           "screenshot": "artifacts/screenshots/ui-1440-timeline.png"
         },
         {
+          "screen": "twin",
+          "overflow_px": 0
+        },
+        {
+          "screen": "evidence",
+          "overflow_px": 0
+        },
+        {
+          "screen": "transactions",
+          "overflow_px": 0
+        },
+        {
+          "screen": "strategy",
+          "overflow_px": 0
+        },
+        {
           "screen": "bank",
           "overflow_px": 0,
           "screenshot": "artifacts/screenshots/ui-1440-bank.png"
         },
         {
-          "screen": "gaps",
+          "screen": "appeals",
+          "overflow_px": 0
+        },
+        {
+          "screen": "deadlines",
+          "overflow_px": 0
+        },
+        {
+          "screen": "family",
           "overflow_px": 0
         },
         {

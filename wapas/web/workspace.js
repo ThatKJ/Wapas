@@ -28,7 +28,7 @@ const S = {
   "nav.overview": ["Overview", "सारांश"], "nav.twin": ["Digital Twin", "डिजिटल ट्विन"], "nav.evidence": ["Evidence", "सबूत"],
   "nav.transactions": ["Transactions", "लेनदेन"], "nav.strategy": ["Strategy", "रणनीति"], "nav.bank": ["Bank replies", "बैंक जवाब"],
   "nav.appeals": ["Appeal Studio", "अपील स्टूडियो"], "nav.deadlines": ["Deadlines", "समय सीमाएँ"], "nav.family": ["Family Assist", "परिवार सहायता"],
-  "nav.packet": ["Case packet", "केस पैकेट"],
+  "nav.packet": ["Case packet", "केस पैकेट"], "nav.privacy": ["Privacy & settings", "गोपनीयता और सेटिंग"],
   "ws.eyebrow": ["Recovery workspace", "रिकवरी वर्कस्पेस"],
   "ws.title": ["Your recovery case", "आपका रिकवरी केस"],
   "ws.synthetic": ["Synthetic demo case — not real data", "सिंथेटिक डेमो केस — असली डेटा नहीं"],
@@ -211,6 +211,19 @@ const S = {
   "pk.print": ["Save as PDF / print", "PDF सहेजें / प्रिंट करें"], "pk.download": ["Download .txt", ".txt डाउनलोड करें"],
   "pk.notice": ["Not legal advice. The bank decides.", "यह कानूनी सलाह नहीं है। निर्णय बैंक का है।"],
   "common.close": ["Close", "बंद करें"],
+  "sh.title": ["Privacy Shield", "प्राइवेसी शील्ड"],
+  "sh.lede": ["Mask personal details before you share a screenshot. Everything happens in this browser; the image is never uploaded.", "स्क्रीनशॉट साझा करने से पहले निजी विवरण छिपाएँ। सब कुछ इसी ब्राउज़र में होता है; छवि कभी अपलोड नहीं होती।"],
+  "sh.choose": ["Choose a screenshot", "स्क्रीनशॉट चुनें"],
+  "sh.hint": ["Drag across any area to mask it. Keep the amount, date and reference visible — they are your evidence.", "किसी भी हिस्से पर खींचकर उसे छिपाएँ। राशि, तारीख़ और संदर्भ दिखने दें — वही आपका सबूत है।"],
+  "sh.detect": ["Suggest masks (on-device OCR)", "मास्क सुझाएँ (डिवाइस पर OCR)"],
+  "sh.detecting": ["Reading the image on this device…", "इस डिवाइस पर छवि पढ़ी जा रही है…"],
+  "sh.found": ["{n} suggested mask(s) for phone numbers, emails or long account/card numbers. Review before sharing — automatic detection can miss things.", "फ़ोन नंबर, ईमेल या लंबे खाता/कार्ड नंबर के लिए {n} सुझाए गए मास्क। साझा करने से पहले जाँचें — स्वचालित पहचान चूक सकती है।"],
+  "sh.none": ["No phone numbers, emails or long account numbers detected. Mask anything else by dragging.", "कोई फ़ोन नंबर, ईमेल या लंबा खाता नंबर नहीं मिला। बाकी कुछ भी खींचकर छिपाएँ।"],
+  "sh.fail": ["On-device OCR is unavailable. You can still mask by dragging.", "डिवाइस पर OCR उपलब्ध नहीं। आप फिर भी खींचकर छिपा सकते हैं।"],
+  "sh.undo": ["Undo", "पूर्ववत करें"], "sh.clear": ["Clear masks", "मास्क हटाएँ"],
+  "sh.download": ["Download masked copy", "छिपाई गई प्रति डाउनलोड करें"],
+  "sh.saved": ["Masked copy downloaded. Its fingerprint was added to the evidence index; metadata was removed.", "छिपाई गई प्रति डाउनलोड हुई। उसका फ़िंगरप्रिंट सबूत सूची में जुड़ा; मेटाडेटा हटाया गया।"],
+  "sh.masks": ["{n} mask(s)", "{n} मास्क"],
 };
 const lang = () => (ctx?.lang() === "hi" ? "hi" : "en");
 function s(key, params = {}) {
@@ -450,7 +463,9 @@ function renderHead() {
 function renderNav() {
   const nav = $("#wsNav");
   nav.innerHTML = MODULES.map((m, i) => `<button type="button" class="ws-nav-item${m === current ? " active" : ""}" data-module="${m}" aria-current="${m === current ? "page" : "false"}"><span class="ws-nav-num">${String(i + 1).padStart(2, "0")}</span><span>${esc(s(`nav.${m}`))}</span></button>`).join("");
-  $$("button", nav).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
+  nav.insertAdjacentHTML("beforeend", `<button type="button" class="ws-nav-item ws-nav-quiet" data-privacy="1" data-safe="1"><span class="ws-nav-num">·</span><span>${esc(s("nav.privacy"))}</span></button>`);
+  $$("button[data-module]", nav).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
+  $("[data-privacy]", nav).addEventListener("click", () => ctx.show("privacy"));
   const bottom = $("#wsBottomNav");
   bottom.innerHTML = BOTTOM.map((m) => `<button type="button" data-module="${m}" class="${m === current ? "active" : ""}" aria-current="${m === current ? "page" : "false"}">${esc(s(`nav.${m}`))}</button>`).join("");
   $$("button", bottom).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
@@ -727,7 +742,7 @@ function renderTwin(panel, d) {
   const c = { ...base, ...twin };
   const sim = W.twinFacts(model.facts, c, d.asOf);
   const hypo = assess(sim.facts, sim.asOf);
-  const baseA = sim.shiftedYears ? assess(W.twinFacts(model.facts, { future2027: true }, d.asOf).facts, sim.asOf) : d.a;
+  const baseA = d.a;
   const diff = W.compareAssessments(d.a, hypo);
   const replyCls = { none: d.reply?.cls ?? null, rejected: "REJECTED_NO_REASON", partial: "PARTIAL" }[twinReply];
   const simModel = { ...model, facts: sim.facts };
@@ -786,7 +801,7 @@ function renderTwin(panel, d) {
           <div class="mode-tabs tw-move" role="group"><button type="button" data-move="bank" class="${twinMove === "bank" ? "active" : ""}" aria-pressed="${twinMove === "bank"}">${esc(s("twin.moveBank"))}</button><button type="button" data-move="ncrp" class="${twinMove === "ncrp" ? "active" : ""}" aria-pressed="${twinMove === "ncrp"}">${esc(s("twin.moveNcrp"))}</button></div></div>
         <div class="tw-axis" role="group" aria-label="${esc(s("twin.move"))}">${dayBtns}</div>
         <div class="tw-compare">${headline(primaryPathway(baseA), baseA, s("twin.current"), false)}${headline(pHypo, hypo, s("twin.hypo"), true)}</div>
-        <section class="tw-changes" aria-live="polite"><h3>${esc(s("twin.changes"))}</h3>${diffList(sim.shiftedYears ? W.compareAssessments(baseA, hypo) : diff, nextBase, nextHypo, new Map([...baseA.gaps, ...hypo.gaps].map((g) => [g.id, g])))}</section>
+        <section class="tw-changes" aria-live="polite"><h3>${esc(s("twin.changes"))}</h3>${diffList(diff, nextBase, nextHypo, new Map([...baseA.gaps, ...hypo.gaps].map((g) => [g.id, g])))}</section>
       </div>
     </div>`;
   void pBase;
@@ -861,6 +876,18 @@ function renderEvidence(panel, d) {
       <div class="ws-block-head"><h2 id="provTitle">${esc(s("ev.provenance"))}</h2></div>
       <div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>${esc(lang() === "hi" ? "तथ्य" : "Fact")}</th><th>${esc(lang() === "hi" ? "पुष्टि मान" : "Confirmed value")}</th><th>${esc(lang() === "hi" ? "स्रोत" : "Sources")}</th><th>${esc(lang() === "hi" ? "स्थिति" : "Status")}</th></tr></thead><tbody>${provRows}</tbody></table></div>
     </section>
+    <section class="ws-block sh-block" aria-labelledby="shieldTitle">
+      <div class="ws-block-head"><h2 id="shieldTitle">${esc(s("sh.title"))}</h2><p>${esc(s("sh.lede"))}</p></div>
+      <label class="btn btn-secondary sh-pick"><input type="file" id="shFile" accept="image/png,image/jpeg,image/webp" class="sr-only">${esc(s("sh.choose"))}</label>
+      ${shield ? `<p class="hint">${esc(s("sh.hint"))}</p>
+        <div class="sh-stage"><canvas id="shCanvas" aria-label="${esc(s("sh.title"))}"></canvas></div>
+        <div class="buttons"><button type="button" class="btn btn-secondary ws-mini" id="shDetect">${esc(s("sh.detect"))}</button>
+          <button type="button" class="btn btn-quiet ws-mini" id="shUndo" ${shield.boxes.length ? "" : "disabled"}>${esc(s("sh.undo"))}</button>
+          <button type="button" class="btn btn-quiet ws-mini" id="shClear" ${shield.boxes.length ? "" : "disabled"}>${esc(s("sh.clear"))}</button>
+          <button type="button" class="btn btn-primary ws-mini" id="shDownload">${esc(s("sh.download"))}</button>
+          <span class="chip" id="shCount">${esc(s("sh.masks", { n: shield.boxes.length }))}</span></div>
+        <p class="ws-fine" id="shStatus" role="status">${esc(shield.status ?? "")}</p>` : ""}
+    </section>
     <section class="ws-block" aria-labelledby="filesTitle">
       <div class="ws-block-head"><h2 id="filesTitle">${esc(s("ev.files"))}</h2></div>
       ${model.files.length ? `<ul class="ws-files">${model.files.map((f) => `<li><b>${esc(f.name)}</b><span class="mono">SHA-256 ${esc(f.sha256.slice(0, 24))}…</span><small>${esc(fmtWhen(f.at))}</small></li>`).join("")}</ul>` : `<p class="hint">${esc(s("ev.noFiles"))}</p>`}
@@ -874,6 +901,7 @@ function renderEvidence(panel, d) {
     wirePending(panel);
   });
   wirePending(panel);
+  wireShield(panel);
   $$("[data-resolve]", panel).forEach((b) => b.addEventListener("click", () => {
     const c = d.contradictions.find((x) => x.key === b.dataset.resolve);
     const v = c?.values[Number(b.dataset.value)];
@@ -925,6 +953,96 @@ function wirePending(panel) {
     });
     pendingEvidence = null;
     update({ ...model, candidates: [...model.candidates, ...add] });
+  });
+}
+
+/* ───────────── privacy shield (local redaction) ───────────── */
+let shield = null;   // { img, name, boxes: [{x,y,w,h,auto}], status }
+let ocrLoader = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  ocrLoader ??= new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    el.onload = resolve; el.onerror = reject;
+    document.head.append(el);
+  });
+  return ocrLoader;
+}
+/** Words worth masking: phones, emails and long account/card numbers — never this case's own reference or acknowledgement. */
+export function sensitiveWord(text, keep) {
+  const t = String(text || "").replace(/[^\w@.+-]/g, "");
+  const digits = t.replace(/\D/g, "");
+  if (!t || keep.has(W.normRef(t)) || keep.has(digits)) return null;
+  if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(t)) return "email";
+  if (/^(\+?91)?[6-9]\d{9}$/.test(t.replace(/[-]/g, ""))) return "phone";
+  if (/^\d{9,19}$/.test(digits) && digits.length === t.replace(/[-]/g, "").length) return "account";
+  return null;
+}
+function drawShield(preview) {
+  const c = $("#shCanvas");
+  if (!c || !shield) return;
+  const { img } = shield;
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  g.fillStyle = "#101828";
+  for (const b of shield.boxes) g.fillRect(b.x, b.y, b.w, b.h);
+  if (preview) { g.strokeStyle = "#0D9668"; g.lineWidth = Math.max(2, img.naturalWidth / 300); g.setLineDash([8, 6]); g.strokeRect(preview.x, preview.y, preview.w, preview.h); }
+  const count = $("#shCount");
+  if (count) count.textContent = s("sh.masks", { n: shield.boxes.length });
+}
+function wireShield(panel) {
+  $("#shFile", panel)?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) return;
+    const img = new Image();
+    img.onload = () => { shield = { img, file, name: file.name, boxes: [], status: "" }; render(); };
+    img.src = URL.createObjectURL(file);
+  });
+  const c = $("#shCanvas", panel);
+  if (!c || !shield) return;
+  drawShield();
+  let start = null;
+  const pt = (ev) => { const r = c.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (c.width / r.width), y: (ev.clientY - r.top) * (c.height / r.height) }; };
+  const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) });
+  c.addEventListener("pointerdown", (ev) => { if (readOnly()) return; start = pt(ev); c.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  c.addEventListener("pointermove", (ev) => { if (start) drawShield(rectOf(start, pt(ev))); });
+  c.addEventListener("pointerup", (ev) => {
+    if (!start) return;
+    const r = rectOf(start, pt(ev)); start = null;
+    if (r.w > 4 && r.h > 4) shield.boxes.push({ ...r, auto: false });
+    drawShield();
+    $("#shUndo").disabled = $("#shClear").disabled = !shield.boxes.length;
+  });
+  $("#shUndo", panel)?.addEventListener("click", () => { shield.boxes.pop(); render(); });
+  $("#shClear", panel)?.addEventListener("click", () => { shield.boxes = []; render(); });
+  $("#shDetect", panel)?.addEventListener("click", async () => {
+    $("#shStatus").textContent = s("sh.detecting");
+    try {
+      await loadTesseract();
+      const res = await window.Tesseract.recognize(shield.file, "eng");
+      const keep = new Set([...model.facts.transactions.map((t) => W.normRef(t.id)), model.facts.ncrpAckNumber ?? ""].filter(Boolean));
+      const pad = 4;
+      const found = (res.data.words || []).filter((w) => sensitiveWord(w.text, keep))
+        .map((w) => ({ x: w.bbox.x0 - pad, y: w.bbox.y0 - pad, w: w.bbox.x1 - w.bbox.x0 + 2 * pad, h: w.bbox.y1 - w.bbox.y0 + 2 * pad, auto: true }));
+      shield.boxes.push(...found);
+      shield.status = found.length ? s("sh.found", { n: found.length }) : s("sh.none");
+    } catch { shield.status = s("sh.fail"); }
+    render();
+  });
+  $("#shDownload", panel)?.addEventListener("click", () => {
+    drawShield();
+    c.toBlob(async (blob) => {
+      if (!blob) return;
+      const name = `masked-${shield.name.replace(/\.[^.]+$/, "")}.png`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+      const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+      const hex = [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
+      shield.status = s("sh.saved");
+      update({ ...model, files: [...model.files, { name, sha256: hex, kind: "screenshot", at: nowIso() }] });
+    }, "image/png");
   });
 }
 
