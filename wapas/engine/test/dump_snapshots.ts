@@ -188,7 +188,7 @@ export function invariantDigests(): Digests {
 
 // Pinned after computing once; both engine.test.ts and backend/test_engine.py assert these.
 export const EXPECTED_DIGESTS: Digests = {
-  assessment: "df4bffaa", simulate: "f5bff3af", count: INVARIANT_COUNT,
+  assessment: "d13be19b", simulate: "6990b331", count: INVARIANT_COUNT,
   simulateCount: INVARIANT_COUNT / SIMULATE_EVERY,
 };
 

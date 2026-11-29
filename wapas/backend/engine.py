@@ -351,9 +351,17 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
 
     def branches(force: bool) -> None:
         fault = facts.get("fault", "unknown")
+        # Contract line 70: fault=unknown makes every computed fault branch
+        # conditional, even when a reporting window has closed. Guidance and
+        # verified-abstention ("unsupported") statuses are unchanged.
+        def a(status: str) -> str:
+            if force:
+                return "conditional" if status in ("likely", "window_closed", "not_applicable") else status
+            return adjust(status)
+
         if fault in ("bank", "unknown"):
             pathways.append(ctx.path(id="R2027.zero_liability.bank", kind="zero_liability", regime="R2027",
-                                     status="conditional" if force else adjust("likely"), txnIds=[t["id"] for t in txns],
+                                     status=a("likely"), txnIds=[t["id"] for t in txns],
                                      amountPaise=total if valid else None,
                                      conditions=[cond("Bank deficiency", True if fault == "bank" else None, c("zeroBank", "para 76L"))],
                                      cite=c("zeroBank", "para 76L"), note="Reporting time does not affect this pathway."))
@@ -368,7 +376,7 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                                        "daysBank": days_bank, "reportDue": report_due}),
                           f"zero-liability window: {status}")
             pathways.append(ctx.path(id="R2027.zero_liability.third_party", kind="zero_liability", regime="R2027",
-                                     status="conditional" if force and status == "likely" else adjust(status),
+                                     status=a(status),
                                      txnIds=[t["id"] for t in txns],
                                      amountPaise=total if (valid and (status == "likely" or (status == "conditional" and not reported))) else None,
                                      conditions=[cond(f"Reported to the bank within {report_days} calendar days",
@@ -377,12 +385,12 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                                      cite=c("zeroThirdParty", "para 76M")))
             if reported and days_bank is not None and days_bank > report_days:
                 pathways.append(ctx.path(id="R2027.bank_policy", kind="bank_policy", regime="R2027",
-                                         status="conditional" if force else adjust("likely"), txnIds=[t["id"] for t in txns],
+                                         status=a("likely"), txnIds=[t["id"] for t in txns],
                                          conditions=[cond("Reported after 5 calendar days", True, c("bankPolicy", "para 76M"))],
                                          cite=c("bankPolicy", "para 76M"), note="Outcome depends on the bank's board-approved policy."))
         if fault in ("customer", "unknown"):
             pathways.append(ctx.path(id="R2027.customer_liable", kind="customer_liable", regime="R2027",
-                                     status="conditional" if force else adjust("likely"), txnIds=[t["id"] for t in txns],
+                                     status=a("likely"), txnIds=[t["id"] for t in txns],
                                      conditions=[cond("Customer shared credentials or authorised the payment",
                                                       True if fault == "customer" else None, c("customer", "para 76N"))],
                                      cite=c("customer", "para 76N"), note="Liable only to the extent not eligible for compensation, until reported."))
@@ -421,7 +429,7 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                              else {"usedBefore": facts["compensationUsedBefore"]}),
                           f"{status}; {'no amount' if amount is None else '₹' + format(amount / 100, '.2f')}")
             pathways.append(ctx.path(id="R2027.compensation", kind="compensation", regime="R2027",
-                                     status="conditional" if force and status == "likely" else adjust(status),
+                                     status=a(status),
                                      txnIds=[t["id"] for t in txns], amountPaise=amount, conditions=conditions,
                                      cite=c("compensation", "paras 76N and 76T(1)"),
                                      note="Transactions on or after 1 Jan 2028 are outside the verified mechanism; the scheme may be reviewed."

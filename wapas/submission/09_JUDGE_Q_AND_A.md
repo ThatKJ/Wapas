@@ -1,6 +1,20 @@
-# 50 challenging judge questions — technically accurate answers
+# Judge Q&A — core 50 questions plus finals additions
 
-Use these as preparation, not as a script to recite. Short answers first; expand only if asked.
+Use these as preparation, not as a script to recite. Short answers first; expand only if asked. The core 50 are grouped by topic; the finals additions at the end cover the three-minute demo, the two-minute interactive challenge and harder follow-ups.
+
+---
+
+## Spoken answers for the finals
+
+### 15-second explanation
+
+“Wapas turns an unauthorised UPI complaint into a current-law action packet: confirm the facts, catch conflicts, show the bank's next step, track deadlines and prepare an appeal. It is administrative help, not legal advice, and it never promises a refund — the bank decides.”
+
+### 30-second elevator pitch
+
+“Unauthorised UPI collect requests leave people with a screenshot, a round-number memory and no idea which rule or deadline applies. Wapas keeps the decision path deterministic: the user confirms extracted fields, the workspace flags contradictions, and the app shows the current-law route, the bank's likely next move, a deadline calendar and a packet they can hand to the bank. A clearly labelled future simulation shows how a possible part-compensation would differ — never as today's entitlement. The deployed AWS build has 48/48 API, static and security checks and 16/16 feature checks. Wapas does not decide liability or guarantee money back; it helps a person act before a window closes.”
+
+Use `wapas/artifacts/live_aws_report.json`, `wapas/artifacts/live_features_report.json` and `wapas/artifacts/local_verification.txt` if asked to substantiate the numbers.
 
 ---
 
@@ -133,7 +147,7 @@ CloudFront creation was denied because the account was not verified for new dist
 API Gateway, Lambda, DynamoDB, private S3 evidence, IAM and CloudWatch. CloudFront, Bedrock and Transcribe are blocked; SES was not exercised; Cost Explorer access was denied.
 
 ### 39. How is the static frontend exposed safely?
-`backend/public_assets.py` has an explicit 11-path allowlist. There is no path derived from the request, no directory listing, and no backend source, evidence object or research artifact in the public set. Live checks also confirmed backend source 404 and no source leak.
+`wapas/backend/public_assets.py` has an explicit 11-path allowlist. There is no path derived from the request, no directory listing, and no backend source, evidence object or research artifact in the public set. Live checks also confirmed backend source 404 and no source leak.
 
 ### 40. How does the helper-link security model work?
 The raw invitation is hashed server-side and travels in a URL fragment, so it is not sent in the HTTP request or access logs. It is exchanged once for a 15-minute invitation window and a 30-minute scoped bearer token; tokens are hashed before comparison. Read-scoped helpers cannot write, and replay/revocation/cross-case access are refused.
@@ -148,7 +162,7 @@ The deployed Lambda sets `AI_DAILY_CAP=20` and `AI_PER_CASE_CAP=3`, enforced by 
 `ActualSpend = 0.0 USD` and `HEALTHY`. Cost Explorer was denied, and the user manually verified $139.97 Free Plan credits. Observed request counts are not presented as cost.
 
 ### 44. What does the 20-call health latency result mean?
-It is a point-in-time measurement of `/health`: 20/20 OK, p50 165.3 ms, p95 206.8 ms, max 209.4 ms. It is not end-to-end decision latency or a load test.
+It is a point-in-time measurement of `/health` in `wapas/artifacts/live_aws_report.json`: 20/20 OK, p50 174.2 ms, p95 216.5 ms, max 269.9 ms. It is not end-to-end decision latency or a load test. Older submission wording with 165.3/206.8/209.4 ms is stale and should not be used.
 
 ### 45. Deployment used root credentials — is that acceptable?
 It is recorded honestly in the readiness document. The account owner should use a scoped deployment identity with temporary credentials going forward; no credentials are stored in the repository.
@@ -171,3 +185,63 @@ All four members must complete AWS Builder Center student verification, organise
 
 ### 50. What would you do with more time after the competition?
 With explicit approval, rerun A/B/C with authorised Bedrock access and independent operators, measure real speech and OCR accuracy on consented data, verify other RBI-regulated categories, run an accessibility study with users, and replace root deployment with a scoped identity. None of that is claimed as done today.
+
+---
+
+## Two-minute interactive judge challenge (finals)
+
+Use this after the three-minute demo if the judges invite a live change. It is designed for the official two-minute Q&A slot, not as a second demo. Start from the confirmed current-law Meera workspace state; do not type a real person's details.
+
+**0:00–0:20 — invite the change.** Say: “I will keep the facts fixed unless you change one. Pick either ‘the bank was at fault’ or ‘the 1930 report was on day six in the future lane.’ If you prefer, I will choose the bank-fault case.” Do not ask the judge to dictate a regulation or a refund amount.
+
+**Option A — judge chooses bank fault (0:20–1:30).**
+
+1. On `My case`, open `Change my answers` and set `#dFault` to `bank`.
+2. Show the verdict change from the customer-fault outcome to a current-law bank-fault, zero-liability pathway marked `likely`, with the 2017 para 6(a) citation.
+3. Open the history disclosure and show the version recorded as a details change; restore the original version with `[data-version]`.
+4. Say: “Same engine, one confirmed fact changed. The pathway, citation and audit trail move together. Wapas still does not decide the bank's final position.”
+
+**Option B — judge chooses day six (0:20–1:30).**
+
+1. Open `What if?`; set `Account holder` to `Individual` and `Claimed 2027 compensation before?` to `No` if not already set.
+2. Tick `Same facts under the 2027 Directions` and read the sub-label `Future regulatory simulation`; choose `[data-move="ncrp"]`, then click `.tw-day[data-day="6"]`.
+3. Show `Time limit passed` and the condition `Reported to the bank within 5 calendar days`, while `Your real case` stays under current rules.
+4. Say: “This is a future simulation, not this person's current legal position. The current-law routes on the left do not disappear.”
+
+**1:30–2:00 — close the loop.** Return to `My case` and say: “The changed fact is recorded, the affected route is marked, and the unchanged facts remain visible. Ask me which assumption you want to test next.” If time is short, skip the history restore and finish on the warning label.
+
+**Challenge guardrails.** Never present ₹15,640 as a current entitlement. Never say the helper link never expires. Never promise a refund. If a judge asks for a real case, decline and offer the labelled synthetic sample.
+
+---
+
+## Difficult finals follow-ups
+
+### 51. Your demo is about 2017 rules. Why did you build a 2027 regime at all?
+Because the future Directions are a known change with different deadlines and conditions. The engine separates them by transaction date, and the UI marks the future twin as a simulation. The recorded demo deliberately uses today's rules so nobody mistakes a possible future benefit for a current entitlement.
+
+### 52. If the 2027 Directions are in force, does a user automatically receive 85%?
+No. The modelled pathway is conditional on holder type, prior compensation, both five-day reporting windows and gross-loss eligibility; it is subject to the ₹25,000 cap and integer-paise floor. Even then the app says the bank decides. “Part-compensation” in the twin is explicitly “Not your current legal position”.
+
+### 53. Why not let a language model answer the judge's fact-change question live?
+The answer would depend on stable dates, citations and caps. A model can fluently invent a section number or turn a conditional pathway into a promise. Wapas recomputes from confirmed facts with a deterministic engine and shows the citation and conditions behind the result.
+
+### 54. Is the recorded demo showing real OCR?
+No. The recorded path loads a labelled synthetic sample whose fields are already available and asks the user to confirm them. Live browser OCR was separately measured: Tesseract.js 5.1.1 extracted 3/3 checked fields from one labelled synthetic receipt in 4340 ms, reported in `wapas/artifacts/live_features_report.json`. That is a capability check, not general OCR accuracy.
+
+### 55. What is actually running on AWS in the deployed build?
+API Gateway and Lambda serve the app and API from one HTTPS origin; DynamoDB stores confirmed cases with a 30-day TTL; private S3 holds evidence with a one-day lifecycle; IAM scopes access and CloudWatch records logs. The live checks are 48/48 in `wapas/artifacts/live_aws_report.json` and 16/16 in `wapas/artifacts/live_features_report.json`.
+
+### 56. Which checks were not executed, and why does that matter?
+Bedrock invocation was denied with `ValidationException: Operation not allowed`; Transcribe returned `SubscriptionRequiredException`; SES was not exercised; CloudFront creation was denied; Cost Explorer access was denied. Therefore there is no claim about model quality, speech accuracy, email delivery or a measured AWS cost figure. See `research/RUN_STATE.md` and the artifact reports.
+
+### 57. How strong is the local verification evidence?
+`wapas/artifacts/local_verification.txt` records 156 tests, 55 workspace journey checks, 2,470 visual assertions and 55 API tests. The engine also has 120 development fixtures, 12 blind holdout fixtures and 10,000 invariants. These are regression checks against the implemented rule contract, not evidence of real-world recovery.
+
+### 58. Why is the helper invitation in a URL fragment?
+So the raw invitation is not sent in the HTTP request or access logs. The server hashes it, exchanges it once for a 15-minute invitation window, issues a 30-minute scoped bearer token and hashes tokens before comparison. A read-scoped helper returned `200`; a write attempt returned `403`. The link is not permanent.
+
+### 59. A judge changes the amount during the challenge. What stops a wrong complaint going out?
+The contradiction layer marks the disputed field, explains that the options stay the same but the complaint must use the right value, and marks the bank report blocked with “Resolve disputed facts first” until the field is resolved. A usable written complaint is withheld, while the 1930 and bank-reporting routes remain available. Resolution is recorded in history.
+
+### 60. What is the one sentence you would correct if a teammate overclaimed?
+“Wapas helps a person prepare and act; it does not decide liability, confirm eligibility or promise recovery.” The bank decides. That boundary is in the closing card, the packet and the Q&A.

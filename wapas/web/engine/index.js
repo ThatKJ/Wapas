@@ -305,7 +305,11 @@ function buildR2027(ctx     , txns               )                              
 
   if (facts.fault === "unknown") gap(ctx, "missing.fault", "important", "Tell us who was at fault if you know; the bank makes the final decision.", "fault");
   const addBranches = (forceConditional         ) => {
-    const a = (s               )                => forceConditional ? (s === "likely" ? "conditional" : s) : adjust(s);
+    // Contract line 70: with fault=unknown every computed fault branch is
+    // "conditional" with an unmet fault condition, even when the reporting
+    // window has closed. Guidance and verified-abstention ("unsupported")
+    // statuses are preserved.
+    const a = (s               )                => forceConditional && (s === "likely" || s === "window_closed" || s === "not_applicable") ? "conditional" : adjust(s);
     if (facts.fault === "bank" || facts.fault === "unknown") {
       pathways.push(path({
         id: "R2027.zero_liability.bank", kind: "zero_liability", regime: "R2027", status: a("likely"),

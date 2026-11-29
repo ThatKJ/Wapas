@@ -5,6 +5,8 @@ import { assess, istDate, regimeFor } from "./index.ts";
 import type { Assessment, CaseFacts, Deadline, Pathway, Transaction } from "./types.ts";
 
 export type Source = "ocr" | "text" | "manual" | "bank_reply" | "ack" | "sample";
+const SOURCES: Source[] = ["ocr", "text", "manual", "bank_reply", "ack", "sample"];
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 export type TxnField = "amountPaise" | "occurredAt" | "bankAlertAt";
 export type CaseField = "reportedToBankAt" | "reportedToNcrpAt" | "ncrpAckNumber" | "recoveredPaise" | "bankRespondedAt";
 export type FieldKey = TxnField | CaseField;
@@ -327,8 +329,13 @@ export function investigate(model: CaseModel, assessment: Assessment): Investiga
   });
   const byGroup = new Map<string, string[]>();
   for (const r of rows) byGroup.set(r.group, [...(byGroup.get(r.group) ?? []), r.txn.id]);
-  const amount = (id: string) => model.facts.transactions.find(t => t.id === id)?.amountPaise ?? 0;
-  const totalPaise = txns.reduce((s, t) => s + (Number.isInteger(t.amountPaise) && t.amountPaise > 0 ? t.amountPaise : 0), 0);
+  // Same validity rule the engine uses for `invalid.amount`: positive whole paise only.
+  const validAmount = (p: unknown): p is number => typeof p === "number" && Number.isInteger(p) && p > 0;
+  const amount = (id: string) => {
+    const p = model.facts.transactions.find(t => t.id === id)?.amountPaise;
+    return validAmount(p) ? p : 0;
+  };
+  const totalPaise = txns.reduce((s, t) => s + (validAmount(t.amountPaise) ? t.amountPaise : 0), 0);
   const recoveredPaise = Math.max(0, Math.round(model.facts.recoveredPaise ?? 0));
   const refs = new Map<string, string[]>();
   for (const t of txns) refs.set(normRef(t.id), [...(refs.get(normRef(t.id)) ?? []), t.id]);
@@ -499,7 +506,9 @@ function atDay(facts: CaseFacts, day: number, existing: string | null | undefine
   const first = earliestInstant(facts)!;
   const base = istDate(first)!;
   const date = new Date(Date.parse(`${base}T00:00:00Z`) + day * DAY_MS).toISOString().slice(0, 10);
-  const time = existing ? normalize("reportedToBankAt", existing).slice(11, 16) : normalize("occurredAt", first).slice(11, 16);
+  const fromExisting = existing ? normalize("reportedToBankAt", existing) : "";
+  // A date-only report has no time of day; mirror setField's deterministic midday fallback.
+  const time = /T\d{2}:\d{2}/.test(fromExisting) ? fromExisting.slice(11, 16) : existing ? "12:00" : normalize("occurredAt", first).slice(11, 16);
   return `${date}T${time}:00+05:30`;
 }
 
@@ -674,16 +683,92 @@ export function toStored(model: CaseModel): Record<string, unknown> {
   return out;
 }
 
-/** Restores a model from stored case facts. Unknown shapes are rejected. */
+/* Shape guards for untrusted stored payloads. Unknown keys are ignored, but malformed
+   known fields and prototype-pollution keys are rejected rather than carried into a model. */
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v) &&
+  (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+const isText = (v: unknown) => typeof v === "string";
+const isNullableText = (v: unknown) => v === null || isText(v);
+const optionalArray = (v: unknown, ok: (x: unknown) => boolean) => v === undefined || (Array.isArray(v) && v.every(ok));
+const optionalMap = (v: unknown, ok: (x: unknown) => boolean) => v === undefined || (isPlainObject(v) && Object.values(v).every(ok));
+
+function safeShape(v: unknown, path = new Set<object>()): boolean {
+  if (Array.isArray(v)) {
+    if (path.has(v) || Object.keys(v).some(k => UNSAFE_KEYS.has(k))) return false;
+    path.add(v);
+    const ok = v.every(x => safeShape(x, path));
+    path.delete(v);
+    return ok;
+  }
+  if (!isPlainObject(v)) return true;
+  if (path.has(v)) return false;
+  path.add(v);
+  const ok = Object.keys(v).every(k => !UNSAFE_KEYS.has(k) && safeShape(v[k], path));
+  path.delete(v);
+  return ok;
+}
+function validStoredTxn(v: unknown): boolean {
+  return isPlainObject(v) && isText(v.id) && isText(v.occurredAt) &&
+    typeof v.amountPaise === "number" && Number.isFinite(v.amountPaise) &&
+    (v.bankAlertAt === undefined || isNullableText(v.bankAlertAt)) &&
+    (v.crossBorder === undefined || v.crossBorder === null || typeof v.crossBorder === "boolean");
+}
+function validCandidate(v: unknown): boolean {
+  return isPlainObject(v) && isText(v.id) &&
+    [...TXN_FIELDS, ...CASE_FIELDS].includes(v.field as FieldKey) &&
+    (v.txnId === null || isText(v.txnId)) &&
+    (isText(v.value) || (typeof v.value === "number" && Number.isFinite(v.value))) &&
+    SOURCES.includes(v.source as Source) &&
+    ["open", "accepted", "rejected"].includes(v.status as string);
+}
+function validHistory(v: unknown): boolean {
+  return isPlainObject(v) && isText(v.at) && isText(v.reason) &&
+    (v.detail === undefined || isText(v.detail)) && (v.facts === undefined || isPlainObject(v.facts));
+}
+function validBankReply(v: unknown): boolean {
+  return isPlainObject(v) && isNullableText(v.receivedOn) && isText(v.text) && isText(v.cls);
+}
+function validFile(v: unknown): boolean {
+  return isPlainObject(v) && isText(v.name) && isText(v.sha256) && isText(v.at) &&
+    (v.kind === undefined || v.kind === "screenshot" || v.kind === "text");
+}
+function validTxnMeta(v: unknown): boolean {
+  return isPlainObject(v) && isText(v.group) &&
+    (v.payee === undefined || isNullableText(v.payee)) && (v.noRef === undefined || typeof v.noRef === "boolean");
+}
+
+/** Restores a model from stored case facts. Malformed or corrupt shapes are rejected. */
 export function restoreModel(stored: Record<string, unknown>): CaseModel | null {
-  const ws = stored?.ws as Partial<CaseModel> | undefined;
-  if (!ws || ws.v !== 1 || !Array.isArray(stored.transactions)) return null;
+  if (!isPlainObject(stored) || !safeShape(stored) || !Array.isArray(stored.transactions) || !stored.transactions.every(validStoredTxn)) return null;
+  for (const k of ["bankCategory", "accountType", "holderType", "fault", "reportedToBankAt", "reportedToNcrpAt", "ncrpAckNumber", "bankRespondedAt"] as const) {
+    if (stored[k] !== undefined && stored[k] !== null && !isText(stored[k])) return null;
+  }
+  if (stored.recoveredPaise !== undefined && stored.recoveredPaise !== null &&
+    !(typeof stored.recoveredPaise === "number" && Number.isFinite(stored.recoveredPaise))) return null;
+  if (stored.compensationUsedBefore !== undefined && stored.compensationUsedBefore !== null && typeof stored.compensationUsedBefore !== "boolean") return null;
+  const ws = stored.ws;
+  if (!isPlainObject(ws) || ws.v !== 1) return null;
+  if (!optionalMap(ws.provenance, isText) ||
+      !optionalMap(ws.txnMeta, validTxnMeta) || !optionalArray(ws.candidates, validCandidate) ||
+      !optionalArray(ws.history, validHistory) || !optionalArray(ws.bankReplies, validBankReply) ||
+      !optionalMap(ws.done, isText) || !optionalMap(ws.drafts, isText) ||
+      !optionalArray(ws.files, validFile) ||
+      (ws.synthetic !== undefined && typeof ws.synthetic !== "boolean")) return null;
   const facts = {} as Record<string, unknown>;
   for (const k of FACT_KEYS) if (stored[k] !== undefined && stored[k] !== null) facts[k] = stored[k];
+  // Unknown source labels are untrusted data, not a reason to lose the case.
+  // They become a plain "manual" label before any markup interpolation.
+  const provenance: Record<string, Source> = {};
+  for (const [key, source] of Object.entries(ws.provenance ?? {})) {
+    provenance[key] = SOURCES.includes(source as Source) ? source as Source : "manual";
+  }
   return {
-    v: 1, facts: facts as unknown as CaseFacts, provenance: ws.provenance ?? {}, txnMeta: ws.txnMeta ?? {},
-    candidates: Array.isArray(ws.candidates) ? ws.candidates : [], history: Array.isArray(ws.history) ? ws.history.slice(-HISTORY_LIMIT) : [],
-    bankReplies: Array.isArray(ws.bankReplies) ? ws.bankReplies : [], done: ws.done ?? {}, drafts: ws.drafts ?? {},
-    files: Array.isArray(ws.files) ? ws.files : [], synthetic: Boolean(ws.synthetic),
+    v: 1, facts: facts as unknown as CaseFacts, provenance,
+    txnMeta: (ws.txnMeta ?? {}) as Record<string, TxnMeta>,
+    candidates: (ws.candidates ?? []) as Candidate[], history: ((ws.history ?? []) as HistoryEntry[]).slice(-HISTORY_LIMIT),
+    bankReplies: (ws.bankReplies ?? []) as BankReplyRecord[], done: (ws.done ?? {}) as Record<string, string>,
+    drafts: (ws.drafts ?? {}) as Partial<Record<DraftKind, string>>, files: (ws.files ?? []) as EvidenceFile[],
+    synthetic: ws.synthetic === true,
   };
 }

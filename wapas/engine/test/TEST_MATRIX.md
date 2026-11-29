@@ -10,7 +10,7 @@
 | Shared cases total | 120 | run as `shared fixtures` in both suites |
 | Deterministic invariant cases | 10,000 | shared generator in `dump_snapshots.ts`, mirrored in `backend/test_engine.py` |
 | Simulate checks inside invariant stream | 20 | every 500th case |
-| Rolled digests pinned | `assessment=df4bffaa`, `simulate=f5bff3af` | both suites and generated snapshots |
+| Rolled digests pinned | `assessment=d13be19b`, `simulate=6990b331` | both suites and generated snapshots |
 
 `dump_snapshots.ts` emits `cases`, `holdout`, `_counterfactual`, and `_invariant` to one temporary JSON file. `backend/test_engine.py` compares every fixture and holdout output against it with a full comparator, not a narrow subset. The comparator covers regimes, pathways (ordered list, including duplicate ids), `kind`/`regime`/`status`, amounts and caps, `txnIds`, citations and verification flags, conditions (text, met state, optional cite), notes, deadlines (id, regime, due date, label, cite, state, approximate flag), gaps, trace steps, `engineVersion`, `asOf`, `hypothetical`, and simulate changes. Python `None` is mapped to absent only for `amountPaise`, `liabilityCapPaise`, `note`, `from`, and `to`, mirroring JSON serialization; explicit `null` values such as trace `usedBefore` are compared exactly.
 

@@ -1,222 +1,110 @@
-# Three-minute demo script — exact recording scenes
+# Wapas — under-three-minute demo script
 
-Use this script as-is. It shows only synthetic data and only the live public URL. Do not show real payment details, personal email addresses, or repository identifiers.
+This is the final recorded-demo beat sheet. The run uses the current-law “Meera” case from `wapas/artifacts/workspace/DEMO_SCENARIO_V2.md`, in the browser at `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP` (replace `DEMO_TIMESTAMP` on recording day). Target: exactly 2 minutes 40 seconds of screen action plus a closing card, leaving headroom inside the three-minute limit.
 
-## Recording setup
+**Do not present this recording as a legal opinion.** Wapas is an administrative organiser. It does not promise a refund, does not determine liability, and tells the user the bank decides. The narration says “current RBI rules”, not a regulation year or section.
 
-- Browser: fresh profile or incognito; no extensions; 1440 × 900 viewport.
-- URL: <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP>
-- Replace `DEMO_TIMESTAMP` with the current epoch milliseconds. Press hard refresh once before recording.
-- Confirm `html lang="en"` on load. If a prior language choice persists, click the language toggle once to return to English.
-- Use the built-in **Load synthetic sample** button; never upload a real screenshot or voice file.
-- Record at 60 fps if possible; enable captions if narration is used.
-- Keep mouse movement slow and deliberate; zoom browser to 100%.
+## Timing at a glance
 
----
+| Time | Beat | What the viewer sees | Why it is in the demo |
+|---|---|---|---|
+| 0:00–0:15 | Landing and emergency strip | Landing page, the emergency helpline strip, `Start recovery` | Immediate safety-first framing; money-loss problem |
+| 0:15–0:35 | Sample and confirm | `Load synthetic sample` → labelled sample → `Show fields to check` → `I confirm these fields` | Fast input from a complaint screenshot, with a human confirmation gate |
+| 0:35–0:50 | Manual correction | `Enter manually`, amount `20000`, `Continue` | Creates the realistic memory-vs-evidence discrepancy |
+| 0:50–1:07 | Current-law questions | `I shared an OTP/PIN or approved a request`; `Yes`; `T−3 21:05`; ack `31511260012345`; `See my next step` | Deterministic current-law routing; no future-rule selector |
+| 1:07–1:25 | Workspace verdict | “You bear the loss until you tell the bank”; `Current RBI rules`; `Synthetic demo case — not real data` | Shows the issue in one sentence, not a law lecture |
+| 1:25–1:42 | Contradiction and blocked action | `Check my evidence` shows the two amounts; `What to do next` shows `Report to your bank` with `Resolve disputed facts first` | Proves constraints are enforced, not decorative |
+| 1:42–1:52 | Resolve the amount | `Use ₹18,400` → `Disputed fact resolved` in history | Shows self-correction with an audit trail |
+| 1:52–2:07 | Strategy and future twin | `What to do next`; set holder/compensation; tick future 2027; see `Part-compensation: 85%, up to ₹25,000`, ₹15,640, “Not your current legal position”; day 6 “Time limit passed” | Shows the current-law lane and the future lane side by side, with a non-legal warning |
+| 2:07–2:25 | Bank reply and appeal | `Understand bank reply` → `Fill sample reply` → `Classify and record reply`; `Ask for written reasons`; `Request written reasons` tab; `Save case securely` | Adapts to the counterparty's reply; no invented section or ombudsman advice |
+| 2:25–2:36 | Helper and packet | `Get family help` creates a read-only link; MRM-readiness checklist; `Important dates` `.ics`; `My documents` packet | Shows a shareable, inspectable outcome |
+| 2:36–2:40 | Closing card | Wapas name; “Administrative organiser — not legal advice. The bank decides.” | Ends inside three minutes with the boundary explicit |
 
-## Scene 1 — Cold open and live URL (0:00–0:12)
+`T−3` means three days before the recording date. Enter the date as `YYYY-MM-DD` using the browser's local date input; use the same day three days earlier for the 1930 report. Across the whole recording, display no hardcoded calendar date from an older demo.
 
-**Scene:** Browser chrome visible with the full live URL. Land on the Act screen.
+## Narrated script
 
-**Actions:**
-1. Show the URL bar for 2 seconds.
-2. Slowly scroll from the header to `#screen-act`.
-3. Hover briefly over **Start recovery**.
+### 0:00–0:15 — Landing and emergency strip
 
-**On-screen text to catch:** “Wapas”, “Five steps from panic to a plan”, “Start recovery”.
+**Say:** “Unauthorised UPI collect requests are a paperwork problem as much as a money problem. Wapas is an administrative organiser for that paperwork. It first puts the emergency strip on screen, then asks for the facts.”
 
-**Narration:** “This is Wapas, live on one AWS HTTPS link. It starts with what to do now, not with a form.”
+**Do:** Load `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP`. Show the header and emergency strip. Click `Start recovery` (`#toIntake`). Do not stay on the landing page longer than ten seconds.
 
-**Acceptance:** URL readable; no console devtools open; English default visible.
+### 0:15–0:35 — Sample and confirm
 
----
+**Say:** “I will use a labelled synthetic sample: a customer-fault collect of eighteen thousand four hundred rupees at seven ten PM, and a later collect of one thousand nine hundred thirty rupees. The sample's fields are suggested in the browser, and the user confirms them.”
 
-## Scene 2 — Act Now (0:12–0:28)
+**Do:** Click `Load synthetic sample` (`#loadSynthetic`). Show the synthetic note and prefilled fields. Click `Show fields to check` (`#extractFields`) and then `I confirm these fields` (`#confirmFields`). Do not claim OCR ran in this recording — the sample is pre-extracted and labelled.
 
-**Scene:** `#screen-act` at full width.
+### 0:35–0:50 — Manual correction
 
-**Actions:**
-1. Click **✓ I called 1930** (`.tick[data-event="ncrp"]`).
-2. Click **✓ I told the bank** (`.tick[data-event="bank"]`).
-3. Hold 1 second on the timestamped ticks.
-4. Click **Start recovery** (`#toIntake`).
+**Say:** “People remember round numbers. Here Meera remembers twenty thousand, while the evidence says eighteen four.”
 
-**Narration:** “The first screen records the two immediate reports. The rest of the journey only begins after that.”
+**Do:** Choose `Enter manually` (`[data-intake-mode="manual"]`), clear `Amount lost (₹)` (`#inAmount`) and type `20000`. Leave the other confirmed fields as they are. Do not submit this amount to a backend; it is browser state until the confirmed case is saved later.
 
-**Acceptance:** Both ticks visibly complete; intake screen appears.
+### 0:50–1:07 — Current-law questions
 
----
+**Say:** “Three current-law questions decide the administrative path: what happened, whether this was reported to the national helpline, and when.”
 
-## Scene 3 — Synthetic screenshot and field proposals (0:28–0:52)
+**Do:** Click `Continue` (`#toQuestions`). Keep `I shared an OTP/PIN or approved a request` selected (`input[name="fault"][value="customer"]`, the default). Set `Have you reported it to 1930 or cybercrime.gov.in?` to `Yes` (`input[name="didNcrp"][value="yes"]`). Set `When did you report it?` (`#inNcrpAt`) to `T−3 21:05`. Enter acknowledgement `31511260012345` (`#inAck`). Click `See my next step` (`#toWorkspace`).
 
-**Scene:** `#screen-intake`, upload mode active.
+### 1:07–1:25 — Workspace verdict
 
-**Actions:**
-1. Click **Load synthetic sample** (`#loadSynthetic`). Hold on the preview showing `SYNTHETIC SAMPLE — NOT A REAL PAYMENT`.
-2. Click **Suggest fields** (`#extractFields`).
-3. Wait for six `[data-extract-field]` chips to render.
-4. Point to `UTR: UPIREF123456789` and `Rs 18,500`.
+**Say:** “The workspace gives a plain verdict under current RBI rules: ‘You bear the loss until you tell the bank.’ Nothing here promises recovery; the bank decides.”
 
-**Narration:** “A labelled synthetic sample proposes six fields. These are suggestions only — the user checks every one.”
+**Do:** Show the overview verdict, the `Current RBI rules` chip and the `Synthetic demo case — not real data` badge. Do not mention a 2027 section on this screen.
 
-**Acceptance:** Six confirmable fields visible; no claim of OCR in this scene (it is the labelled sample path).
+### 1:25–1:42 — Contradiction and blocked action
 
----
+**Say:** “Evidence check catches the conflict. The complaint draft cannot go out with a disputed amount — Wapas marks the bank report as blocked while leaving the other routes open.”
 
-## Scene 4 — Browser-local OCR, optional (0:52–1:06)
+**Do:** Open `Check my evidence` (`#wsNav [data-module="evidence"]`). Show the contradiction card with values `₹18,400` from the sample and `₹20,000` entered manually, and the impact line “Your options stay the same”. Then open `What to do next` (`#wsNav [data-module="strategy"]`) and show the `Report to your bank` action with `Resolve disputed facts first` and class `Do another step first`. Do not click `Save` (`[data-record-save="report_bank"]`) or mark completion. Keep this beat under twenty seconds.
 
-**Scene:** Same intake card.
+### 1:42–1:52 — Resolve the amount
 
-**Actions:**
-1. Click **OCR the image (on device)** (`#ocrFields`).
-2. Show the loading/result state for 6–8 seconds.
-3. If the live run completes within the scene, hold on `UTR = UPIREF123456789`, `₹18,500 → 1850000 paise`, `2027-01-10T10:00`.
-4. If it does not complete, cut after the loading state and say the recorded live evidence is 4340 ms / 3-of-3.
+**Say:** “Choosing the evidence value resolves the conflict and records who changed it and when.”
 
-**Narration:** “When the user chooses OCR, Tesseract.js runs in the browser. The image is not uploaded.”
+**Do:** Return to `Check my evidence`, click `Use ₹18,400` in the contradiction card (`.ev-card [data-resolve][data-value="1"]`), then open `Change my answers` history and show `Disputed fact resolved`. Do not claim automated OCR correction happened here.
 
-**Acceptance:** Do not call this an AWS integration or a general accuracy claim.
+### 1:52–2:07 — Strategy and future twin
 
----
+**Say:** “Strategy separates what is available now from a clearly labelled future simulation. For the current case Wapas keeps the 1930 and bank routes. In the future lane, it shows a possible part-compensation — ₹15,640, eighty-five percent of eighteen four — and prints the warning: ‘Not your current legal position.’ Day six is flagged as a passed time limit.”
 
-## Scene 5 — Confirmation boundary (1:06–1:18)
+**Do:** Open `What to do next` (`#wsNav [data-module="strategy"]`) and show 1930 and bank reporting remain available. Then open `What if?` (`#wsNav [data-module="twin"]`). Set `Account holder` (`[data-twin-field="holderType"]`) to `Individual` and `Claimed 2027 compensation before?` (`[data-twin-field="compensationUsedBefore"]`) to `No`. Tick `Same facts under the 2027 Directions` (`[data-twin-field="future2027"]`) and read the sub-label `Future regulatory simulation`. Show `Part-compensation: 85%, up to ₹25,000`, ₹15,640, and the warning “Not your current legal position” in `If things were different`; show `Your real case` still under current rules. Open day `6` (`.tw-day[data-day="6"]`) and show `Time limit passed` with `Reported to the bank within 5 calendar days`. Never present ₹15,640 as money this user is owed today.
 
-**Scene:** Suggestion chips and confirmation row.
+### 2:07–2:25 — Bank reply and appeal
 
-**Actions:**
-1. Click `#confirmFields`.
-2. Show `#inUtr` populated with `UPIREF123456789`.
-3. Check `#factsConfirmed`.
-4. Click **Confirm details and continue** (`#toQuestions`).
+**Say:** “When the bank rejects, Wapas turns the reply into the next administrative step: ask for written reasons, check the ombudsman's current waiting time, and prepare a draft from the facts already in the case.”
 
-**Narration:** “Only after confirmation do these values become facts for the rule engine.”
+**Do:** Open `Understand bank reply` (`#wsNav [data-module="bank"]`), click `Fill sample reply` (`#bankSample`) and `Classify and record reply` (`#analyseReply`). Show `Rejected`, `The bank decides.`, `Ask for written reasons` as an available next step, and the ombudsman step with “Check RBI's current waiting time before you file — Wapas does not confirm it.” Open `Write a complaint` (`#wsNav [data-module="appeals"]`), select `Request written reasons` (`[data-kind="reasons"]`), confirm `UPI634100218893` appears, then click `Save case securely` (`#wsSaveBtn`). Do not read out a regulation number; do not say Wapas confirms ombudsman eligibility.
 
-**Acceptance:** No unconfirmed suggestion is presented as a decision input.
+### 2:25–2:36 — Helper and packet
 
----
+**Say:** “A helper can see the case without the user's login; the case owner controls the link. Then the packet and calendar reminder make the work finishable offline.”
 
-## Scene 6 — Questions (1:18–1:34)
+**Do:** Open `Get family help` (`#wsNav [data-module="family"]`), click `Create read-only link` (`#fmCreate`), show the URL (`#fmUrl`) briefly without lingering on the token. Open `What to do next` (`#wsNav [data-module="strategy"]`) and show the MRM-readiness checklist under the frozen-money action: 14-digit acknowledgement number, PAN, refund bank details, indemnity bond, `cybercrime.gov.in` link. Open `Important dates` (`#wsNav [data-module="deadlines"]`) and click `Add to calendar (.ics)` (`#downloadIcs`). Open `My documents` (`#wsNav [data-module="packet"]`) and click `Download .txt` (`#downloadPacket`). Do not display a token in a saved screenshot or say the helper link never expires.
 
-**Scene:** `#screen-questions`.
+### 2:36–2:40 — Closing card
 
-**Actions:**
-1. Show the bank category, account type, fault, holder type and prior-compensation controls.
-2. Keep the defaults: commercial bank, savings, customer fault, individual, no prior compensation.
-3. Select the customer-fault radio if needed.
-4. Click **See my rights** (`#toTimeline`).
+**Say:** “Wapas does not decide who is liable. It keeps the facts, rules, deadlines and next actions in one place, so a person can act before a window closes.”
 
-**Narration:** “Five facts decide which pathways can apply. Unknown values are never invented.”
+**Do:** Hold the closing card: **Wapas — administrative organiser, not legal advice. The bank decides.**
 
-**Acceptance:** Timeline loads with at least five `.path-row` elements.
+## Pre-recording checklist
 
----
-
-## Scene 7 — Rights timeline and counterfactual (1:34–1:58)
-
-**Scene:** `#screen-timeline`.
-
-**Actions:**
-1. Hold on `#verdict` for 3 seconds.
-2. Scroll slowly to `.path-row` list and `#deadlineList`.
-3. Move `#daySlider` from day 2 to day 5, then back to day 2.
-4. Hold on `#diff` showing the status/amount change.
-
-**Narration:** “The engine shows the current position and a hypothetical: what changes if the report happened on a different day. It is still the bank's decision.”
-
-**Acceptance:** Verdict text nonempty; pathways and deadline list visible; counterfactual text updates.
-
----
-
-## Scene 8 — Regime switch and trace (1:58–2:14)
-
-**Scene:** Same timeline.
-
-**Actions:**
-1. Click `#regimeToggle` once to show the 2017 rules view.
-2. Point to the approximate deadline label.
-3. Click **Show trace** (`#showTrace`) and hold on one `ruleId · cite` row.
-4. Toggle back to 2027 rules.
-
-**Narration:** “The regime is selected per transaction. Every result keeps its rule identifier and paragraph trail.”
-
-**Acceptance:** `R2017` pill and approximate flag visible; trace opens.
-
----
-
-## Scene 9 — Bank reply analyser (2:14–2:28)
-
-**Scene:** `#screen-bank`.
-
-**Actions:**
-1. Click **Did the bank reply?** (`#toBank`).
-2. Click **Fill sample reply** (`#bankSample`).
-3. Click **Analyse reply** (`#analyseReply`).
-4. Hold on the classified result and `bank_decides` caveat.
-
-**Narration:** “A bank reply is classified by deterministic rules. The result is evidence and next steps, not a promise.”
-
-**Acceptance:** `#bankReplyOut` populated; no model call shown or implied.
-
----
-
-## Scene 10 — Gaps, packet and reminders (2:28–2:45)
-
-**Scene:** `#screen-gaps` then `#screen-packet`.
-
-**Actions:**
-1. Click **Next: evidence** (`#toGaps`); hold on gap IDs/severities.
-2. Click **Build the case packet** (`#toPacket`).
-3. Show the complaint text for 4 seconds.
-4. Point to the truncated SHA-256 line in `#hashInfo`.
-5. Click **Calendar file (.ics)** (`#downloadIcs`); show the download chip.
-
-**Narration:** “Missing evidence is explicit. The packet carries deadlines, citations and an evidence hash, with a calendar file for follow-up.”
-
-**Acceptance:** Packet text and hash line visible; ICS download triggered.
-
----
-
-## Scene 11 — Privacy and language (2:45–2:55)
-
-**Scene:** `#screen-privacy`.
-
-**Actions:**
-1. Open privacy view via the bottom nav `/` or `data-go="privacy"`.
-2. Show the three statements: screenshot stays on device, typed text only goes to the deterministic parser, helper links create a short-lived session.
-3. Click the language toggle once to Hindi, then back to English.
-
-**Narration:** “The privacy boundary is visible in the product: on-device images, parser-only text, and short-lived helper access.”
-
-**Acceptance:** Both languages render; return to English for the final card.
-
----
-
-## Scene 12 — Final card (2:55–3:00)
-
-**Scene:** Static end card or browser tab on the Act screen.
-
-**Text on card:**
-
-```text
-Wapas — rules, not guesses.
-https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/
-Synthetic demo · bank decides · not legal advice
-```
-
-**Narration:** “Wapas: a calm path from a confusing payment to a checkable plan.”
-
-**Acceptance:** URL visible for at least 2 seconds; no unverifiable claim on screen.
-
----
-
-## Post-recording checklist
-
-- [ ] Duration is 3:00 ± 5 seconds.
-- [ ] Full URL visible at start and end.
-- [ ] No real PII, real payment data, or sensitive identifiers.
-- [ ] “Bank decides” and “not legal advice” stated or visible.
-- [ ] No claim that OCR/AI/speech is 100% accurate.
-- [ ] No claim that Bedrock, Transcribe, CloudFront or SES are working.
-- [ ] Demo uses the 2027 customer-fault sample consistently.
-- [ ] Captions checked; audio not clipping.
-- [ ] Final file stored locally; no public upload without approval.
+1. Use the cache-busted URL above and confirm the current UI loads (not a cached old build).
+2. Set the browser date input to `T−3` relative to the recording day; do not type a date from this script.
+3. Keep the browser at a readable zoom; no terminal, code editor or backend console appears in the recording.
+4. Confirm the synthetic badge is visible whenever sample data is on screen.
+5. Confirm the future warning is visible whenever part-compensation is on screen.
+6. Keep the helper token off screen after creation; do not put it in the final PDF or screenshots.
+7. Stop at or before 2:40. The closing card is the last frame.
+8. Do not commit, push or deploy as part of recording preparation.
+
+## Guardrails for the recorded narration
+
+- Say “current RBI rules”; never cite a section number in the main recording.
+- Say “possible under a future regulatory simulation”; never say “you will get 85%”.
+- Say “the bank decides”; never say “we recover your money” or “guaranteed refund”.
+- Say “labelled synthetic sample”; never imply a real customer case is shown.
+- Say “admin checks passed” only when quoting evidence outside the recording; the demo itself stays on product behaviour.

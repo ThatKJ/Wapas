@@ -1,0 +1,864 @@
+{
+  "version": "1.0.0",
+  "checkpoint": "7311f94",
+  "provenance": {
+    "method": "Expectations below were hand-written from written rule text only: docs/ENGINE_CONTRACT.md, engine/src/types.ts, engine/rules/packs.json, and the documented invariants in engine/src/workspace.ts. No implementation output or existing test output was used to derive an expected value.",
+    "sources": [
+      "docs/ENGINE_CONTRACT.md (regime cutover, calendar windows, money formula, gap ids, pathway statuses, counterfactual immutability)",
+      "engine/src/types.ts (integer paise, instants with offset, 14-digit acknowledgement, status vocabulary)",
+      "engine/rules/packs.json (2017/2027 windows, caps, response deadlines, compensation bounds)",
+      "engine/src/workspace.ts documented contracts (contradiction impact ranking, blocksDocuments, never-block emergency reporting, history snapshots, twin isolation, citation verification)"
+    ]
+  },
+  "profiles": {
+    "p17_customer": {
+      "transactions": [
+        { "id": "WHREF20261126A", "occurredAt": "2026-11-26T19:10:00+05:30", "amountPaise": 1000000, "bankAlertAt": "2026-11-26T19:10:00+05:30" }
+      ],
+      "bankCategory": "commercial",
+      "accountType": "savings",
+      "holderType": "individual",
+      "fault": "customer",
+      "reportedToBankAt": "2026-11-27T11:00:00+05:30",
+      "reportedToNcrpAt": "2026-11-26T21:00:00+05:30",
+      "ncrpAckNumber": "31511260012345",
+      "recoveredPaise": 0,
+      "compensationUsedBefore": false
+    },
+    "p27_customer": {
+      "transactions": [
+        { "id": "WHREF20270110A", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 1000000 }
+      ],
+      "bankCategory": "commercial",
+      "accountType": "savings",
+      "holderType": "individual",
+      "fault": "customer",
+      "reportedToBankAt": "2027-01-12T10:00:00+05:30",
+      "reportedToNcrpAt": "2027-01-12T10:00:00+05:30",
+      "ncrpAckNumber": "12345678901234",
+      "recoveredPaise": 0,
+      "compensationUsedBefore": false
+    },
+    "p27_unreported": {
+      "transactions": [
+        { "id": "WHREF20270110A", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 1000000 }
+      ],
+      "bankCategory": "commercial",
+      "accountType": "savings",
+      "holderType": "individual",
+      "fault": "customer",
+      "reportedToBankAt": null,
+      "reportedToNcrpAt": null,
+      "ncrpAckNumber": null,
+      "recoveredPaise": 0,
+      "compensationUsedBefore": null
+    },
+    "p17_bank_cutover": {
+      "transactions": [
+        { "id": "WHREF20261231A", "occurredAt": "2026-12-31T23:59:00+05:30", "amountPaise": 500000 }
+      ],
+      "bankCategory": "commercial",
+      "accountType": "savings",
+      "holderType": "individual",
+      "fault": "bank",
+      "reportedToBankAt": "2027-01-01T09:00:00+05:30",
+      "reportedToNcrpAt": "2027-01-01T09:30:00+05:30",
+      "ncrpAckNumber": "11111111111111",
+      "recoveredPaise": 0,
+      "compensationUsedBefore": false
+    },
+    "p27_bank_cutover": {
+      "transactions": [
+        { "id": "WHREF20270101A", "occurredAt": "2027-01-01T00:01:00+05:30", "amountPaise": 500000 }
+      ],
+      "bankCategory": "commercial",
+      "accountType": "savings",
+      "holderType": "individual",
+      "fault": "bank",
+      "reportedToBankAt": "2027-01-01T09:00:00+05:30",
+      "reportedToNcrpAt": "2027-01-01T09:30:00+05:30",
+      "ncrpAckNumber": "11111111111111",
+      "recoveredPaise": 0,
+      "compensationUsedBefore": false
+    },
+    "p_mixed": {
+      "transactions": [
+        { "id": "WHREF20261231A", "occurredAt": "2026-12-31T23:59:00+05:30", "amountPaise": 500000 },
+        { "id": "WHREF20270102A", "occurredAt": "2027-01-02T10:00:00+05:30", "amountPaise": 500000 }
+      ],
+      "bankCategory": "commercial",
+      "accountType": "savings",
+      "holderType": "individual",
+      "fault": "customer",
+      "reportedToBankAt": "2027-01-03T10:00:00+05:30",
+      "reportedToNcrpAt": "2027-01-03T10:00:00+05:30",
+      "ncrpAckNumber": "22222222222222",
+      "recoveredPaise": 0,
+      "compensationUsedBefore": false
+    }
+  },
+  "cases": [
+    {
+      "id": "WH01",
+      "category": "contradictions",
+      "label": "multiple simultaneous contradictions ranked by decision impact",
+      "justification": "Three independent disputed fields must each be reported. A bank report moved from 12 Jan to 16 Jan is 6 calendar days after 10 Jan, so the 76M/76T 5-day window closes (pathway), both the report and 45-day response deadlines move (deadline), and the compensation money disappears because the window is closed (amount). A disputed amount changes only the 85% compensation money (amount). A different acknowledgement is informational (76T needs the 14-digit number; I4C restoration needs it). A fourth candidate agreeing with the confirmed amount corroborates rather than conflicts. Ranking is pathway, deadline, amount, information, none.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "model": {
+        "candidates": [
+          { "id": "WH01-BANK", "field": "reportedToBankAt", "txnId": null, "value": "2027-01-16", "source": "bank_reply", "status": "open" },
+          { "id": "WH01-AMT", "field": "amountPaise", "txnId": "WHREF20270110A", "value": 1200000, "source": "manual", "status": "open" },
+          { "id": "WH01-ACK", "field": "ncrpAckNumber", "txnId": null, "value": "99999999999999", "source": "ack", "status": "open" },
+          { "id": "WH01-AGREE", "field": "amountPaise", "txnId": "WHREF20270110A", "value": 1000000, "source": "text", "status": "open" }
+        ]
+      },
+      "expect": {
+        "contradictions": [
+          {
+            "key": "case:reportedToBankAt",
+            "field": "reportedToBankAt",
+            "impacts": ["pathway", "deadline", "amount"],
+            "values": ["2027-01-12T10:00:00+05:30", "2027-01-16"],
+            "affectedPathways": ["R2027.compensation"],
+            "affectedDeadlines": ["R2027.bank_response", "R2027.report_bank"],
+            "blocksDocuments": true
+          },
+          {
+            "key": "WHREF20270110A:amountPaise",
+            "field": "amountPaise",
+            "impacts": ["amount"],
+            "values": [1000000, 1200000],
+            "affectedPathways": ["R2027.compensation"],
+            "affectedDeadlines": [],
+            "blocksDocuments": true
+          },
+          {
+            "key": "case:ncrpAckNumber",
+            "field": "ncrpAckNumber",
+            "impacts": ["information"],
+            "values": ["12345678901234", "99999999999999"],
+            "affectedPathways": [],
+            "affectedDeadlines": [],
+            "blocksDocuments": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WH02",
+      "category": "resolve",
+      "label": "accepting one disputed amount updates facts, statuses, provenance and history only in the returned model",
+      "justification": "A proposed value is never applied until accepted. Resolution must set the chosen value, accept candidates carrying it, reject the others, record the origin of the confirmed value, append one history entry with a facts snapshot, and leave the input model untouched.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "model": {
+        "candidates": [
+          { "id": "WH02-MANUAL", "field": "amountPaise", "txnId": "WHREF20270110A", "value": 1200000, "source": "manual", "status": "open" },
+          { "id": "WH02-TEXT", "field": "amountPaise", "txnId": "WHREF20270110A", "value": 1000000, "source": "text", "status": "open" }
+        ]
+      },
+      "expect": {
+        "resolve": {
+          "chosenValue": 1200000,
+          "statuses": { "WH02-MANUAL": "accepted", "WH02-TEXT": "rejected" },
+          "provenance": "manual",
+          "historyLastReason": "resolved",
+          "historyFirstAmount": 1000000,
+          "originalCandidateStatus": "open",
+          "originalAmount": 1000000,
+          "contradictionsAfter": 0
+        }
+      }
+    },
+    {
+      "id": "WH03",
+      "category": "investigate",
+      "label": "financial aggregation error: recovery greater than the loss",
+      "justification": "Outstanding loss cannot be negative, so it is floored at zero. The contract raises conflict.recovered_exceeds_loss when recovered exceeds total loss and makes affected computed pathways conditional rather than throwing; compensation is therefore conditional, not likely. Net is floored at zero, so 85% of net is zero paise (a computed amount), not an absent amount.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "factsPatch": { "recoveredPaise": 1200000 },
+      "expect": {
+        "inv": {
+          "totalPaise": 1000000,
+          "recoveredPaise": 1200000,
+          "outstandingPaise": 0,
+          "regimes": ["R2027"],
+          "groups": [{ "name": "A", "txnIds": ["WHREF20270110A"], "totalPaise": 1000000 }],
+          "duplicateRefs": [],
+          "rows": [{ "id": "WHREF20270110A", "regime": "R2027", "group": "A", "gapMinutes": null, "possibleDuplicateOf": null }]
+        },
+        "assessGaps": ["conflict.recovered_exceeds_loss"],
+        "compensationStatus": "conditional",
+        "compensationAmount": 0
+      }
+    },
+    {
+      "id": "WH04",
+      "category": "investigate",
+      "label": "duplicate reference is rejected; same amount within two minutes is only a possible duplicate",
+      "justification": "A transaction reference must be unique within a case and a normalised duplicate would double count, so addTransaction must refuse it and leave the model unchanged (WHREF-2026-1126-A is the same reference as WHREF20261126A once separators are stripped). Two different references with the same amount within two minutes are a heuristic investigation flag, not the engine conflict.duplicate_txn (which is only for a repeated id). Totals count each accepted transaction once.",
+      "asOf": "2026-11-29T09:00:00+05:30",
+      "profile": "p17_customer",
+      "addTxn": { "id": "UPIWH20261126B", "occurredAt": "2026-11-26T19:12:00+05:30", "amountPaise": 1000000 },
+      "addMeta": { "group": "A" },
+      "duplicateAddTxn": { "id": "WHREF-2026-1126-A", "occurredAt": "2026-11-26T19:15:00+05:30", "amountPaise": 500000 },
+      "expect": {
+        "duplicateAddError": "duplicate_reference",
+        "countAfterDuplicate": 2,
+        "inv": {
+          "totalPaise": 2000000,
+          "recoveredPaise": 0,
+          "outstandingPaise": 2000000,
+          "regimes": ["R2017"],
+          "groups": [{ "name": "A", "txnIds": ["WHREF20261126A", "UPIWH20261126B"], "totalPaise": 2000000 }],
+          "duplicateRefs": [],
+          "rows": [
+            { "id": "WHREF20261126A", "regime": "R2017", "group": "A", "gapMinutes": null, "possibleDuplicateOf": null },
+            { "id": "UPIWH20261126B", "regime": "R2017", "group": "A", "gapMinutes": 2, "possibleDuplicateOf": "WHREF20261126A" }
+          ]
+        },
+        "assessGaps": [],
+        "compensationStatus": null,
+        "compensationAmount": null
+      }
+    },
+    {
+      "id": "WH05",
+      "category": "investigate",
+      "label": "partial refund reduces 2027 compensation to 85% of net",
+      "justification": "Contract: net = sum of covered R2027 amounts − recoveredPaise, floored at zero; compensation = floor(85 × net / 100), capped at ₹25,000. With ₹10,000 disputed and ₹3,000 already recovered, net is ₹7,000 and 85% is ₹7,000 × 85 / 100 = 5,950 rupees = 595,000 paise. All eligibility conditions remain met, so status is likely.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "factsPatch": { "recoveredPaise": 300000 },
+      "expect": {
+        "inv": {
+          "totalPaise": 1000000,
+          "recoveredPaise": 300000,
+          "outstandingPaise": 700000,
+          "regimes": ["R2027"],
+          "groups": [{ "name": "A", "txnIds": ["WHREF20270110A"], "totalPaise": 1000000 }],
+          "duplicateRefs": [],
+          "rows": [{ "id": "WHREF20270110A", "regime": "R2027", "group": "A", "gapMinutes": null, "possibleDuplicateOf": null }]
+        },
+        "assessGaps": [],
+        "compensationStatus": "likely",
+        "compensationAmount": 595000
+      }
+    },
+    {
+      "id": "WH06",
+      "category": "strategy",
+      "label": "partial bank reply keeps the balance claim actionable",
+      "justification": "A PARTIAL reply is an unfavourable response: the bank has been approached, so await_bank is done, the unpaid balance must still be claimed (ask_balance is now and depends on await_bank), and ombudsman escalation becomes available but its timing is marked unverified because waiting periods are not encoded.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "factsPatch": { "recoveredPaise": 300000 },
+      "bankReplyClass": "PARTIAL",
+      "actionIds": ["report_1930", "report_bank", "await_bank", "ask_balance", "ombudsman"],
+      "expect": {
+        "strategy": {
+          "nextAction": "ask_balance",
+          "actions": [
+            { "id": "report_1930", "cls": "done", "dependsOn": [] },
+            { "id": "report_bank", "cls": "done", "dependsOn": [] },
+            { "id": "await_bank", "cls": "done", "dependsOn": ["report_bank"] },
+            { "id": "ask_balance", "cls": "now", "dependsOn": ["await_bank"] },
+            { "id": "ombudsman", "cls": "parallel", "dependsOn": ["report_bank", "await_bank"], "timingUnverified": true }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WH07",
+      "category": "draft",
+      "label": "partial refund is disclosed in the appeal draft without hiding the outstanding balance",
+      "justification": "A complaint must state the total disputed, the amount already recovered and the outstanding amount so the bank cannot treat the claim as fully settled. For a commercial 2027 case the acknowledgement request under para 76I is verified and may be cited.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "factsPatch": { "recoveredPaise": 300000 },
+      "draftChecks": [
+        {
+          "kind": "complaint",
+          "lang": "en",
+          "today": "2027-01-22",
+          "expect": {
+            "appropriate": true,
+            "includes": ["Total disputed: ₹10,000", "already recovered", "₹3,000", "outstanding", "₹7,000", "76I"],
+            "excludes": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "WH08",
+      "category": "strategy",
+      "label": "full recovery removes the balance claim",
+      "justification": "When recoveredPaise equals the total loss there is no outstanding balance, so ask_balance must not appear; a PARTIAL reply still makes ombudsman escalation available. The first remaining parallel action is money_restoration (the 14-digit acknowledgement is present and 1930 was reported).",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "factsPatch": { "recoveredPaise": 1000000 },
+      "bankReplyClass": "PARTIAL",
+      "actionIds": ["ask_balance", "ombudsman", "money_restoration"],
+      "expect": {
+        "strategy": {
+          "nextAction": "money_restoration",
+          "actions": [
+            { "id": "ask_balance", "cls": null, "dependsOn": [] },
+            { "id": "ombudsman", "cls": "parallel", "dependsOn": ["report_bank", "await_bank"], "timingUnverified": true },
+            { "id": "money_restoration", "cls": "parallel", "dependsOn": ["record_ack"] }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WH09",
+      "category": "regime",
+      "label": "current/pre-cutover: 2026-12-31 IST is the 2017 circular",
+      "justification": "Contract: the IST calendar date of occurredAt before 2027-01-01 selects R2017. Bank deficiency gives full reversal under para 6(a) irrespective of reporting; asOf does not change the transaction's regime.",
+      "asOf": "2027-01-02T09:00:00+05:30",
+      "profile": "p17_bank_cutover",
+      "baseTxnIds": ["WHREF20261231A"],
+      "expect": {
+        "regime": {
+          "regimes": [{ "txnId": "WHREF20261231A", "regime": "R2017" }],
+          "investigationRegimes": ["R2017"],
+          "pathwayStatuses": {
+            "R2017.zero_liability.bank": "likely",
+            "freeze_restoration": "guidance",
+            "ombudsman": "guidance"
+          },
+          "diffRegimes": [],
+          "material": false
+        }
+      }
+    },
+    {
+      "id": "WH10",
+      "category": "regime",
+      "label": "future/post-cutover: 2027-01-01 IST is the 2027 Directions",
+      "justification": "Contract: on or after 2027-01-01 the transaction is R2027. Bank deficiency gives full reversal under 76L; the same facts one minute earlier would be R2017, so the label is fixed by IST date only.",
+      "asOf": "2027-01-02T09:00:00+05:30",
+      "profile": "p27_bank_cutover",
+      "baseTxnIds": ["WHREF20270101A"],
+      "expect": {
+        "regime": {
+          "regimes": [{ "txnId": "WHREF20270101A", "regime": "R2027" }],
+          "investigationRegimes": ["R2027"],
+          "pathwayStatuses": {
+            "R2027.zero_liability.bank": "likely",
+            "freeze_restoration": "guidance",
+            "ombudsman": "guidance"
+          },
+          "diffRegimes": [],
+          "material": false
+        }
+      }
+    },
+    {
+      "id": "WH11",
+      "category": "regime",
+      "label": "one case may mix R2017 and R2027; adding a 2027 transaction changes regimes",
+      "justification": "Each transaction is evaluated under its own regime and a case may mix them. Investigation rows are chronological so the 2017 transaction precedes the 2027 one. Comparing the 2017-only facts with the mixed facts must record a new R2027 regime for the added transaction and be material.",
+      "asOf": "2027-01-10T09:00:00+05:30",
+      "profile": "p_mixed",
+      "baseTxnIds": ["WHREF20261231A"],
+      "expect": {
+        "regime": {
+          "regimes": [
+            { "txnId": "WHREF20261231A", "regime": "R2017" },
+            { "txnId": "WHREF20270102A", "regime": "R2027" }
+          ],
+          "investigationRegimes": ["R2017", "R2027"],
+          "pathwayStatuses": {
+            "R2017.customer_liable": "likely",
+            "R2017.bank_waiver": "guidance",
+            "R2027.customer_liable": "likely",
+            "R2027.compensation": "likely",
+            "R2027.bank_waiver": "guidance",
+            "freeze_restoration": "guidance",
+            "ombudsman": "guidance"
+          },
+          "diffRegimes": [{ "txnId": "WHREF20270102A", "from": null, "to": "R2027" }],
+          "material": true
+        }
+      }
+    },
+    {
+      "id": "WH12",
+      "category": "twin",
+      "label": "future2027 twin shifts whole years and leaves confirmed facts untouched",
+      "justification": "The counterfactual contract says base is never mutated and future2027 shifts facts by whole years into the 2027 Directions. A 26 Nov 2026 transaction needs one year to reach 2027; the asOf instant and every recorded timestamp shift with it. bankReportDay is measured from the earliest transaction's IST date.",
+      "asOf": "2026-11-29T09:00:00+05:30",
+      "profile": "p17_customer",
+      "controls": { "bankReportDay": 1, "future2027": true },
+      "expect": {
+        "twin": {
+          "shiftedYears": 1,
+          "asOfDate": "2027-11-29",
+          "txnDates": ["2027-11-26"],
+          "reportedToBankAt": "2027-11-27T11:00:00+05:30",
+          "reportedToNcrpAt": "2027-11-26T21:00:00+05:30",
+          "recoveredPaise": 0,
+          "dayBank": 1,
+          "bankReportParseable": true,
+          "originalUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "WH13",
+      "category": "twin",
+      "label": "twin controls null out a report and change recovery without mutating the original",
+      "justification": "Hypothetical controls apply only to the returned facts. ncrpReportDay:null means no 1930 report in the twin; recoveredPaise is money and must not be shifted or clamped when nonnegative. A case already under R2027 shifts zero years.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "controls": { "ncrpReportDay": null, "recoveredPaise": 500000 },
+      "expect": {
+        "twin": {
+          "shiftedYears": 0,
+          "asOfDate": "2027-01-22",
+          "txnDates": ["2027-01-10"],
+          "reportedToBankAt": "2027-01-12T10:00:00+05:30",
+          "reportedToNcrpAt": null,
+          "recoveredPaise": 500000,
+          "dayBank": 2,
+          "bankReportParseable": true,
+          "originalUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "WH14",
+      "category": "history",
+      "label": "assessment history keeps the last 15 snapshots, not the first",
+      "justification": "HistoryEntry stores the facts at each change and the workspace declares a 15-entry limit. After creation plus 20 recorded changes there are 21 entries, so the oldest six are dropped and the retained window starts at change 6; each retained entry must still carry its own facts, not a live reference to the newest facts.",
+      "asOf": "2026-11-29T09:00:00+05:30",
+      "profile": "p17_customer",
+      "repeats": 20,
+      "expect": {
+        "history": {
+          "length": 15,
+          "limit": 15,
+          "first": "c6",
+          "last": "c20",
+          "snapshotAtC10": 10000,
+          "final": 20000
+        }
+      }
+    },
+    {
+      "id": "WH15",
+      "category": "strategy",
+      "label": "emergency reporting is never delayed or blocked",
+      "justification": "The workspace contract states emergency reporting is never delayed or blocked and the engine contract says report to 1930 immediately and always shows freeze/ombudsman guidance. With no reports recorded, both report actions are now with no dependencies, they are the next action, money restoration needs the 1930 report, and ombudsman needs the bank approach.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_unreported",
+      "actionIds": ["report_1930", "report_bank", "money_restoration", "ombudsman"],
+      "expect": {
+        "strategy": {
+          "nextAction": "report_1930",
+          "actions": [
+            { "id": "report_1930", "cls": "now", "dependsOn": [] },
+            { "id": "report_bank", "cls": "now", "dependsOn": [] },
+            { "id": "money_restoration", "cls": "blocked", "dependsOn": ["report_1930"], "reason": "needs_1930" },
+            { "id": "ombudsman", "cls": "blocked", "dependsOn": ["report_bank", "await_bank"], "reason": "needs_bank_report", "timingUnverified": true }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WH16",
+      "category": "strategy",
+      "label": "disputed facts block documents but not emergency reporting",
+      "justification": "blocksDocuments is true for every contradiction: written documents must not quote a disputed value. The dependency graph therefore blocks written_complaint on resolve actions while report_1930/report_bank remain now with no dependencies and still win as the next action.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_unreported",
+      "model": {
+        "candidates": [
+          { "id": "WH16-AMT", "field": "amountPaise", "txnId": "WHREF20270110A", "value": 1200000, "source": "manual", "status": "open" }
+        ]
+      },
+      "actionIds": ["report_1930", "report_bank", "written_complaint", "resolve:WHREF20270110A:amountPaise"],
+      "expect": {
+        "strategy": {
+          "nextAction": "report_1930",
+          "actions": [
+            { "id": "report_1930", "cls": "now", "dependsOn": [] },
+            { "id": "report_bank", "cls": "now", "dependsOn": [] },
+            { "id": "written_complaint", "cls": "blocked", "dependsOn": ["resolve:WHREF20270110A:amountPaise"], "reason": "disputed_facts" },
+            { "id": "resolve:WHREF20270110A:amountPaise", "cls": "clarify", "dependsOn": [] }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WH17",
+      "category": "strategy",
+      "label": "bank rejection unlocks reasons, rejection response and ombudsman with unverified timing",
+      "justification": "Contract guidance: escalate to the Ombudsman after the bank's response or deadline, and waiting periods are not encoded. A rejection is an unfavourable response, so request_reasons is now, respond_rejection is parallel, both depend on await_bank being approached, and ombudsman carries timingUnverified.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "bankReplyClass": "REJECTED_NEGLIGENCE",
+      "actionIds": ["await_bank", "request_reasons", "respond_rejection", "ombudsman"],
+      "expect": {
+        "strategy": {
+          "nextAction": "request_reasons",
+          "actions": [
+            { "id": "await_bank", "cls": "done", "dependsOn": ["report_bank"] },
+            { "id": "request_reasons", "cls": "now", "dependsOn": ["await_bank"] },
+            { "id": "respond_rejection", "cls": "parallel", "dependsOn": ["await_bank"] },
+            { "id": "ombudsman", "cls": "parallel", "dependsOn": ["report_bank", "await_bank"], "timingUnverified": true }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WH18",
+      "category": "draft",
+      "label": "2017 appeal must not cite 2027 paragraph numbers",
+      "justification": "Paragraph numbers are verified only for commercial banks under the 2026 Directions; a 2017 circular case must cite the 2017 circular paragraphs (waiver para 9, resolution para 10) and never 76I/76K/76S. The customer-liability clause is never cited against the customer.",
+      "asOf": "2026-11-29T09:00:00+05:30",
+      "profile": "p17_customer",
+      "draftChecks": [
+        {
+          "kind": "reasons",
+          "lang": "en",
+          "today": "2026-11-29",
+          "expect": { "appropriate": true, "includes": ["WHREF20261126A", "para 10"], "excludes": ["76I", "76K", "76S"] }
+        },
+        {
+          "kind": "complaint",
+          "lang": "en",
+          "today": "2026-11-29",
+          "expect": { "appropriate": true, "includes": ["para 9"], "excludes": ["76I"] }
+        }
+      ]
+    },
+    {
+      "id": "WH19",
+      "category": "draft",
+      "label": "2027 commercial may cite 76I/76K/76S; a non-commercial bank may not",
+      "justification": "Contract: parallel directions exist for other bank categories but paragraph numbering is verified only for commercial banks. So the 2027 commercial complaint cites para 76I and the reasons draft cites 76K/76S, while the identical small-finance case must not quote those paragraph numbers.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "draftChecks": [
+        {
+          "kind": "complaint",
+          "lang": "en",
+          "today": "2027-01-22",
+          "expect": { "appropriate": true, "includes": ["76I"], "excludes": [] }
+        },
+        {
+          "kind": "reasons",
+          "lang": "en",
+          "today": "2027-01-22",
+          "expect": { "appropriate": true, "includes": ["76S", "76K"], "excludes": [] }
+        },
+        {
+          "kind": "reasons",
+          "lang": "en",
+          "today": "2027-01-22",
+          "factsPatch": { "bankCategory": "small_finance" },
+          "expect": { "appropriate": true, "includes": ["Small Finance Banks"], "excludes": ["76I", "76K", "76S", "para 76"] }
+        }
+      ]
+    },
+    {
+      "id": "WH20",
+      "category": "draft",
+      "label": "appeal drafts are gated on bank approach and unfavourable outcome",
+      "justification": "Contract guidance places Ombudsman escalation after the bank's response or deadline. A reasons request needs a bank report; a rejection response needs a rejection; an Ombudsman draft needs rejection, partial payment or a missed deadline. An unreported case fails the bank-approach gate with needs_bank_report.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "draftChecks": [
+        {
+          "kind": "ombudsman",
+          "lang": "en",
+          "today": "2027-01-22",
+          "expect": { "appropriate": false, "reason": "after_bank_reply", "includes": [], "excludes": [] }
+        },
+        {
+          "kind": "rejection",
+          "lang": "en",
+          "today": "2027-01-22",
+          "expect": { "appropriate": false, "reason": "needs_rejection", "includes": [], "excludes": [] }
+        },
+        {
+          "kind": "reasons",
+          "lang": "en",
+          "today": "2027-01-22",
+          "expect": { "appropriate": true, "includes": [], "excludes": [] }
+        },
+        {
+          "kind": "reasons",
+          "lang": "en",
+          "today": "2027-01-22",
+          "factsPatch": { "reportedToBankAt": null },
+          "expect": { "appropriate": false, "reason": "needs_bank_report", "includes": [], "excludes": [] }
+        },
+        {
+          "kind": "ombudsman",
+          "lang": "en",
+          "today": "2027-01-22",
+          "bankReply": { "receivedOn": "2027-01-20", "text": "Claim rejected.", "cls": "REJECTED_NO_REASON" },
+          "expect": { "appropriate": true, "includes": [], "excludes": [] }
+        },
+        {
+          "kind": "rejection",
+          "lang": "en",
+          "today": "2027-01-22",
+          "bankReply": { "receivedOn": "2027-01-20", "text": "Claim rejected.", "cls": "REJECTED_NO_REASON" },
+          "expect": { "appropriate": true, "includes": [], "excludes": [] }
+        }
+      ]
+    },
+    {
+      "id": "WH21",
+      "category": "draft",
+      "label": "disputed amounts are listed for confirmation, not asserted as settled facts",
+      "justification": "A contradiction sets blocksDocuments: documents must not quote a disputed value. The draft therefore keeps the confirmed total for reference but labels both values as disputed under the 'to be confirmed before sending' section instead of silently substituting the proposal.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "model": {
+        "candidates": [
+          { "id": "WH21-AMT", "field": "amountPaise", "txnId": "WHREF20270110A", "value": 1200000, "source": "manual", "status": "open" }
+        ]
+      },
+      "draftChecks": [
+        {
+          "kind": "complaint",
+          "lang": "en",
+          "today": "2027-01-22",
+          "useContradictions": true,
+          "expect": {
+            "appropriate": true,
+            "includes": ["To be confirmed before sending", "Disputed", "Total disputed: ₹10,000", "₹12,000"],
+            "excludes": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "WH22",
+      "category": "audit",
+      "expectedDefect": true,
+      "label": "missing facts produce exactly the documented gaps and completeness failures",
+      "justification": "Gap ids come from the contract table: missing.reportedToBankAt, missing.reportedToNcrpAt, missing.bankCategory, missing.fault, missing.holderType, missing.compensationUsedBefore. No missing.ncrpAckNumber when there was no 1930 report, and no missing.bankAlertAt without a 2017 third-party/unknown case. Readiness measures completeness only: unknown fault/category and unresolved compensation questions are incomplete, but unknown account details irrelevant to this case are not. Contract line 70 requires every emitted fault-unknown branch, including R2027.zero_liability.third_party, to be conditional with an unmet fault condition; a window_closed status is a justified-holdout defect if observed.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_unreported",
+      "factsPatch": {
+        "bankCategory": "unknown",
+        "accountType": "unknown",
+        "holderType": "unknown",
+        "fault": "unknown",
+        "compensationUsedBefore": null
+      },
+      "expect": {
+        "audit": {
+          "sanity": [],
+          "gaps": [
+            "missing.bankCategory",
+            "missing.compensationUsedBefore",
+            "missing.fault",
+            "missing.holderType",
+            "missing.reportedToBankAt",
+            "missing.reportedToNcrpAt"
+          ],
+          "readiness": {
+            "transactions": true,
+            "references": true,
+            "reported_1930": false,
+            "ack_number": false,
+            "reported_bank": false,
+            "circumstances": false,
+            "account_details": false,
+            "no_contradictions": true
+          },
+          "pathwayStatuses": {
+            "R2027.zero_liability.bank": "conditional",
+            "R2027.zero_liability.third_party": "conditional",
+            "R2027.customer_liable": "conditional",
+            "R2027.compensation": "conditional",
+            "R2027.bank_waiver": "guidance",
+            "freeze_restoration": "guidance",
+            "ombudsman": "guidance"
+          }
+        }
+      }
+    },
+    {
+      "id": "WH23",
+      "category": "audit",
+      "label": "malformed facts are local sanity/conflict findings, never thrown exceptions",
+      "justification": "types.ts requires integer paise, instants with offset and a 14-digit acknowledgement. The gap table raises invalid.amount, conflict.duplicate_txn, conflict.alert_before_txn, conflict.report_before_txn and conflict.ncrp_before_txn, and makes computed pathways conditional. Local checks flag future instants and a malformed acknowledgement without changing rule outcomes. Two future transactions each produce a future.transaction finding.",
+      "asOf": "2026-11-29T09:00:00+05:30",
+      "profile": "p17_customer",
+      "factsPatch": {
+        "transactions": [
+          { "id": "WHREF20261126A", "occurredAt": "2026-12-05T10:00:00+05:30", "amountPaise": 0, "bankAlertAt": "2026-12-04T10:00:00+05:30" },
+          { "id": "WHREF20261126A", "occurredAt": "2026-12-06T10:00:00+05:30", "amountPaise": 1000000 }
+        ],
+        "reportedToBankAt": "2026-12-01T10:00:00+05:30",
+        "ncrpAckNumber": "123"
+      },
+      "expect": {
+        "audit": {
+          "sanity": ["format.ncrpAckNumber", "future.reportedToBankAt", "future.transaction", "future.transaction"],
+          "gaps": [
+            "conflict.alert_before_txn",
+            "conflict.duplicate_txn",
+            "conflict.ncrp_before_txn",
+            "conflict.report_before_txn",
+            "invalid.amount"
+          ],
+          "readiness": {
+            "transactions": false,
+            "references": true,
+            "reported_1930": true,
+            "ack_number": false,
+            "reported_bank": true,
+            "circumstances": true,
+            "account_details": true,
+            "no_contradictions": false
+          },
+          "pathwayStatuses": {
+            "R2017.customer_liable": "conditional",
+            "R2017.bank_waiver": "guidance",
+            "freeze_restoration": "guidance",
+            "ombudsman": "guidance"
+          }
+        }
+      }
+    },
+    {
+      "id": "WH24",
+      "category": "storage",
+      "label": "storage keeps one copy of facts, rejects unknown shapes and floats",
+      "justification": "The documented storage contract keeps engine facts top-level for the server and carries workspace state in ws without a second facts copy; restore rejects unknown shapes; money is integer paise, so a float must not be storable.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "expect": {
+        "storage": {
+          "topLevelFactKeys": [
+            "accountType",
+            "bankCategory",
+            "bankRespondedAt",
+            "compensationUsedBefore",
+            "fault",
+            "holderType",
+            "ncrpAckNumber",
+            "recoveredPaise",
+            "reportedToBankAt",
+            "reportedToNcrpAt",
+            "transactions"
+          ],
+          "wsHasFacts": false,
+          "roundTripTransactions": [
+            { "id": "WHREF20270110A", "occurredAt": "2027-01-10T10:00:00+05:30", "amountPaise": 1000000 }
+          ],
+          "roundTripAck": "12345678901234",
+          "rejectsNoWs": true,
+          "rejectsBadVersion": true,
+          "rejectsFloat": true,
+          "acceptsInteger": true
+        }
+      }
+    },
+    {
+      "id": "WH25",
+      "category": "contradictions",
+      "label": "a disputed occurredAt crossing the cutover changes pathway, deadlines and regime",
+      "justification": "Regime is selected by IST calendar date. Moving the disputed instant from 31 Dec 2026 to 1 Jan 2027 (keeping the 23:59 time) replaces the 2017 bank-deficiency pathway with its 2027 counterpart, swaps the deadline sets, changes the per-transaction regime, and puts the transaction after the 09:00 bank report so 76O post-report reversal also appears. Impact order is pathway, deadline, information.",
+      "asOf": "2027-01-02T09:00:00+05:30",
+      "profile": "p17_bank_cutover",
+      "model": {
+        "candidates": [
+          { "id": "WH25-DATE", "field": "occurredAt", "txnId": "WHREF20261231A", "value": "2027-01-01", "source": "ocr", "status": "open" }
+        ]
+      },
+      "expect": {
+        "contradictions": [
+          {
+            "key": "WHREF20261231A:occurredAt",
+            "field": "occurredAt",
+            "impacts": ["pathway", "deadline", "information"],
+            "values": ["2026-12-31T23:59:00+05:30", "2027-01-01"],
+            "affectedPathways": ["R2017.zero_liability.bank", "R2027.post_report_reversal", "R2027.zero_liability.bank"],
+            "affectedDeadlines": [
+              "R2017.limited_window",
+              "R2017.report_bank",
+              "R2017.resolution",
+              "R2017.shadow_reversal",
+              "R2027.bank_response",
+              "R2027.report_bank",
+              "R2027.report_ncrp"
+            ],
+            "blocksDocuments": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WH26",
+      "category": "twin",
+      "probe": true,
+      "label": "PROBE: a date-only report in a twin must still produce a valid IST instant",
+      "justification": "types.ts says instant fields are ISO-8601 with an offset, and the documented value helper contract says a date-only value keeps the existing time of day or 12:00 IST. A twin that accepts a date-only confirmed report must therefore produce a parseable instant on the requested day (earliest transaction 10 Jan + 3 days = 13 Jan), not an unparseable string. If this fails, twinFacts has a date-normalisation defect.",
+      "asOf": "2027-01-22T09:00:00+05:30",
+      "profile": "p27_customer",
+      "factsPatch": { "reportedToBankAt": "2027-01-12" },
+      "controls": { "bankReportDay": 3 },
+      "expect": {
+        "twin": {
+          "shiftedYears": 0,
+          "asOfDate": "2027-01-22",
+          "txnDates": ["2027-01-10"],
+          "reportedToBankAt": "2027-01-13T12:00:00+05:30",
+          "reportedToNcrpAt": "2027-01-12T10:00:00+05:30",
+          "recoveredPaise": 0,
+          "dayBank": 3,
+          "bankReportParseable": true,
+          "originalUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "WH27",
+      "category": "investigate",
+      "probe": true,
+      "label": "PROBE: group totals must not aggregate an invalid negative amount",
+      "justification": "types.ts requires amountPaise > 0 and integer. The overall total excludes an invalid amount; the per-group total is part of the same investigation and must be consistent with it (zero contribution), never a negative liability. If this fails, investigate() mixes raw invalid amounts into group totals.",
+      "asOf": "2026-11-29T09:00:00+05:30",
+      "profile": "p17_customer",
+      "factsPatch": {
+        "transactions": [
+          { "id": "WHREF20261126A", "occurredAt": "2026-11-26T19:10:00+05:30", "amountPaise": 1000000, "bankAlertAt": "2026-11-26T19:10:00+05:30" },
+          { "id": "WHREF20261126B", "occurredAt": "2026-11-26T19:12:00+05:30", "amountPaise": -500 }
+        ]
+      },
+      "txnMetaPatch": { "WHREF20261126A": { "group": "A" }, "WHREF20261126B": { "group": "B" } },
+      "expect": {
+        "inv": {
+          "totalPaise": 1000000,
+          "recoveredPaise": 0,
+          "outstandingPaise": 1000000,
+          "regimes": ["R2017"],
+          "groups": [
+            { "name": "A", "txnIds": ["WHREF20261126A"], "totalPaise": 1000000 },
+            { "name": "B", "txnIds": ["WHREF20261126B"], "totalPaise": 0 }
+          ],
+          "duplicateRefs": [],
+          "rows": [
+            { "id": "WHREF20261126A", "regime": "R2017", "group": "A", "gapMinutes": null, "possibleDuplicateOf": null },
+            { "id": "WHREF20261126B", "regime": "R2017", "group": "B", "gapMinutes": 2, "possibleDuplicateOf": null }
+          ]
+        },
+        "assessGaps": ["invalid.amount"],
+        "compensationStatus": null,
+        "compensationAmount": null
+      }
+    }
+  ]
+}

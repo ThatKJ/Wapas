@@ -316,6 +316,10 @@ const regimeChip = (r) => (r ? `<span class="ws-regime">${esc(s(`regime.${r}`))}
 const fieldName = (f) => s(`field.${f}`);
 const fmtValue = (field, v) => (field === "amountPaise" || field === "recoveredPaise" ? money(Number(v)) : /At$/.test(field) ? fmtWhen(String(v)) : String(v));
 const srcLabel = (src) => s(`srcl.${src}`);
+/* Source labels become CSS class names, so only the engine's known sources may reach the markup. */
+const SOURCE_VALUES = new Set(["ocr", "text", "manual", "bank_reply", "ack", "sample", "confirmed"]);
+const safeSrc = (src) => (SOURCE_VALUES.has(src) ? src : "manual");
+const srcChip = (src) => `<span class="ws-src src-${safeSrc(src)}">${esc(srcLabel(safeSrc(src)))}</span>`;
 const condMark = (m) => (m === true ? "✓" : m === false ? "✗" : "?");
 function primaryPathway(a) {
   const order = ["compensation", "zero_liability", "limited_liability", "post_report_reversal", "bank_policy", "customer_liable"];
@@ -525,6 +529,29 @@ export function demoModel() {
   return m;
 }
 
+/* One-click route to the real contradiction pipeline: the demo model gets two
+   open candidates (a remembered amount and a bank-report timestamp). Nothing
+   is resolved until the user chooses a value in the evidence module. */
+export function openContradictionDemo() {
+  const base = demoModel();
+  const t = today();
+  const day = (n) => new Date(Date.parse(`${t}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const txnId = base.facts.transactions[0]?.id ?? "UPI634100218893";
+  const facts = { ...base.facts, reportedToBankAt: `${day(-2)}T10:00:00+05:30` };
+  model = W.recordChange({
+    ...base,
+    provenance: { ...base.provenance, [`${txnId}:amountPaise`]: "sample", "case:reportedToBankAt": "sample" },
+    candidates: [
+      { id: "demo-conflict-amount", field: "amountPaise", txnId, value: 2000000, source: "text", status: "open" },
+      { id: "demo-conflict-report", field: "reportedToBankAt", txnId: null, value: `${day(-3)}T21:20:00+05:30`, source: "bank_reply", status: "open" },
+    ],
+    bankReplies: [{ receivedOn: day(-2), text: "We have logged your complaint. Liability is still under review.", cls: "UNCLASSIFIED_RULE_ONLY" }],
+  }, facts, nowIso(), "created", "Synthetic contradiction demo");
+  saved = null; saveState = "local"; lastHelperUrl = null; helper = null;
+  current = "evidence"; twin = {}; twinReply = "none"; selectedVersion = null; pendingEvidence = null;
+  open();
+}
+
 /* ───────────── shell ───────────── */
 function renderHead() {
   const head = $("#wsHead");
@@ -551,13 +578,13 @@ function renderHead() {
 }
 function renderNav() {
   const nav = $("#wsNav");
-  const item = (m, i) => `<button type="button" class="ws-nav-item${m === current ? " active" : ""}" data-module="${m}" aria-current="${m === current ? "page" : "false"}"><span class="ws-nav-num">${String(i + 1).padStart(2, "0")}</span><span>${esc(s(`nav.${m}`))}</span></button>`;
+  const item = (m, i) => `<button type="button" class="ws-nav-item${m === current ? " active" : ""}" data-module="${m}" aria-pressed="${m === current}"><span class="ws-nav-num">${String(i + 1).padStart(2, "0")}</span><span>${esc(s(`nav.${m}`))}</span></button>`;
   nav.innerHTML = CORE.map(item).join("") + `<span class="ws-nav-group" role="presentation">${esc(s("nav.more"))}</span>` + MORE.map((m, i) => item(m, i + CORE.length)).join("");
   nav.insertAdjacentHTML("beforeend", `<button type="button" class="ws-nav-item ws-nav-quiet" data-privacy="1" data-safe="1"><span class="ws-nav-num">·</span><span>${esc(s("nav.privacy"))}</span></button>`);
   $$("button[data-module]", nav).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
   $("[data-privacy]", nav).addEventListener("click", () => ctx.show("privacy"));
   const bottom = $("#wsBottomNav");
-  bottom.innerHTML = BOTTOM.map((m) => `<button type="button" data-module="${m}" class="${m === current ? "active" : ""}" aria-current="${m === current ? "page" : "false"}">${esc(s(`nav.${m}`))}</button>`).join("");
+  bottom.innerHTML = BOTTOM.map((m) => `<button type="button" data-module="${m}" class="${m === current ? "active" : ""}" aria-pressed="${m === current}">${esc(s(`nav.${m}`))}</button>`).join("");
   $$("button", bottom).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
 }
 function renderProvisional(d) {
@@ -965,7 +992,7 @@ function renderEvidence(panel, d) {
     const sources = [model.provenance[key], ...agree.map((c) => c.source)].filter(Boolean);
     const uniq = [...new Set(sources)];
     const state = disputed ? "disputed" : uniq.length > 1 ? "corroborated" : "single";
-    return `<tr><th scope="row">${esc(fieldName(field))}${txnId ? `<small>${esc(txnId)}</small>` : ""}</th><td class="num">${esc(value === undefined || value === null ? "—" : fmtValue(field, value))}</td><td>${uniq.map((x) => `<span class="ws-src src-${x}">${esc(srcLabel(x))}</span>`).join("") || `<span class="ws-src">${esc(srcLabel("manual"))}</span>`}</td><td><span class="ws-status ev-${state}">${esc(s(`ev.${state}`))}</span></td></tr>`;
+    return `<tr><th scope="row">${esc(fieldName(field))}${txnId ? `<small>${esc(txnId)}</small>` : ""}</th><td class="num">${esc(value === undefined || value === null ? "—" : fmtValue(field, value))}</td><td>${uniq.map(srcChip).join("") || `<span class="ws-src">${esc(srcLabel("manual"))}</span>`}</td><td><span class="ws-status ev-${state}">${esc(s(`ev.${state}`))}</span></td></tr>`;
   }).join("");
   panel.innerHTML = moduleHead(s("ev.title"), s("ev.lede")) + `
     <section class="ws-block" aria-labelledby="contraTitle">
@@ -1035,7 +1062,7 @@ function contraCard(c, d) {
   const affected = [...c.affectedPathways.map((id) => { const p = d.a.pathways.find((x) => x.id === id) ?? { id, kind: id.split(".")[1] ?? id }; return pathName(p); }),
     ...c.affectedDeadlines.map((id) => ctx.trDeadline(d.a.deadlines.find((x) => x.id === id) ?? { id, label: id }))];
   return `<article class="ev-card imp-${c.impacts[0]}"><header><b>${esc(fieldName(c.field))}</b>${c.txnId ? `<span class="mono">${esc(c.txnId)}</span>` : ""}<div class="ws-impacts">${impacts}</div></header>
-    <ul class="ev-values">${c.values.map((v, i) => `<li><span class="ev-val num">${esc(fmtValue(c.field, v.value))}</span><span class="ev-srcs">${v.sources.map((x) => `<span class="ws-src src-${x}">${esc(srcLabel(x))}</span>`).join("")}${v.confirmed ? `<em>${esc(s("ev.confirmed"))}</em>` : ""}</span><button type="button" class="btn ${v.confirmed ? "btn-secondary" : "btn-primary"} ws-mini" data-resolve="${esc(c.key)}" data-value="${i}">${esc(s("ev.use", { v: fmtValue(c.field, v.value) }))}</button></li>`).join("")}</ul>
+    <ul class="ev-values">${c.values.map((v, i) => `<li><span class="ev-val num">${esc(fmtValue(c.field, v.value))}</span><span class="ev-srcs">${v.sources.map(srcChip).join("")}${v.confirmed ? `<em>${esc(s("ev.confirmed"))}</em>` : ""}</span><button type="button" class="btn ${v.confirmed ? "btn-secondary" : "btn-primary"} ws-mini" data-resolve="${esc(c.key)}" data-value="${i}">${esc(s("ev.use", { v: fmtValue(c.field, v.value) }))}</button></li>`).join("")}</ul>
     ${affected.length ? `<p class="ev-affects"><b>${esc(s("ev.affects"))}:</b> ${affected.map(esc).join(" · ")}</p>` : ""}</article>`;
 }
 function pendingView(p, txnOptions) {

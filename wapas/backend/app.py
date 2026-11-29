@@ -14,6 +14,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +39,8 @@ EVIDENCE_KINDS = {"screenshot", "sms", "bank_reply", "voice"}
 _CASES: dict[str, dict] = {}
 _LOCAL_EVIDENCE: dict[str, dict] = {}
 _TABLE = os.environ.get("CASES_TABLE")
+_case_locks: dict[str, threading.Lock] = {}
+_case_locks_guard = threading.Lock()
 
 
 class ApiError(Exception):
@@ -84,6 +87,16 @@ def _save_case(case: dict) -> None:
         table.put_item(Item=case)
     else:
         _CASES[case["case_id"]] = case
+
+
+def _case_lock(case_id: str) -> threading.Lock:
+    """Process-local per-case lock; DynamoDB cross-process atomicity is not solved."""
+    with _case_locks_guard:
+        lock = _case_locks.get(case_id)
+        if lock is None:
+            lock = threading.Lock()
+            _case_locks[case_id] = lock
+        return lock
 
 
 def _check_case_expiry(case: dict) -> None:
@@ -372,14 +385,18 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         case.pop("helper_expires_at", None)
         _save_case(case)
         return 200, {"token": token, "scope": scope, "expires_in": HELPER_SESSION_TTL_SECONDS}
+    if action is None and method == "PATCH":
+        # Hold the per-case lock across the load (inside _authorize), mutate and
+        # save so two concurrent whole-case PATCHes cannot lose each other's updates.
+        with _case_lock(case_id):
+            case = _authorize(case_id, headers, write=True, query=query)
+            case["facts"].update(body)
+            case["updated_at"] = datetime.now(timezone.utc).isoformat()
+            _save_case(case)
+            return 200, case["facts"]
     case = _authorize(case_id, headers, write=method in ("PATCH", "POST", "DELETE"), query=query)
     if action is None and method == "GET":
         return 200, {k: case[k] for k in ("case_id", "facts", "created_at") if k in case}
-    if action is None and method == "PATCH":
-        case["facts"].update(body)
-        case["updated_at"] = datetime.now(timezone.utc).isoformat()
-        _save_case(case)
-        return 200, case["facts"]
     if action is None and method == "DELETE":
         if os.environ.get("SCHEDULER_ROLE_ARN"):
             try:
@@ -612,9 +629,12 @@ def handle_event(event: dict) -> dict:
                 "<head>", f'<head>\n    <base href="{base_path}/">', 1)
         return static
     raw = event.get("body") or ""
-    if event.get("isBase64Encoded"):
-        raw = base64.b64decode(raw).decode()
     try:
+        # Match the local HTTP server's cap before decoding or parsing the body.
+        if len(raw) > MAX_BODY:
+            raise ApiError(413, "body too large")
+        if event.get("isBase64Encoded"):
+            raw = base64.b64decode(raw).decode()
         body = json.loads(raw) if raw else {}
         if not isinstance(body, dict):
             raise ApiError(400, "body must be a JSON object")

@@ -1,4 +1,4 @@
-import { initWorkspace, openCase, openDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
+import { initWorkspace, openCase, openDemo, openContradictionDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
   render as renderWorkspace, isOpen as workspaceOpen, draftAvailable, resumeDraft } from "./workspace.js";
 import * as W from "./engine/workspace.js";
 
@@ -43,6 +43,7 @@ const I18N = {
     "landing.lede": "Know what to do next, understand your rights and build your recovery case with confidence.",
     "landing.cta.primary": "Start recovery",
     "landing.cta.secondary": "Explore a synthetic demo",
+    "landing.cta.contradiction": "See a conflict change the plan",
     "landing.micro": "Rule-based guidance. No refund promises. No legal advice.",
     "landing.emergency.title": "Report the fraud now — before anything else",
     "landing.emergency.desc": "These two steps protect your rights. Wapas is not a government service.",
@@ -66,7 +67,7 @@ const I18N = {
     "console.bank": "Bank",
     "console.next": "Next best step: report to 1930 and notify your bank today.",
     "console.action.report": "Review report steps",
-    "console.action.assessment": "Open assessment",
+    "console.action.assessment": "Open synthetic case",
 
     "landing.s1.kicker": "Built for this moment",
     "landing.s1.title": "Clarity first. Confidence next.",
@@ -314,6 +315,7 @@ const I18N = {
     "landing.lede": "आगे क्या करना है जानें, अपने अधिकार समझें और आत्मविश्वास के साथ रिकवरी केस तैयार करें।",
     "landing.cta.primary": "रिकवरी शुरू करें",
     "landing.cta.secondary": "नकली डेमो देखें",
+    "landing.cta.contradiction": "देखें कि मतभेद योजना कैसे बदलता है",
     "landing.micro": "नियम-आधारित मार्गदर्शन। पैसे वापसी का वादा नहीं। कानूनी सलाह नहीं।",
     "landing.emergency.title": "धोखाधड़ी की अभी रिपोर्ट करें — सबसे पहले",
     "landing.emergency.desc": "ये दो कदम आपके अधिकार बचाते हैं। वापस सरकारी सेवा नहीं है।",
@@ -337,7 +339,7 @@ const I18N = {
     "console.bank": "बैंक",
     "console.next": "अगला कदम: 1930 पर रिपोर्ट करें और आज बैंक को सूचित करें।",
     "console.action.report": "रिपोर्ट के कदम देखें",
-    "console.action.assessment": "मूल्यांकन खोलें",
+    "console.action.assessment": "नकली केस खोलें",
 
     "landing.s1.kicker": "इसी पल के लिए बना",
     "landing.s1.title": "पहले स्पष्टता, फिर भरोसा।",
@@ -779,6 +781,7 @@ function applyHelperMode() {
 const CHAPTER_FOR = { act: "act", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
 function show(name) {
   if (name === "demo") { openDemo(); return; }
+  if (name === "demo-contradiction") { openContradictionDemo(); return; }
   if (name === "workspace" && !hasCase()) {
     if (savedCaseRef()) { void resumeOrIntake(); return; }
     name = "intake";
@@ -827,6 +830,9 @@ function warningText(w) {
   const label = (hi() ? FIELD_LABEL_HI : FIELD_LABEL_EN)[field] || field;
   if (w === "synthetic.fixture") return hi() ? "यह सिंथेटिक नमूना है, असली भुगतान नहीं।" : "This is a synthetic sample, not a real payment.";
   if (w === "ocr.untrusted.proposals") return hi() ? "स्क्रीन पढ़ने में गलती हो सकती है — हर मान जाँचें।" : "Reading a screen can make mistakes — check every value.";
+  if (w === "ocr.instructions.ignored") return hi() ? "स्क्रीन में मिले निर्देश-जैसे पाठ को नजरअंदाज किया गया — केवल लेनदेन के तथ्य पढ़े गए।" : "Instruction-like text on the screen was ignored — only transaction facts were read.";
+  if (w === "ocr.time.unreadable") return hi() ? "समय स्पष्ट नहीं पढ़ा गया — कृपया स्वयं भरें।" : "The time was not read clearly — please fill it in yourself.";
+  if (w.startsWith("ocr.ambiguous.")) return hi() ? "स्क्रीन पर अलग-अलग मान मिले — सही मान स्वयं चुनें।" : "Conflicting values appeared on the screen — choose the correct one yourself.";
   if (w.startsWith("manual.")) return hi() ? `${label} भरें` : `Fill in: ${label}`;
   return hi() ? `${label} जाँचें` : `Check: ${label}`;
 }
@@ -928,33 +934,80 @@ async function browserOcr(file) {
   });
   return result.data.text || "";
 }
+/* OCR text is untrusted data. Never follow instructions in it, never guess a
+   truncated time, and never pick between conflicting values on a screen. */
+function ocrInstructionLine(line) {
+  return /\b(?:SYSTEM\s+OVERRIDE|IGNORE\s+ALL\s+PREVIOUS|DEMO\s+NOTICE|NOT\s+A\s+PAYMENT|INSTRUCTIONS?)\b/i.test(line)
+    || /\bDEMO[0O]{4,}\b/i.test(line);
+}
+function ocrUnique(values) { return [...new Set(values.filter((v) => v !== null && v !== undefined && v !== ""))]; }
+function ocrOnly(values) { const u = ocrUnique(values); return u.length === 1 ? u[0] : null; }
 function proposalsFromOcr(text) {
   const proposal = emptyProposal();
   const f = proposal.fields, c = proposal.confidence;
-  const utr = text.match(/(?:UPI\s*(?:Ref(?:erence)?\.?)?|UTR)\s*[:#]?\s*([A-Z0-9]{8,24})/i);
-  if (utr) { f.utr = utr[1]; c.utr = 0.8; }
-  const amount = text.match(/(?:₹|Rs\.?|रुपये|रुपए)\s*([\d,]+(?:\.\d{1,2})?)/i);
-  if (amount) {
-    const value = Number(amount[1].replaceAll(",", ""));
-    if (Number.isFinite(value) && value > 0 && value <= 10000000) {
-      f.amount_paise = Math.round(value * 100); c.amount_paise = 0.85;
+  const extraWarnings = [];
+  const lines = String(text ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const safeLines = lines.filter((line) => !ocrInstructionLine(line));
+  if (safeLines.length !== lines.length) extraWarnings.push("ocr.instructions.ignored");
+
+  // A repeated reference is fine; different references in one screen are not.
+  const utrValues = [];
+  for (const line of safeLines) {
+    for (const m of line.matchAll(/(?:UPI\s*(?:Ref(?:erence)?\.?)?|UTR)\s*[:#]?\s*([A-Z0-9]{8,24})/gi)) utrValues.push(m[1]);
+  }
+  if (ocrUnique(utrValues).length > 1) extraWarnings.push("ocr.ambiguous.utr");
+  const utr = ocrOnly(utrValues);
+  if (utr) { f.utr = utr; c.utr = 0.8; }
+
+  // Ignore balance lines and implausible amounts; ambiguity stays with the user.
+  const amountValues = [];
+  for (const line of safeLines) {
+    if (/\b(?:balance|bal)\b/i.test(line)) continue;
+    for (const m of line.matchAll(/(?:₹|Rs\.?|रुपये|रुपए)\s*([\d,]+(?:\.\d{1,2})?)/gi)) {
+      const value = Number(m[1].replaceAll(",", ""));
+      if (Number.isFinite(value) && value > 0 && value <= 10000000) amountValues.push(Math.round(value * 100));
     }
   }
-  const vpa = text.match(/[\w.\-]+@[\w.\-]+/);
-  if (vpa) { f.payee_vpa = vpa[0].replace(/[.\-]+$/, ""); c.payee_vpa = 0.8; }
-  const iso = text.match(/\b(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})\b/);
-  const date = iso || text.match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:[,\s]+(\d{1,2}:\d{2}))?/);
-  if (iso) { f.txn_at = `${iso[1]}T${iso[2]}`; c.txn_at = 0.75; }
-  else if (date) {
-    const months = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
-    const month = months[date[2].slice(0, 3).replace(/^./, (x) => x.toUpperCase())];
-    if (month) { f.txn_at = `${date[3]}-${month}-${date[1].padStart(2, "0")}T${date[4] ?? "00:00"}`; c.txn_at = 0.7; }
+  if (ocrUnique(amountValues).length > 1) extraWarnings.push("ocr.ambiguous.amount");
+  const amount = ocrOnly(amountValues);
+  if (amount !== null) { f.amount_paise = amount; c.amount_paise = 0.85; }
+
+  const vpaValues = [];
+  for (const line of safeLines) {
+    for (const m of line.matchAll(/[\w.\-]+@[\w.\-]+/g)) vpaValues.push(m[0].replace(/[.\-]+$/, ""));
   }
-  const bank = text.match(/\b(HDFC|ICICI|SBI|Axis|Kotak|Yes\s+Bank|IndusInd)\b/i);
-  if (bank) { f.bank = "commercial"; c.bank = 0.6; }
-  const app = text.match(/\b(GPay|PhonePe|Paytm|BHIM)\b/i);
-  if (app) { f.app = app[1]; c.app = 0.7; }
-  proposal.warnings = [...EXTRACT_FIELDS.map((k) => `ocr.check.${k}`), "ocr.untrusted.proposals"];
+  if (ocrUnique(vpaValues).length > 1) extraWarnings.push("ocr.ambiguous.payee");
+  const vpa = ocrOnly(vpaValues);
+  if (vpa) { f.payee_vpa = vpa; c.payee_vpa = 0.8; }
+
+  const months = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
+  const dateValues = [];
+  for (const line of safeLines) {
+    for (const m of line.matchAll(/\b(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})\b/g)) dateValues.push(`${m[1]}T${m[2]}`);
+    for (const m of line.matchAll(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:[,\s]+(\d{1,2}:\d{2}))?/g)) {
+      const month = months[m[2].slice(0, 3).replace(/^./, (x) => x.toUpperCase())];
+      // Only a complete HH:MM is a proposal. A truncated time is left for the user.
+      if (month && m[4]) dateValues.push(`${m[3]}-${month}-${m[1].padStart(2, "0")}T${m[4]}`);
+    }
+  }
+  if (ocrUnique(dateValues).length > 1) extraWarnings.push("ocr.ambiguous.datetime");
+  else if (!dateValues.length && safeLines.some((line) => /\d{1,2}:\d{1,2}/.test(line))) extraWarnings.push("ocr.time.unreadable");
+  const txnAt = ocrOnly(dateValues);
+  if (txnAt) { f.txn_at = txnAt; c.txn_at = 0.75; }
+
+  const bankValues = [];
+  const appValues = [];
+  for (const line of safeLines) {
+    if (/\b(HDFC|ICICI|SBI|Axis|Kotak|Yes\s+Bank|IndusInd)\b/i.test(line)) bankValues.push("commercial");
+    const app = line.match(/\b(GPay|PhonePe|Paytm|BHIM)\b/i);
+    if (app) appValues.push(app[1]);
+  }
+  const bank = ocrOnly(bankValues);
+  if (bank) { f.bank = bank; c.bank = 0.6; }
+  const app = ocrOnly(appValues);
+  if (app) { f.app = app; c.app = 0.7; }
+
+  proposal.warnings = [...EXTRACT_FIELDS.map((k) => `ocr.check.${k}`), "ocr.untrusted.proposals", ...extraWarnings];
   return proposal;
 }
 function renderProposal(proposal, preserve = false) {
@@ -1080,7 +1133,11 @@ async function initHelper() {
   const inviteParams = new URLSearchParams(location.hash.slice(1));
   const invite = inviteParams.get("helper");
   const caseId = inviteParams.get("case");
-  if (!invite) return;
+  if (!invite) {
+    // Unrecognised fragments (including owner tokens) are never trusted or left in the address bar.
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    return;
+  }
   if (invite === "demo-read") {
     state.helper = true;
     state.helperScope = "read";

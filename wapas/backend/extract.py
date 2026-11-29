@@ -38,7 +38,9 @@ def validate(raw: dict) -> dict:
     cleaned_conf = {}
     for key in FIELDS:
         value = confidence.get(key, 0)
-        cleaned_conf[key] = float(value) if isinstance(value, (int, float)) and 0 <= value <= 1 else 0.0
+        valid_number = (isinstance(value, (int, float)) and not isinstance(value, bool)
+                        and 0 <= value <= 1)
+        cleaned_conf[key] = float(value) if valid_number else 0.0
     warnings = raw.get("warnings") if isinstance(raw.get("warnings"), list) else []
     warnings = [w[:200] for w in warnings if isinstance(w, str)][:10]
     for key in FIELDS:

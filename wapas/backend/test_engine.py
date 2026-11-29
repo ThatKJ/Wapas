@@ -29,7 +29,7 @@ SIMULATE_EVERY = 500
 FNV_OFFSET = 0x811C9DC5
 FNV_PRIME = 0x01000193
 EXPECTED_DIGESTS = {
-    "assessment": "df4bffaa", "simulate": "f5bff3af",
+    "assessment": "d13be19b", "simulate": "6990b331",
     "count": INVARIANT_COUNT, "simulateCount": INVARIANT_COUNT // SIMULATE_EVERY,
 }
 FAULTS = ("bank", "third_party", "customer", "unknown")
@@ -210,7 +210,7 @@ class Parity(unittest.TestCase):
         self.assertEqual(invariant_digests(), EXPECTED_DIGESTS)
         self.assertEqual(self.snapshots["_invariant"], EXPECTED_DIGESTS)
         self.assertEqual(EXPECTED_DIGESTS, {
-            "assessment": "df4bffaa", "simulate": "f5bff3af",
+            "assessment": "d13be19b", "simulate": "6990b331",
             "count": INVARIANT_COUNT, "simulateCount": INVARIANT_COUNT // SIMULATE_EVERY,
         })
 

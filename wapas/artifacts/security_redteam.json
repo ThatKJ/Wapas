@@ -1,0 +1,109 @@
+{
+  "checkpoint": "7311f94",
+  "mode": "fixed",
+  "generated_at": "2026-11-29T12:05:58.896820+00:00",
+  "preview_url": "http://127.0.0.1:8765/",
+  "summary": {
+    "total": 19,
+    "passed": 19,
+    "failed": 0,
+    "failed_ids": []
+  },
+  "results": [
+    {
+      "id": "api.bearer_only_auth",
+      "pass": true,
+      "detail": "no=401 query=401 bearer=200"
+    },
+    {
+      "id": "api.helper_read_only_scope",
+      "pass": true,
+      "detail": "read=200 write=403 create=403"
+    },
+    {
+      "id": "api.invite_kept_in_fragment",
+      "pass": true,
+      "detail": "invite appears in fragment only"
+    },
+    {
+      "id": "api.invite_exchange_rejects_wrong_code",
+      "pass": true,
+      "detail": "status=401"
+    },
+    {
+      "id": "api.helper_write_scope_owner_only_admin",
+      "pass": true,
+      "detail": "patch=200 helper-create=403"
+    },
+    {
+      "id": "api.helper_revocation_effective",
+      "pass": true,
+      "detail": "revoke=200 old-token=401"
+    },
+    {
+      "id": "api.cross_case_evidence_isolated",
+      "pass": true,
+      "detail": "helper cannot read case A; case A unchanged by case B write"
+    },
+    {
+      "id": "api.upload_type_and_size_limits",
+      "pass": true,
+      "detail": "ok=200 bad-type=415 huge=413"
+    },
+    {
+      "id": "api.handle_event_body_cap",
+      "pass": true,
+      "detail": "status=413"
+    },
+    {
+      "id": "api.concurrent_patch_no_lost_update",
+      "pass": true,
+      "detail": "statuses=[200, 200] ws='A' flags=1"
+    },
+    {
+      "id": "extract.strict_shape",
+      "pass": true,
+      "detail": "malformed model output normalized"
+    },
+    {
+      "id": "browser.preview_reachable",
+      "pass": true,
+      "detail": "http://127.0.0.1:8765/"
+    },
+    {
+      "id": "browser.helper_readonly_and_fragment_cleared",
+      "pass": true,
+      "detail": "loaded=True url_has_fragment=False errors=0"
+    },
+    {
+      "id": "browser.revoked_helper_link_rejected",
+      "pass": true,
+      "detail": "banner shown for revoked invite"
+    },
+    {
+      "id": "browser.owner_token_fragment_ignored",
+      "pass": true,
+      "detail": "fragment cleared; token never trusted from URL"
+    },
+    {
+      "id": "browser.evidence_text_escaped",
+      "pass": true,
+      "detail": "injected=False img_nodes=0 errors=0"
+    },
+    {
+      "id": "browser.stored_source_xss_blocked",
+      "pass": true,
+      "detail": "injected=False first_class='ws-src' errors=0"
+    },
+    {
+      "id": "browser.valid_provenance_still_renders",
+      "pass": true,
+      "detail": "source chip rendered for known source"
+    },
+    {
+      "id": "browser.corrupted_case_state_graceful",
+      "pass": true,
+      "detail": "page_errors=0 workspace_visible=False"
+    }
+  ]
+}

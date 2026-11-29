@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wapas — development evolution</title>
+<style>
+  :root{--ink:#f3f6f8;--muted:#aebcc8;--line:#2b3944;--bg:#101820;--panel:#17232c;--accent:#62d0c4;--amber:#f5c66b}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+  body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .bar{position:fixed;z-index:5;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:12px;
+    padding:0 18px;background:rgba(16,24,32,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+  .brand{font-weight:800;letter-spacing:.02em;margin-right:auto}
+  .brand small{color:var(--muted);font-weight:500;margin-left:8px}
+  button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #count{font-size:12px;color:var(--muted);min-width:54px;text-align:center}
+  main{padding:52px 0 0}
+  .slide{display:block;min-height:calc(100vh - 52px);padding:42px clamp(20px,5vw,72px) 56px;scroll-margin-top:52px}
+  .deck.js .slide{display:none}
+  .deck.js .slide.active{display:block}
+  .wrap{max-width:1180px;margin:0 auto}
+  .kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,5vw,64px);line-height:1.04;margin:10px 0 16px;letter-spacing:-.035em}
+  h2{font-size:clamp(26px,3.4vw,42px);line-height:1.1;margin:8px 0 12px;letter-spacing:-.025em}
+  h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin:20px 0 8px}
+  p{margin:0 0 12px;max-width:78ch}
+  .lede{font-size:clamp(16px,1.8vw,21px);color:#d7e2ea;max-width:70ch}
+  .muted{color:var(--muted)}
+  code,.hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  .hash{color:var(--amber);word-break:break-all}
+  .layout{display:grid;grid-template-columns:minmax(320px,.85fr) minmax(420px,1.15fr);gap:28px;align-items:start}
+  .layout.single{grid-template-columns:1fr}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  figure img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:#0a1015}
+  figcaption{font-size:11px;color:var(--muted);padding:8px 10px;border-top:1px solid var(--line);word-break:break-all}
+  figcaption b{color:var(--accent);font-weight:700}
+  ul{margin:8px 0 0;padding-left:18px}
+  li{margin:5px 0}
+  .commits{display:grid;gap:8px;margin-top:10px}
+  .commit{border-left:3px solid var(--accent);padding:6px 10px;background:var(--panel)}
+  .commit b{color:var(--ink)}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--muted);margin:2px 4px 2px 0}
+  .pill.on{border-color:var(--accent);color:var(--accent)}
+  .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+  .stage{border-top:3px solid var(--accent);padding-top:12px}
+  .stage:nth-child(2){border-color:var(--amber)}
+  .stage:nth-child(3){border-color:#a78bfa}
+  .stage b{display:block;font-size:17px;margin-bottom:6px}
+  .stage small{color:var(--muted)}
+  .hint{position:fixed;bottom:14px;right:18px;font-size:11px;color:var(--muted);background:rgba(16,24,32,.9);padding:5px 9px;border-radius:5px}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}.timeline{grid-template-columns:1fr}.slide{padding-top:28px}h1,h2{margin-top:6px}}
+  @page{size:A4 landscape;margin:12mm}
+  @media print{
+    html,body{background:#fff;color:#17212b}
+    .bar,.hint{display:none}
+    main{padding:0}
+    .deck.js .slide,.deck .slide{display:block!important;min-height:0;height:100%;overflow:hidden;
+      page-break-after:always;break-after:page;padding:0}
+    .slide:last-child{page-break-after:auto;break-after:auto}
+    .wrap{max-width:none;zoom:.74}
+    h1{font-size:42pt}h2{font-size:29pt}h3{margin:12px 0 5px}
+    p{margin-bottom:8px}.lede{font-size:14pt}
+    .layout{gap:16px}.panel{padding:9px}
+    .shots{gap:8px}
+    figure img{height:38mm;aspect-ratio:auto;object-fit:contain}
+    figcaption{font-size:7pt;padding:4px 6px}
+    li{font-size:8pt;margin:2px 0}
+    .commit{background:#f4f7f9;padding:4px 7px;font-size:8pt}
+    .hash{font-size:7pt;color:#7a4a00}
+    .timeline{gap:9px;margin-top:10px}
+    .stage{border-top-width:2px;padding-top:7px;font-size:8pt}
+    .stage b{font-size:11pt;margin-bottom:3px}
+    .panel,figure{background:#fff;border-color:#cbd5dd}
+    .kicker,h3{color:#0b5c6b}.lede,.muted,figcaption,.stage small{color:#4f5d69}
+    code{color:#17212b}
+  }
+</style>
+</head>
+<body>
+<header class="bar" aria-label="Deck controls">
+  <div class="brand">Wapas <small>development evolution · from git history</small></div>
+  <button id="prev" type="button" aria-label="Previous slide">←</button>
+  <span id="count" aria-live="polite">1 / 7</span>
+  <button id="next" type="button" aria-label="Next slide">→</button>
+</header>
+
+<main class="deck" id="deck">
+
+<section class="slide active" id="slide-1" data-title="Title">
+  <div class="wrap">
+    <div class="kicker">Evidence-led walkthrough · checkpoint 7311f94</div>
+    <h1>From rules engine<br>to recovery intelligence workspace.</h1>
+    <p class="lede">Seven slides, three evidence-backed stages. Every image below is a real repository screenshot; every hash is a real git commit. Nothing here is a redesign of the app.</p>
+    <div class="timeline">
+      <div class="stage"><b>1 · Rules engine prototype</b><small>82279fd · 28 Nov 2026 · deterministic engine, API, browser demo, AWS scaffold</small></div>
+      <div class="stage"><b>2 · Guided recovery app</b><small>3c4096d → 1725a71 → 6b45050 · approved visual system, extraction continuity, deployment evidence</small></div>
+      <div class="stage"><b>3 · Recovery intelligence workspace</b><small>aa02a13 → 1ff6500 → 19044b8 → 5d69ed8 · ten modules, journey tests, verified simplicity</small></div>
+    </div>
+    <p class="muted" style="margin-top:22px"><span class="pill on">← / →</span><span class="pill on">Space</span><span class="pill">Home / End</span> Key navigation. Scroll also works if scripts are unavailable. Print shows all slides.</p>
+  </div>
+</section>
+
+<section class="slide" id="slide-2" data-title="Stage 1 · Prototype">
+  <div class="wrap layout">
+    <div>
+      <div class="kicker">Stage 1 · 28 Nov 2026</div>
+      <h2>Rules-engine prototype</h2>
+      <p class="lede">The first complete checkpoint shipped the deterministic engine, a Python API, a browser demo and an AWS scaffold. It had no screenshot artifacts yet; the UI snapshots shown here were added later during hardening.</p>
+      <h3>Commit anchor</h3>
+      <div class="commits">
+        <div class="commit"><b>82279fd</b> — Checkpoint: Wapas engine, API, web demo and AWS scaffold<br><span class="hash">82279fdb04e4507f98a176464a188649bbcd9afa</span></div>
+      </div>
+      <h3>Real files at this commit</h3>
+      <ul>
+        <li><code>wapas/engine/src/index.ts</code> — assess / simulate rules</li>
+        <li><code>wapas/backend/app.py</code> — API surface</li>
+        <li><code>wapas/web/index.html</code> and <code>wapas/web/app.js</code> — browser demo</li>
+        <li><code>spec/DEMO_STORYBOARD.md</code> — the original three-minute script</li>
+      </ul>
+      <p class="small muted" style="margin-top:12px">Screenshot provenance: <code>wapas/artifacts/screenshots/</code> was added at <span class="hash">595a3c0df40a7a071acb606ce5f1f7bcd16dc6fb</span>, not at 82279fd. The images are early UI evidence for the prototype baseline, not claims about the first commit's artifact tree.</p>
+    </div>
+    <div class="shots">
+      <figure><img src="../artifacts/screenshots/desktop-01-act.png" alt="Early Wapas Act Now screen"><figcaption><b>Repo path:</b> wapas/artifacts/screenshots/desktop-01-act.png · added 595a3c0</figcaption></figure>
+      <figure><img src="../artifacts/screenshots/desktop-08-packet.png" alt="Early Wapas case packet screen"><figcaption><b>Repo path:</b> wapas/artifacts/screenshots/desktop-08-packet.png · added 595a3c0</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="slide-3" data-title="Stage 1 → 2 · Visual direction">
+  <div class="wrap layout">
+    <div>
+      <div class="kicker">Transition · 29 Nov 2026</div>
+      <h2>Visual direction before integration</h2>
+      <p class="lede">The approved English-first direction was captured as static previews under <code>artifacts/design-v2/</code>, then integrated into the live app. This is the bridge from the prototype UI to Wapas 1.0, not a separate product stage.</p>
+      <h3>Commit anchors</h3>
+      <div class="commits">
+        <div class="commit"><b>db1d4e8</b> — Add English-first premium visual direction preview for approval<br><span class="hash">db1d4e80e1673730e007796f9d059eedfdc08858</span></div>
+        <div class="commit"><b>3c4096d</b> — Integrate approved English-first visual system across Wapas<br><span class="hash">3c4096db3561bfb30cef3c46b3e8720207e7b188</span></div>
+      </div>
+      <h3>Real files</h3>
+      <ul>
+        <li><code>wapas/artifacts/design-v2/APPROVAL_NOTE.md</code></li>
+        <li><code>wapas/artifacts/design-v2/screenshots/landing-desktop.png</code></li>
+        <li><code>wapas/artifacts/design-v2/screenshots/timeline-desktop.png</code></li>
+        <li><code>wapas/artifacts/design-v2/capture_report.json</code></li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure><img src="../artifacts/design-v2/screenshots/landing-desktop.png" alt="Design v2 landing preview"><figcaption><b>Repo path:</b> wapas/artifacts/design-v2/screenshots/landing-desktop.png</figcaption></figure>
+      <figure><img src="../artifacts/design-v2/screenshots/timeline-desktop.png" alt="Design v2 timeline preview"><figcaption><b>Repo path:</b> wapas/artifacts/design-v2/screenshots/timeline-desktop.png</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="slide-4" data-title="Stage 2 · Wapas 1.0">
+  <div class="wrap layout">
+    <div>
+      <div class="kicker">Stage 2 · Wapas 1.0</div>
+      <h2>Guided recovery app</h2>
+      <p class="lede">The integrated flow led with Act Now, captured extraction suggestions without letting AI decide, and ended in a printable case packet. The later checkpoint recorded deployment evidence.</p>
+      <h3>Commit anchors</h3>
+      <div class="commits">
+        <div class="commit"><b>3c4096d</b> — Integrate approved English-first visual system<br><span class="hash">3c4096db3561bfb30cef3c46b3e8720207e7b188</span></div>
+        <div class="commit"><b>1725a71</b> — Keep extracted-field suggestions visible across intake modes<br><span class="hash">1725a71d5f8da188474231a40f62e84d1bba35e8</span></div>
+        <div class="commit"><b>6b45050</b> — Record final redesign deployment evidence<br><span class="hash">6b450500ce41500e60980a07b9a4efce28094cb5</span></div>
+      </div>
+      <p class="small muted">Local redesign precursor: <span class="hash">693d69fdc6442fc0500cf6b512a10a69bdbb07e0</span>. The capture set lives in <code>wapas/artifacts/redesign/</code>.</p>
+      <h3>Real files</h3>
+      <ul>
+        <li><code>wapas/artifacts/redesign/DESIGN_RATIONALE.md</code></li>
+        <li><code>wapas/artifacts/redesign/capture_report.json</code></li>
+        <li><code>wapas/artifacts/deploy/2026-11-29-final-evidence.json</code></li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure><img src="../artifacts/redesign/screenshots/desktop-act.png" alt="Wapas 1.0 Act screen"><figcaption><b>Repo path:</b> wapas/artifacts/redesign/screenshots/desktop-act.png</figcaption></figure>
+      <figure><img src="../artifacts/redesign/screenshots/desktop-timeline.png" alt="Wapas 1.0 recovery timeline"><figcaption><b>Repo path:</b> wapas/artifacts/redesign/screenshots/desktop-timeline.png</figcaption></figure>
+      <figure><img src="../artifacts/redesign/screenshots/desktop-bank-reply.png" alt="Wapas 1.0 bank reply analyser"><figcaption><b>Repo path:</b> wapas/artifacts/redesign/screenshots/desktop-bank-reply.png</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="slide-5" data-title="Stage 3 · Workspace foundation">
+  <div class="wrap layout">
+    <div>
+      <div class="kicker">Stage 3 · foundation · 29 Nov 2026</div>
+      <h2>Recovery intelligence workspace</h2>
+      <p class="lede">The app stopped being a linear form. Ten engine-driven modules exposed provenance, contradictions, investigation, a strategy graph, a digital twin, appeal drafts and a case packet.</p>
+      <h3>Commit anchors</h3>
+      <div class="commits">
+        <div class="commit"><b>aa02a13</b> — Workspace logic: provenance, contradictions, investigation, strategy, twin, appeals (+19 tests)<br><span class="hash">aa02a1327cc755f409bd9ddc38f36f75b8b6b5b8</span></div>
+        <div class="commit"><b>1ff6500</b> — Recovery workspace: ten engine-driven modules, persistence, helper access, journey test (47 checks)<br><span class="hash">1ff6500cc8412e775584080732f09694037b4042</span></div>
+      </div>
+      <h3>Real files</h3>
+      <ul>
+        <li><code>wapas/engine/src/workspace.ts</code></li>
+        <li><code>wapas/web/workspace.js</code></li>
+        <li><code>wapas/tests/workspace_journey.py</code></li>
+        <li><code>wapas/artifacts/workspace_journey.json</code></li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure><img src="../artifacts/workspace/gallery/desktop-04-overview.png" alt="Workspace overview"><figcaption><b>Repo path:</b> wapas/artifacts/workspace/gallery/desktop-04-overview.png</figcaption></figure>
+      <figure><img src="../artifacts/workspace/gallery/desktop-08-evidence.png" alt="Workspace evidence intelligence"><figcaption><b>Repo path:</b> wapas/artifacts/workspace/gallery/desktop-08-evidence.png</figcaption></figure>
+      <figure><img src="../artifacts/workspace/gallery/desktop-05-twin.png" alt="Workspace digital twin"><figcaption><b>Repo path:</b> wapas/artifacts/workspace/gallery/desktop-05-twin.png</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="slide-6" data-title="Stage 3 · Verified polish">
+  <div class="wrap layout">
+    <div>
+      <div class="kicker">Stage 3 · verified polish</div>
+      <h2>Clearer reasons, honest scope</h2>
+      <p class="lede">The workspace was polished around legibility and honesty: added-pathway reasons, readable change history, the bank leg, same-day reply handling, a larger Privacy Shield hit area, a gallery and a synthetic demo scenario v2.</p>
+      <h3>Commit anchors</h3>
+      <div class="commits">
+        <div class="commit"><b>19044b8</b> — Workspace polish; gallery and demo scenario v2; verify:all green<br><span class="hash">19044b83a3577680bd26f07311fbb2f1619172f0</span></div>
+        <div class="commit"><b>5d69ed8</b> — Checkpoint: verified simplicity workspace and honest feedback scope<br><span class="hash">5d69ed8fa523081f4da8a0f29d12ab3d91448510</span></div>
+      </div>
+      <h3>Real files</h3>
+      <ul>
+        <li><code>wapas/artifacts/workspace/DEMO_SCENARIO_V2.md</code></li>
+        <li><code>wapas/artifacts/workspace/gallery/index.html</code></li>
+        <li><code>wapas/artifacts/ui-fix/after/desktop-1440-ws-overview.png</code></li>
+        <li><code>wapas/artifacts/simplicity_acceptance.json</code></li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure><img src="../artifacts/workspace/gallery/desktop-15-packet.png" alt="Workspace case packet"><figcaption><b>Repo path:</b> wapas/artifacts/workspace/gallery/desktop-15-packet.png</figcaption></figure>
+      <figure><img src="../artifacts/ui-fix/after/desktop-1440-ws-overview.png" alt="Polished workspace overview"><figcaption><b>Repo path:</b> wapas/artifacts/ui-fix/after/desktop-1440-ws-overview.png</figcaption></figure>
+      <figure><img src="../artifacts/ui-fix/after/mobile-390-ws-packet.png" alt="Polished mobile case packet"><figcaption><b>Repo path:</b> wapas/artifacts/ui-fix/after/mobile-390-ws-packet.png</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="slide-7" data-title="Summary">
+  <div class="wrap layout single">
+    <div class="kicker">Close · checkpoint 7311f94</div>
+    <h2>What actually changed</h2>
+    <div class="timeline">
+      <div class="stage"><b>Prototype</b><small>82279fd · A deterministic engine and a working demo. Evidence: <code>engine/src/index.ts</code>, <code>spec/DEMO_STORYBOARD.md</code>, early <code>artifacts/screenshots/</code>.</small></div>
+      <div class="stage"><b>Guided app</b><small>3c4096d · 1725a71 · 6b45050 · A calm five-step journey with confirmed extraction and a printable packet. Evidence: <code>artifacts/design-v2/</code>, <code>artifacts/redesign/</code>, deploy JSON.</small></div>
+      <div class="stage"><b>Intelligence workspace</b><small>aa02a13 · 1ff6500 · 19044b8 · 5d69ed8 · A case workspace that explains provenance, contradictions, routes, deadlines and simulations. Evidence: <code>artifacts/workspace/</code>, <code>artifacts/ui-fix/after/</code>, journey JSON.</small></div>
+    </div>
+    <h3>Handoff checkpoint</h3>
+    <p><span class="hash">7311f946f4240182c6676c773a96697f3b0d3a7c</span> — “Checkpoint: record Phase X handoff”, 29 Nov 2026 15:31:58 IST. This deck stops there; no later stage is claimed.</p>
+    <p class="muted small">Image paths are repository paths, resolved relative to this file at <code>wapas/demo/evolution.html</code>. Captions name the real source artifacts. Commit subjects and hashes come from <code>git log</code> in this worktree.</p>
+  </div>
+</section>
+
+</main>
+<div class="hint">Use ← → or Space · print shows all slides</div>
+<noscript><p style="padding:16px">JavaScript is off; all slides are shown in sequence below.</p></noscript>
+<script>
+(function(){
+  const deck=document.getElementById('deck');
+  const slides=[...deck.querySelectorAll('.slide')];
+  const count=document.getElementById('count');
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    count.textContent=(i+1)+' / '+slides.length;
+    if(history.replaceState) history.replaceState(null,'','#slide-'+(i+1));
+    try{slides[i].scrollIntoView({block:'start'});}catch(e){}
+  }
+  deck.classList.add('js');
+  const m=location.hash.match(/^#slide-(\d+)$/);
+  show(m?Number(m[1])-1:0);
+  document.getElementById('prev').addEventListener('click',()=>show(i-1));
+  document.getElementById('next').addEventListener('click',()=>show(i+1));
+  document.addEventListener('keydown',e=>{
+    if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();show(i+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(i-1);}
+    else if(e.key==='Home'){e.preventDefault();show(0);}
+    else if(e.key==='End'){e.preventDefault();show(slides.length-1);}
+  });
+})();
+</script>
+</body>
+</html>

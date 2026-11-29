@@ -67,7 +67,7 @@ Fixture/invariant workstream (`engine/test/TEST_MATRIX.md`):
 
 - **120** shared development fixtures (60 original unchanged + 60 added), **12** separate blind holdout cases; SHA-256 freeze record in `engine/test/fixtures/FROZEN.md`.
 - **10,000** deterministic invariants per language, **20** `simulate` checks, **132** full cross-language comparisons (120 development + 12 holdout) plus counterfactual and digest parity.
-- Shared xorshift32 seed `0xC0FFEE`, FNV-1a 32-bit canonical-JSON digest, pinned identically in TS/Python: `{"assessment":"df4bffaa","simulate":"f5bff3af","count":10000,"simulateCount":20}`.
+- Shared xorshift32 seed `0xC0FFEE`, FNV-1a 32-bit canonical-JSON digest, pinned identically in TS/Python: `{"assessment":"d13be19b","simulate":"6990b331","count":10000,"simulateCount":20}`.
 
 Nine Python-engine divergences were found and fixed in `backend/engine.py` (TS remained the reference): R2027 non-commercial citation suffix; R2017 deadline labels/states and cap note; working-day window; trace booleans/inputs; guidance condition texts; `R2017.shadow_reversal` approximate flag; R2027 conflict downgrade regression `R06`.
 

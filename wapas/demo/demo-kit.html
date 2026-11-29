@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wapas — Synthetic Judge Kit</title>
+<style>
+  :root{
+    --ink:#17212b; --muted:#5b6875; --line:#d6dde4; --paper:#fffdf9;
+    --accent:#0b5c6b; --amber:#8a5a00; --amber-bg:#fff4d6; --red:#9b2c2c;
+    --green:#17624a; --soft:#f3f6f8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:#e8edf1;
+  }
+  .sheet{
+    position:relative; width:210mm; min-height:297mm; margin:18px auto; padding:17mm 16mm 15mm;
+    background:var(--paper); box-shadow:0 8px 28px rgba(23,33,43,.12); overflow:hidden;
+  }
+  .syn{
+    display:inline-block; padding:4px 9px; border:2px solid var(--amber); border-radius:3px;
+    color:var(--amber); background:var(--amber-bg); font-size:11px; font-weight:800;
+    letter-spacing:.09em; text-transform:uppercase;
+  }
+  .sheet > .syn{position:absolute; top:8mm; right:16mm}
+  h1{font-size:30px; line-height:1.12; margin:0 0 8px; letter-spacing:-.02em}
+  h2{font-size:22px; line-height:1.2; margin:0 0 10px; letter-spacing:-.01em}
+  h3{font-size:15px; margin:18px 0 7px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent)}
+  p{margin:0 0 10px}
+  .kicker{font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  .folio{position:absolute; bottom:8mm; left:16mm; right:16mm; display:flex; justify-content:space-between;
+    border-top:1px solid var(--line); padding-top:6px; font-size:10px; color:var(--muted)}
+  .rule{height:3px; background:var(--accent); width:54px; margin:12px 0 18px}
+  .grid{display:grid; gap:14px}
+  .grid.two{grid-template-columns:1fr 1fr}
+  .grid.three{grid-template-columns:repeat(3,1fr)}
+  .card{border:1px solid var(--line); border-radius:8px; padding:13px 15px; background:#fff}
+  .card.tight{padding:10px 12px}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .big{font-size:26px; font-weight:800; letter-spacing:-.02em}
+  table{border-collapse:collapse; width:100%; font-size:12.5px}
+  th,td{border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top}
+  th{font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); background:var(--soft)}
+  .pill{display:inline-block; border-radius:999px; padding:2px 8px; font-size:10.5px; font-weight:700;
+    border:1px solid var(--line); background:var(--soft); white-space:nowrap}
+  .pill.ok{color:var(--green); border-color:#b8d8cc; background:#eef8f4}
+  .pill.warn{color:var(--amber); border-color:#e2c98a; background:#fff7e2}
+  .pill.stop{color:var(--red); border-color:#e3b8b8; background:#fff0f0}
+  .notice{border-left:4px solid var(--amber); background:var(--amber-bg); padding:10px 13px; margin:12px 0; font-size:12.5px}
+  .danger{border-left-color:var(--red); background:#fff0f0}
+  .good{border-left-color:var(--green); background:#eef8f4}
+  .doc-head{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:14px}
+  .doc-head .right{text-align:right; font-size:11px; color:var(--muted)}
+  .receipt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; line-height:1.75;
+    border:1px dashed #9aa7b3; background:#fff; padding:14px 16px}
+  .receipt b{color:var(--accent)}
+  .screenshot{border:1px solid #aab5bf; background:#fff; padding:16px; max-width:118mm}
+  .screenshot .bar{height:9px; border-radius:9px; background:linear-gradient(90deg,#0b5c6b 62%,#d8e1e7 62%); margin-bottom:14px}
+  .screenshot .row{display:flex; justify-content:space-between; border-bottom:1px solid #e7ebee; padding:6px 0}
+  .screenshot .stamp{display:inline-block; border:2px solid var(--amber); color:var(--amber); font-weight:800;
+    transform:rotate(-2deg); padding:3px 8px; font-size:11px; margin-bottom:10px}
+  .qrcard{display:flex; gap:18px; align-items:center}
+  .qrbox{width:46mm; height:46mm; border:1px solid var(--line); border-radius:8px; display:grid; place-items:center; padding:5px; background:#fff}
+  .qrbox svg{width:100%; height:100%}
+  .steps{counter-reset:s; margin:0; padding:0; list-style:none}
+  .steps li{counter-increment:s; position:relative; padding:7px 0 7px 32px; border-bottom:1px solid var(--line)}
+  .steps li::before{content:counter(s); position:absolute; left:0; top:7px; width:22px; height:22px; border-radius:50%;
+    background:var(--accent); color:#fff; font-size:11px; font-weight:800; display:grid; place-items:center}
+  .source{font-size:10.5px; color:var(--muted); margin-top:8px}
+  .toc li{padding:6px 0; border-bottom:1px dotted var(--line)}
+  .toc b{display:inline-block; min-width:26px; color:var(--accent)}
+  .split{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .val{font-size:20px; font-weight:800}
+  .strike{text-decoration:line-through; color:var(--muted)}
+  @page{size:A4; margin:0}
+  @media print{
+    html,body{background:#fff}
+    body{font-size:11.2pt}
+    .sheet{width:auto; min-height:0; margin:0; padding:15mm 14mm 12mm; box-shadow:none;
+      page-break-after:always; break-after:page; height:100vh}
+    .sheet:last-child{page-break-after:auto; break-after:auto}
+    .sheet > .syn{top:7mm; right:14mm}
+    .folio{left:14mm; right:14mm; bottom:7mm}
+    h1{font-size:25pt} h2{font-size:18pt} h3{font-size:10.5pt; margin-top:12px}
+    .card{padding:9px 11px} table{font-size:9.4pt} th,td{padding:5px 6px}
+    .notice{margin:8px 0; padding:7px 10px}
+    .qrbox{width:38mm; height:38mm}
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 / 9 -->
+<section class="sheet" aria-label="Cover">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="kicker">Wapas · judge kit</div>
+  <h1>A recovery case,<br>shown end to end.</h1>
+  <div class="rule"></div>
+  <p class="big">Nine sheets. One fictional case. No invented outcomes.</p>
+  <p class="muted">Every document in this kit is a mock teaching artefact generated from the Wapas demo dataset. Names, references, acknowledgements and bank replies are synthetic. The assessment and simulations on sheets 8–9 are produced by the current engine and labelled by regime.</p>
+  <h3>What is inside</h3>
+  <ol class="toc small">
+    <li><b>1</b> Synthetic victim case summary</li>
+    <li><b>2</b> Mock transaction evidence</li>
+    <li><b>3</b> Mock complaint acknowledgement</li>
+    <li><b>4</b> Mock bank response</li>
+    <li><b>5</b> Alternative evidence and a real contradiction</li>
+    <li><b>6</b> Emergency recovery card with locally generated QR</li>
+    <li><b>7</b> Example generated recovery dossier — current law</li>
+    <li><b>8</b> Future-regulation simulation — explicitly not current law</li>
+    <li><b>9</b> Source note and limits</li>
+  </ol>
+  <div class="notice"><b>Read this first.</b> Wapas does not promise a refund. The bank decides. The 2027 Directions are simulated only; the confirmed case in this kit occurred in 2026 and is assessed under the 2017 circular.</div>
+  <div class="folio"><span>SYNTHETIC JUDGE KIT · MEERA-DEMO-01</span><span>Sheet 1 / 9</span></div>
+</section>
+
+<!-- 2 / 9 -->
+<section class="sheet" aria-label="Case summary">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Case summary</div><h2>Meera, 58 — a fake KYC collect request</h2></div>
+    <div class="right">Case ref<br><span class="mono">MEERA-DEMO-01</span></div>
+  </div>
+  <div class="grid three">
+    <div class="card tight"><div class="kicker">Confirmed loss</div><div class="big">₹18,400</div><div class="small muted">UPI · UPI634100218893</div></div>
+    <div class="card tight"><div class="kicker">Transaction</div><div class="val">26 Nov 2026</div><div class="small muted">19:10 IST · payee <span class="mono">kyc.update@ybl</span></div></div>
+    <div class="card tight"><div class="kicker">First report</div><div class="val">21:05 IST</div><div class="small muted">1930 / NCRP · ack <span class="mono">31511260012345</span></div></div>
+  </div>
+  <h3>What happened</h3>
+  <p>Meera approved what looked like a routine KYC update collect request. The money left her savings account at 19:10. She called 1930 at 21:05 the same evening and received a fourteen-digit acknowledgement. Later, remembering the incident under stress, she wrote the loss down as ₹20,000.</p>
+  <h3>Facts confirmed for the engine</h3>
+  <table>
+    <thead><tr><th>Fact</th><th>Confirmed value</th><th>Source in the demo</th></tr></thead>
+    <tbody>
+      <tr><td>Amount</td><td>₹18,400 (1,840,000 paise)</td><td>Labelled synthetic sample, confirmed by the user</td></tr>
+      <tr><td>Fault</td><td>Customer authorised / shared credentials</td><td>Question screen answer</td></tr>
+      <tr><td>Bank / account</td><td>Commercial bank · savings</td><td>Demo model defaults</td></tr>
+      <tr><td>Holder / prior compensation</td><td>Individual · not claimed before</td><td>Demo model defaults</td></tr>
+      <tr><td>Bank report</td><td>Not yet recorded in this snapshot</td><td>Gap: <span class="mono">missing.reportedToBankAt</span></td></tr>
+    </tbody>
+  </table>
+  <div class="notice danger"><b>Not a real victim.</b> This summary is fictional. It exists so judges can follow the same fact set through the evidence, the contradiction, the dossier and the labelled simulation.</div>
+  <div class="source">Source: <span class="mono">wapas/web/workspace.js</span> → <span class="mono">demoModel()</span>; <span class="mono">wapas/artifacts/workspace/DEMO_SCENARIO_V2.md</span>.</div>
+  <div class="folio"><span>SYNTHETIC CASE SUMMARY</span><span>Sheet 2 / 9</span></div>
+</section>
+
+<!-- 3 / 9 -->
+<section class="sheet" aria-label="Transaction evidence">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Mock transaction evidence</div><h2>Labelled payment screenshot</h2></div>
+    <div class="right">Evidence ID<br><span class="mono">SYN-TXN-018400</span></div>
+  </div>
+  <div class="screenshot">
+    <div class="stamp">SYNTHETIC SAMPLE — NOT A REAL PAYMENT</div>
+    <div class="bar"></div>
+    <div class="row"><span>Payment app</span><b>UPI · collect request</b></div>
+    <div class="row"><span>Reference / UTR</span><b class="mono">UPI634100218893</b></div>
+    <div class="row"><span>Amount</span><b>Rs 18,400</b></div>
+    <div class="row"><span>Paid to</span><b class="mono">kyc.update@ybl</b></div>
+    <div class="row"><span>Date and time</span><b>26 Nov 2026, 19:10 IST</b></div>
+    <div class="row"><span>Bank category</span><b>Commercial · savings</b></div>
+  </div>
+  <h3>Why this is evidence, not a decision</h3>
+  <p>The app proposes six fields from this labelled sample. The user confirms every field before any value reaches the rule engine. In the demo, the reference, amount and time were accepted; the remembered amount was entered separately as an alternative.</p>
+  <div class="grid two">
+    <div class="card tight"><span class="pill ok">Confirmed</span><p class="small" style="margin-top:8px">₹18,400 with reference <span class="mono">UPI634100218893</span> is the value used by the dossier on sheet 8.</p></div>
+    <div class="card tight"><span class="pill warn">Proposal only</span><p class="small" style="margin-top:8px">The screenshot never leaves the browser in this flow. No OCR or AI accuracy claim is made here.</p></div>
+  </div>
+  <div class="source">Source: <span class="mono">wapas/web/app.js</span> → <span class="mono">SAMPLE</span>, <span class="mono">syntheticProposals()</span>, <span class="mono">loadSyntheticSample()</span>.</div>
+  <div class="folio"><span>MOCK TRANSACTION EVIDENCE</span><span>Sheet 3 / 9</span></div>
+</section>
+
+<!-- 4 / 9 -->
+<section class="sheet" aria-label="Acknowledgement">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Mock complaint acknowledgement</div><h2>1930 / cybercrime report receipt</h2></div>
+    <div class="right">Ack<br><span class="mono">31511260012345</span></div>
+  </div>
+  <div class="receipt">
+    <div><b>SYNTHETIC ACKNOWLEDGEMENT — NOT ISSUED BY ANY AUTHORITY</b></div>
+    <hr>
+    <div>Report channel ............ 1930 / National Cybercrime Reporting Portal</div>
+    <div>Acknowledgement no. ..... <b>31511260012345</b></div>
+    <div>Reported at .............. 26 Nov 2026, 21:05 IST</div>
+    <div>Matter .................. UPI collect request, ₹18,400</div>
+    <div>Reference ................ <b class="mono">UPI634100218893</b></div>
+    <div>Case label .............. MEERA-DEMO-01 · synthetic</div>
+    <hr>
+    <div class="small">Mock receipt used to show where the fourteen-digit acknowledgement comes from. Wapas uses it to open the freeze / restoration note; it is not proof that a real freeze or refund happened.</div>
+  </div>
+  <h3>What the app does with this document</h3>
+  <ul class="steps small">
+    <li>Records the 1930 report as done and keeps the acknowledgement with the case.</li>
+    <li>Marks the Freeze the money and claim it back pathway as always available, with a verify-first-hand SOP note.</li>
+    <li>Uses the acknowledgement number in drafts only as a fact the user supplied; it does not assert a police outcome.</li>
+  </ul>
+  <div class="source">Source: <span class="mono">wapas/engine/src/workspace.ts</span> → <span class="mono">parseEvidenceText()</span>, <span class="mono">buildStrategy()</span>; <span class="mono">wapas/engine/src/index.ts</span> → <span class="mono">freeze_restoration</span>.</div>
+  <div class="folio"><span>MOCK COMPLAINT ACKNOWLEDGEMENT</span><span>Sheet 4 / 9</span></div>
+</section>
+
+<!-- 5 / 9 -->
+<section class="sheet" aria-label="Bank response">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Mock bank response</div><h2>A rejection that must be classified, not obeyed</h2></div>
+    <div class="right">Reply ID<br><span class="mono">SYN-BR-1129</span></div>
+  </div>
+  <div class="card">
+    <div class="small muted">Fictional bank · fictional grievance cell · no real institution named</div>
+    <h3 style="margin-top:10px">Subject: Complaint regarding UPI634100218893</h3>
+    <p>Dear Customer,</p>
+    <p>We reject the claim because the OTP was shared. Please treat this message as a mock bank reply for demonstration of the Wapas bank-reply analyser.</p>
+    <p class="small muted">Signed: Synthetic Grievance Cell · 29 Nov 2026 · Not a real decision, not legal advice.</p>
+  </div>
+  <h3>Engine classification of this text</h3>
+  <table>
+    <tbody>
+      <tr><th style="width:34%">Rule class</th><td><span class="mono">REJECTED_NEGLIGENCE</span></td></tr>
+      <tr><th>Bank decides</th><td>True — the analyser records evidence and next steps, not a liability verdict.</td></tr>
+      <tr><th>Next steps shown</th><td>Ask the bank to state the specific paragraph and evidence for its customer-fault finding. Reply with the timeline and 1930 acknowledgement; the bank decides, but must give reasons.</td></tr>
+      <tr><th>Strategy effect</th><td>With the bank report recorded, Ask for written reasons becomes <span class="pill warn">Do this now</span> and the Ombudsman becomes available with <span class="pill warn">timing not verified</span>. The dossier snapshot on sheet 8 deliberately precedes that report.</td></tr>
+    </tbody>
+  </table>
+  <div class="notice"><b>Scope boundary.</b> This reply is a separate teaching artefact. The dossier on sheet 8 was generated before this reply was recorded, so it does not claim any bank decision.</div>
+  <div class="source">Source: <span class="mono">wapas/engine/src/bank_reply.ts</span>; sample reply text in <span class="mono">wapas/web/workspace.js</span>; assertions in <span class="mono">wapas/tests/workspace_journey.py</span>.</div>
+  <div class="folio"><span>MOCK BANK RESPONSE</span><span>Sheet 5 / 9</span></div>
+</section>
+
+<!-- 6 / 9 -->
+<section class="sheet" aria-label="Contradiction">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Alternative evidence</div><h2>₹20,000 remembered vs ₹18,400 confirmed</h2></div>
+    <div class="right">Contradiction ID<br><span class="mono">UPI634100218893:amountPaise</span></div>
+  </div>
+  <div class="split">
+    <div class="card">
+      <div class="kicker">Alternative note — manual entry</div>
+      <div class="val strike">₹20,000</div>
+      <p class="small">“I remember the loss as twenty thousand.” Entered by the user in Manual mode; source label <span class="pill warn">Manual</span>.</p>
+    </div>
+    <div class="card">
+      <div class="kicker">Confirmed evidence — sample screenshot</div>
+      <div class="val">₹18,400</div>
+      <p class="small">Reference <span class="mono">UPI634100218893</span>. Source label <span class="pill ok">Synthetic sample</span>; confirmed into the facts.</p>
+    </div>
+  </div>
+  <h3>Why the contradiction is meaningful</h3>
+  <p>The engine runs on both values. For this customer-fault, current-law case, the amount disagreement changes no pathway status, deadline or amount. But it still blocks documents because a complaint must quote the right figure.</p>
+  <table>
+    <thead><tr><th>Engine field</th><th>Result shown in the app</th></tr></thead>
+    <tbody>
+      <tr><td>Impact class</td><td><span class="pill warn">none</span> — “Your options stay the same — but your complaint must use the right value”</td></tr>
+      <tr><td>Affected pathways</td><td>None</td></tr>
+      <tr><td>Affected deadlines</td><td>None</td></tr>
+      <tr><td>Blocks documents</td><td>Yes. Written complaint and waiver request are blocked with reason <span class="mono">disputed_facts</span>.</td></tr>
+      <tr><td>Still open</td><td>1930 report recorded; bank report remains <span class="pill warn">Do this now</span>; freeze/restoration stays parallel.</td></tr>
+    </tbody>
+  </table>
+  <div class="notice good"><b>Resolution path in the product.</b> Choose the ₹18,400 screenshot value in the Evidence module. The change history records “Disputed fact resolved” and the complaint can be generated. The dossier on sheet 8 is shown before that choice, so the dispute is still listed.</div>
+  <div class="source">Source: <span class="mono">findContradictions()</span> and <span class="mono">buildStrategy()</span> in <span class="mono">wapas/engine/src/workspace.ts</span>; journey checks at <span class="mono">wapas/tests/workspace_journey.py</span> lines 83–116.</div>
+  <div class="folio"><span>ALTERNATIVE EVIDENCE · REAL CONTRADICTION</span><span>Sheet 6 / 9</span></div>
+</section>
+
+<!-- 7 / 9 -->
+<section class="sheet" aria-label="Emergency recovery card">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Emergency recovery information card</div><h2>What to do first, before any form</h2></div>
+    <div class="right">Card<br><span class="mono">SYN-ACT-CARD</span></div>
+  </div>
+  <div class="qrcard">
+    <div class="qrbox"><svg role="img" aria-label="QR code linking to the Wapas live demo URL" width="22.2mm" height="22.2mm" version="1.1" viewBox="0 0 22.2 22.2" xmlns="http://www.w3.org/2000/svg"><path d="M1.2,1.2H1.8V1.8H1.2zM1.8,1.2H2.4V1.8H1.8zM2.4,1.2H3V1.8H2.4zM3,1.2H3.6V1.8H3zM3.6,1.2H4.2V1.8H3.6zM4.2,1.2H4.8V1.8H4.2zM4.8,1.2H5.4V1.8H4.8zM6,1.2H6.6V1.8H6zM6.6,1.2H7.2V1.8H6.6zM9,1.2H9.6V1.8H9zM10.8,1.2H11.4V1.8H10.8zM12,1.2H12.6V1.8H12zM12.6,1.2H13.2V1.8H12.6zM13.2,1.2H13.8V1.8H13.2zM13.8,1.2H14.4V1.8H13.8zM14.4,1.2H15V1.8H14.4zM15,1.2H15.6V1.8H15zM16.8,1.2H17.4V1.8H16.8zM17.4,1.2H18V1.8H17.4zM18,1.2H18.6V1.8H18zM18.6,1.2H19.2V1.8H18.6zM19.2,1.2H19.8V1.8H19.2zM19.8,1.2H20.4V1.8H19.8zM20.4,1.2H21V1.8H20.4zM1.2,1.8H1.8V2.4H1.2zM4.8,1.8H5.4V2.4H4.8zM6,1.8H6.6V2.4H6zM6.6,1.8H7.2V2.4H6.6zM7.2,1.8H7.8V2.4H7.2zM7.8,1.8H8.4V2.4H7.8zM8.4,1.8H9V2.4H8.4zM9,1.8H9.6V2.4H9zM13.2,1.8H13.8V2.4H13.2zM15,1.8H15.6V2.4H15zM15.6,1.8H16.2V2.4H15.6zM16.8,1.8H17.4V2.4H16.8zM20.4,1.8H21V2.4H20.4zM1.2,2.4H1.8V3H1.2zM2.4,2.4H3V3H2.4zM3,2.4H3.6V3H3zM3.6,2.4H4.2V3H3.6zM4.8,2.4H5.4V3H4.8zM6.6,2.4H7.2V3H6.6zM10.8,2.4H11.4V3H10.8zM12,2.4H12.6V3H12zM12.6,2.4H13.2V3H12.6zM15,2.4H15.6V3H15zM15.6,2.4H16.2V3H15.6zM16.8,2.4H17.4V3H16.8zM18,2.4H18.6V3H18zM18.6,2.4H19.2V3H18.6zM19.2,2.4H19.8V3H19.2zM20.4,2.4H21V3H20.4zM1.2,3H1.8V3.6H1.2zM2.4,3H3V3.6H2.4zM3,3H3.6V3.6H3zM3.6,3H4.2V3.6H3.6zM4.8,3H5.4V3.6H4.8zM6,3H6.6V3.6H6zM7.8,3H8.4V3.6H7.8zM9.6,3H10.2V3.6H9.6zM10.2,3H10.8V3.6H10.2zM11.4,3H12V3.6H11.4zM12.6,3H13.2V3.6H12.6zM14.4,3H15V3.6H14.4zM15.6,3H16.2V3.6H15.6zM16.8,3H17.4V3.6H16.8zM18,3H18.6V3.6H18zM18.6,3H19.2V3.6H18.6zM19.2,3H19.8V3.6H19.2zM20.4,3H21V3.6H20.4zM1.2,3.6H1.8V4.2H1.2zM2.4,3.6H3V4.2H2.4zM3,3.6H3.6V4.2H3zM3.6,3.6H4.2V4.2H3.6zM4.8,3.6H5.4V4.2H4.8zM7.2,3.6H7.8V4.2H7.2zM7.8,3.6H8.4V4.2H7.8zM9,3.6H9.6V4.2H9zM9.6,3.6H10.2V4.2H9.6zM11.4,3.6H12V4.2H11.4zM12.6,3.6H13.2V4.2H12.6zM13.8,3.6H14.4V4.2H13.8zM14.4,3.6H15V4.2H14.4zM15.6,3.6H16.2V4.2H15.6zM16.8,3.6H17.4V4.2H16.8zM18,3.6H18.6V4.2H18zM18.6,3.6H19.2V4.2H18.6zM19.2,3.6H19.8V4.2H19.2zM20.4,3.6H21V4.2H20.4zM1.2,4.2H1.8V4.8H1.2zM4.8,4.2H5.4V4.8H4.8zM7.2,4.2H7.8V4.8H7.2zM9,4.2H9.6V4.8H9zM12,4.2H12.6V4.8H12zM12.6,4.2H13.2V4.8H12.6zM14.4,4.2H15V4.8H14.4zM15.6,4.2H16.2V4.8H15.6zM16.8,4.2H17.4V4.8H16.8zM20.4,4.2H21V4.8H20.4zM1.2,4.8H1.8V5.4H1.2zM1.8,4.8H2.4V5.4H1.8zM2.4,4.8H3V5.4H2.4zM3,4.8H3.6V5.4H3zM3.6,4.8H4.2V5.4H3.6zM4.2,4.8H4.8V5.4H4.2zM4.8,4.8H5.4V5.4H4.8zM6,4.8H6.6V5.4H6zM7.2,4.8H7.8V5.4H7.2zM8.4,4.8H9V5.4H8.4zM9.6,4.8H10.2V5.4H9.6zM10.8,4.8H11.4V5.4H10.8zM12,4.8H12.6V5.4H12zM13.2,4.8H13.8V5.4H13.2zM14.4,4.8H15V5.4H14.4zM15.6,4.8H16.2V5.4H15.6zM16.8,4.8H17.4V5.4H16.8zM17.4,4.8H18V5.4H17.4zM18,4.8H18.6V5.4H18zM18.6,4.8H19.2V5.4H18.6zM19.2,4.8H19.8V5.4H19.2zM19.8,4.8H20.4V5.4H19.8zM20.4,4.8H21V5.4H20.4zM6,5.4H6.6V6H6zM7.2,5.4H7.8V6H7.2zM7.8,5.4H8.4V6H7.8zM10.2,5.4H10.8V6H10.2zM10.8,5.4H11.4V6H10.8zM11.4,5.4H12V6H11.4zM12,5.4H12.6V6H12zM12.6,5.4H13.2V6H12.6zM15,5.4H15.6V6H15zM15.6,5.4H16.2V6H15.6zM1.2,6H1.8V6.6H1.2zM2.4,6H3V6.6H2.4zM3,6H3.6V6.6H3zM4.2,6H4.8V6.6H4.2zM4.8,6H5.4V6.6H4.8zM5.4,6H6V6.6H5.4zM6.6,6H7.2V6.6H6.6zM7.2,6H7.8V6.6H7.2zM10.2,6H10.8V6.6H10.2zM11.4,6H12V6.6H11.4zM12,6H12.6V6.6H12zM13.2,6H13.8V6.6H13.2zM13.8,6H14.4V6.6H13.8zM15,6H15.6V6.6H15zM15.6,6H16.2V6.6H15.6zM16.8,6H17.4V6.6H16.8zM18.6,6H19.2V6.6H18.6zM19.8,6H20.4V6.6H19.8zM20.4,6H21V6.6H20.4zM1.2,6.6H1.8V7.2H1.2zM1.8,6.6H2.4V7.2H1.8zM6,6.6H6.6V7.2H6zM7.2,6.6H7.8V7.2H7.2zM10.8,6.6H11.4V7.2H10.8zM11.4,6.6H12V7.2H11.4zM12,6.6H12.6V7.2H12zM12.6,6.6H13.2V7.2H12.6zM13.2,6.6H13.8V7.2H13.2zM15,6.6H15.6V7.2H15zM15.6,6.6H16.2V7.2H15.6zM16.8,6.6H17.4V7.2H16.8zM17.4,6.6H18V7.2H17.4zM18.6,6.6H19.2V7.2H18.6zM19.2,6.6H19.8V7.2H19.2zM20.4,6.6H21V7.2H20.4zM1.8,7.2H2.4V7.8H1.8zM3,7.2H3.6V7.8H3zM3.6,7.2H4.2V7.8H3.6zM4.8,7.2H5.4V7.8H4.8zM5.4,7.2H6V7.8H5.4zM7.2,7.2H7.8V7.8H7.2zM7.8,7.2H8.4V7.8H7.8zM8.4,7.2H9V7.8H8.4zM9.6,7.2H10.2V7.8H9.6zM10.8,7.2H11.4V7.8H10.8zM12,7.2H12.6V7.8H12zM13.8,7.2H14.4V7.8H13.8zM15,7.2H15.6V7.8H15zM17.4,7.2H18V7.8H17.4zM18,7.2H18.6V7.8H18zM18.6,7.2H19.2V7.8H18.6zM20.4,7.2H21V7.8H20.4zM1.2,7.8H1.8V8.4H1.2zM3,7.8H3.6V8.4H3zM3.6,7.8H4.2V8.4H3.6zM4.2,7.8H4.8V8.4H4.2zM6,7.8H6.6V8.4H6zM6.6,7.8H7.2V8.4H6.6zM7.2,7.8H7.8V8.4H7.2zM7.8,7.8H8.4V8.4H7.8zM8.4,7.8H9V8.4H8.4zM9,7.8H9.6V8.4H9zM9.6,7.8H10.2V8.4H9.6zM10.8,7.8H11.4V8.4H10.8zM12,7.8H12.6V8.4H12zM12.6,7.8H13.2V8.4H12.6zM13.2,7.8H13.8V8.4H13.2zM14.4,7.8H15V8.4H14.4zM15,7.8H15.6V8.4H15zM15.6,7.8H16.2V8.4H15.6zM16.2,7.8H16.8V8.4H16.2zM17.4,7.8H18V8.4H17.4zM18.6,7.8H19.2V8.4H18.6zM19.8,7.8H20.4V8.4H19.8zM1.8,8.4H2.4V9H1.8zM4.2,8.4H4.8V9H4.2zM4.8,8.4H5.4V9H4.8zM5.4,8.4H6V9H5.4zM6,8.4H6.6V9H6zM7.2,8.4H7.8V9H7.2zM10.2,8.4H10.8V9H10.2zM11.4,8.4H12V9H11.4zM14.4,8.4H15V9H14.4zM15.6,8.4H16.2V9H15.6zM17.4,8.4H18V9H17.4zM18,8.4H18.6V9H18zM18.6,8.4H19.2V9H18.6zM1.2,9H1.8V9.6H1.2zM1.8,9H2.4V9.6H1.8zM2.4,9H3V9.6H2.4zM3,9H3.6V9.6H3zM3.6,9H4.2V9.6H3.6zM5.4,9H6V9.6H5.4zM6.6,9H7.2V9.6H6.6zM8.4,9H9V9.6H8.4zM9,9H9.6V9.6H9zM10.2,9H10.8V9.6H10.2zM11.4,9H12V9.6H11.4zM12.6,9H13.2V9.6H12.6zM13.2,9H13.8V9.6H13.2zM13.8,9H14.4V9.6H13.8zM15.6,9H16.2V9.6H15.6zM17.4,9H18V9.6H17.4zM19.2,9H19.8V9.6H19.2zM19.8,9H20.4V9.6H19.8zM2.4,9.6H3V10.2H2.4zM4.2,9.6H4.8V10.2H4.2zM4.8,9.6H5.4V10.2H4.8zM5.4,9.6H6V10.2H5.4zM6.6,9.6H7.2V10.2H6.6zM7.2,9.6H7.8V10.2H7.2zM7.8,9.6H8.4V10.2H7.8zM8.4,9.6H9V10.2H8.4zM10.8,9.6H11.4V10.2H10.8zM11.4,9.6H12V10.2H11.4zM12.6,9.6H13.2V10.2H12.6zM13.2,9.6H13.8V10.2H13.2zM14.4,9.6H15V10.2H14.4zM15.6,9.6H16.2V10.2H15.6zM16.8,9.6H17.4V10.2H16.8zM18,9.6H18.6V10.2H18zM18.6,9.6H19.2V10.2H18.6zM3,10.2H3.6V10.8H3zM4.2,10.2H4.8V10.8H4.2zM5.4,10.2H6V10.8H5.4zM6,10.2H6.6V10.8H6zM7.2,10.2H7.8V10.8H7.2zM8.4,10.2H9V10.8H8.4zM10.8,10.2H11.4V10.8H10.8zM12.6,10.2H13.2V10.8H12.6zM13.8,10.2H14.4V10.8H13.8zM14.4,10.2H15V10.8H14.4zM15.6,10.2H16.2V10.8H15.6zM16.2,10.2H16.8V10.8H16.2zM16.8,10.2H17.4V10.8H16.8zM18.6,10.2H19.2V10.8H18.6zM19.2,10.2H19.8V10.8H19.2zM1.2,10.8H1.8V11.4H1.2zM3,10.8H3.6V11.4H3zM3.6,10.8H4.2V11.4H3.6zM4.2,10.8H4.8V11.4H4.2zM4.8,10.8H5.4V11.4H4.8zM6,10.8H6.6V11.4H6zM7.2,10.8H7.8V11.4H7.2zM8.4,10.8H9V11.4H8.4zM9.6,10.8H10.2V11.4H9.6zM12,10.8H12.6V11.4H12zM13.2,10.8H13.8V11.4H13.2zM13.8,10.8H14.4V11.4H13.8zM15,10.8H15.6V11.4H15zM16.2,10.8H16.8V11.4H16.2zM16.8,10.8H17.4V11.4H16.8zM18,10.8H18.6V11.4H18zM19.2,10.8H19.8V11.4H19.2zM1.2,11.4H1.8V12H1.2zM1.8,11.4H2.4V12H1.8zM2.4,11.4H3V12H2.4zM3.6,11.4H4.2V12H3.6zM6,11.4H6.6V12H6zM6.6,11.4H7.2V12H6.6zM7.8,11.4H8.4V12H7.8zM8.4,11.4H9V12H8.4zM9,11.4H9.6V12H9zM9.6,11.4H10.2V12H9.6zM10.2,11.4H10.8V12H10.2zM11.4,11.4H12V12H11.4zM12,11.4H12.6V12H12zM13.2,11.4H13.8V12H13.2zM13.8,11.4H14.4V12H13.8zM15,11.4H15.6V12H15zM15.6,11.4H16.2V12H15.6zM16.8,11.4H17.4V12H16.8zM18,11.4H18.6V12H18zM18.6,11.4H19.2V12H18.6zM20.4,11.4H21V12H20.4zM1.8,12H2.4V12.6H1.8zM4.2,12H4.8V12.6H4.2zM4.8,12H5.4V12.6H4.8zM6,12H6.6V12.6H6zM7.2,12H7.8V12.6H7.2zM8.4,12H9V12.6H8.4zM9.6,12H10.2V12.6H9.6zM10.2,12H10.8V12.6H10.2zM10.8,12H11.4V12.6H10.8zM14.4,12H15V12.6H14.4zM15.6,12H16.2V12.6H15.6zM16.2,12H16.8V12.6H16.2zM16.8,12H17.4V12.6H16.8zM17.4,12H18V12.6H17.4zM18,12H18.6V12.6H18zM19.2,12H19.8V12.6H19.2zM19.8,12H20.4V12.6H19.8zM1.8,12.6H2.4V13.2H1.8zM4.2,12.6H4.8V13.2H4.2zM8.4,12.6H9V13.2H8.4zM9.6,12.6H10.2V13.2H9.6zM10.8,12.6H11.4V13.2H10.8zM11.4,12.6H12V13.2H11.4zM12,12.6H12.6V13.2H12zM12.6,12.6H13.2V13.2H12.6zM14.4,12.6H15V13.2H14.4zM15.6,12.6H16.2V13.2H15.6zM16.2,12.6H16.8V13.2H16.2zM16.8,12.6H17.4V13.2H16.8zM18,12.6H18.6V13.2H18zM19.8,12.6H20.4V13.2H19.8zM20.4,12.6H21V13.2H20.4zM1.2,13.2H1.8V13.8H1.2zM1.8,13.2H2.4V13.8H1.8zM2.4,13.2H3V13.8H2.4zM3,13.2H3.6V13.8H3zM4.8,13.2H5.4V13.8H4.8zM6,13.2H6.6V13.8H6zM6.6,13.2H7.2V13.8H6.6zM9,13.2H9.6V13.8H9zM10.2,13.2H10.8V13.8H10.2zM11.4,13.2H12V13.8H11.4zM13.2,13.2H13.8V13.8H13.2zM13.8,13.2H14.4V13.8H13.8zM16.2,13.2H16.8V13.8H16.2zM17.4,13.2H18V13.8H17.4zM18.6,13.2H19.2V13.8H18.6zM19.2,13.2H19.8V13.8H19.2zM19.8,13.2H20.4V13.8H19.8zM1.2,13.8H1.8V14.4H1.2zM1.8,13.8H2.4V14.4H1.8zM3,13.8H3.6V14.4H3zM3.6,13.8H4.2V14.4H3.6zM6,13.8H6.6V14.4H6zM6.6,13.8H7.2V14.4H6.6zM8.4,13.8H9V14.4H8.4zM10.8,13.8H11.4V14.4H10.8zM12,13.8H12.6V14.4H12zM12.6,13.8H13.2V14.4H12.6zM13.2,13.8H13.8V14.4H13.2zM13.8,13.8H14.4V14.4H13.8zM15,13.8H15.6V14.4H15zM16.2,13.8H16.8V14.4H16.2zM16.8,13.8H17.4V14.4H16.8zM19.2,13.8H19.8V14.4H19.2zM20.4,13.8H21V14.4H20.4zM3,14.4H3.6V15H3zM3.6,14.4H4.2V15H3.6zM4.8,14.4H5.4V15H4.8zM9,14.4H9.6V15H9zM10.8,14.4H11.4V15H10.8zM11.4,14.4H12V15H11.4zM12,14.4H12.6V15H12zM15,14.4H15.6V15H15zM16.8,14.4H17.4V15H16.8zM17.4,14.4H18V15H17.4zM19.2,14.4H19.8V15H19.2zM19.8,14.4H20.4V15H19.8zM20.4,14.4H21V15H20.4zM1.8,15H2.4V15.6H1.8zM2.4,15H3V15.6H2.4zM4.2,15H4.8V15.6H4.2zM6,15H6.6V15.6H6zM6.6,15H7.2V15.6H6.6zM7.2,15H7.8V15.6H7.2zM9.6,15H10.2V15.6H9.6zM12,15H12.6V15.6H12zM13.2,15H13.8V15.6H13.2zM14.4,15H15V15.6H14.4zM15,15H15.6V15.6H15zM15.6,15H16.2V15.6H15.6zM16.2,15H16.8V15.6H16.2zM17.4,15H18V15.6H17.4zM18,15H18.6V15.6H18zM18.6,15H19.2V15.6H18.6zM19.8,15H20.4V15.6H19.8zM1.2,15.6H1.8V16.2H1.2zM4.8,15.6H5.4V16.2H4.8zM6.6,15.6H7.2V16.2H6.6zM8.4,15.6H9V16.2H8.4zM9.6,15.6H10.2V16.2H9.6zM10.2,15.6H10.8V16.2H10.2zM11.4,15.6H12V16.2H11.4zM15,15.6H15.6V16.2H15zM15.6,15.6H16.2V16.2H15.6zM16.2,15.6H16.8V16.2H16.2zM16.8,15.6H17.4V16.2H16.8zM17.4,15.6H18V16.2H17.4zM18,15.6H18.6V16.2H18zM19.8,15.6H20.4V16.2H19.8zM20.4,15.6H21V16.2H20.4zM6,16.2H6.6V16.8H6zM6.6,16.2H7.2V16.8H6.6zM9.6,16.2H10.2V16.8H9.6zM10.2,16.2H10.8V16.8H10.2zM12,16.2H12.6V16.8H12zM12.6,16.2H13.2V16.8H12.6zM13.2,16.2H13.8V16.8H13.2zM13.8,16.2H14.4V16.8H13.8zM14.4,16.2H15V16.8H14.4zM15.6,16.2H16.2V16.8H15.6zM18,16.2H18.6V16.8H18zM18.6,16.2H19.2V16.8H18.6zM1.2,16.8H1.8V17.4H1.2zM1.8,16.8H2.4V17.4H1.8zM2.4,16.8H3V17.4H2.4zM3,16.8H3.6V17.4H3zM3.6,16.8H4.2V17.4H3.6zM4.2,16.8H4.8V17.4H4.2zM4.8,16.8H5.4V17.4H4.8zM6,16.8H6.6V17.4H6zM6.6,16.8H7.2V17.4H6.6zM8.4,16.8H9V17.4H8.4zM9,16.8H9.6V17.4H9zM11.4,16.8H12V17.4H11.4zM12,16.8H12.6V17.4H12zM12.6,16.8H13.2V17.4H12.6zM13.8,16.8H14.4V17.4H13.8zM15,16.8H15.6V17.4H15zM15.6,16.8H16.2V17.4H15.6zM16.8,16.8H17.4V17.4H16.8zM18,16.8H18.6V17.4H18zM1.2,17.4H1.8V18H1.2zM4.8,17.4H5.4V18H4.8zM6,17.4H6.6V18H6zM6.6,17.4H7.2V18H6.6zM7.2,17.4H7.8V18H7.2zM10.2,17.4H10.8V18H10.2zM10.8,17.4H11.4V18H10.8zM13.8,17.4H14.4V18H13.8zM15.6,17.4H16.2V18H15.6zM18,17.4H18.6V18H18zM18.6,17.4H19.2V18H18.6zM19.2,17.4H19.8V18H19.2zM20.4,17.4H21V18H20.4zM1.2,18H1.8V18.6H1.2zM2.4,18H3V18.6H2.4zM3,18H3.6V18.6H3zM3.6,18H4.2V18.6H3.6zM4.8,18H5.4V18.6H4.8zM6.6,18H7.2V18.6H6.6zM12,18H12.6V18.6H12zM12.6,18H13.2V18.6H12.6zM13.8,18H14.4V18.6H13.8zM14.4,18H15V18.6H14.4zM15,18H15.6V18.6H15zM15.6,18H16.2V18.6H15.6zM16.2,18H16.8V18.6H16.2zM16.8,18H17.4V18.6H16.8zM17.4,18H18V18.6H17.4zM18,18H18.6V18.6H18zM19.2,18H19.8V18.6H19.2zM19.8,18H20.4V18.6H19.8zM1.2,18.6H1.8V19.2H1.2zM2.4,18.6H3V19.2H2.4zM3,18.6H3.6V19.2H3zM3.6,18.6H4.2V19.2H3.6zM4.8,18.6H5.4V19.2H4.8zM6,18.6H6.6V19.2H6zM7.2,18.6H7.8V19.2H7.2zM10.2,18.6H10.8V19.2H10.2zM13.2,18.6H13.8V19.2H13.2zM13.8,18.6H14.4V19.2H13.8zM14.4,18.6H15V19.2H14.4zM15.6,18.6H16.2V19.2H15.6zM16.2,18.6H16.8V19.2H16.2zM17.4,18.6H18V19.2H17.4zM18.6,18.6H19.2V19.2H18.6zM19.2,18.6H19.8V19.2H19.2zM20.4,18.6H21V19.2H20.4zM1.2,19.2H1.8V19.8H1.2zM2.4,19.2H3V19.8H2.4zM3,19.2H3.6V19.8H3zM3.6,19.2H4.2V19.8H3.6zM4.8,19.2H5.4V19.8H4.8zM6,19.2H6.6V19.8H6zM6.6,19.2H7.2V19.8H6.6zM9,19.2H9.6V19.8H9zM10.2,19.2H10.8V19.8H10.2zM13.2,19.2H13.8V19.8H13.2zM13.8,19.2H14.4V19.8H13.8zM15.6,19.2H16.2V19.8H15.6zM16.2,19.2H16.8V19.8H16.2zM16.8,19.2H17.4V19.8H16.8zM17.4,19.2H18V19.8H17.4zM18.6,19.2H19.2V19.8H18.6zM1.2,19.8H1.8V20.4H1.2zM4.8,19.8H5.4V20.4H4.8zM7.2,19.8H7.8V20.4H7.2zM7.8,19.8H8.4V20.4H7.8zM8.4,19.8H9V20.4H8.4zM9,19.8H9.6V20.4H9zM9.6,19.8H10.2V20.4H9.6zM10.8,19.8H11.4V20.4H10.8zM11.4,19.8H12V20.4H11.4zM13.2,19.8H13.8V20.4H13.2zM15,19.8H15.6V20.4H15zM15.6,19.8H16.2V20.4H15.6zM16.8,19.8H17.4V20.4H16.8zM17.4,19.8H18V20.4H17.4zM18,19.8H18.6V20.4H18zM20.4,19.8H21V20.4H20.4zM1.2,20.4H1.8V21H1.2zM1.8,20.4H2.4V21H1.8zM2.4,20.4H3V21H2.4zM3,20.4H3.6V21H3zM3.6,20.4H4.2V21H3.6zM4.2,20.4H4.8V21H4.2zM4.8,20.4H5.4V21H4.8zM6,20.4H6.6V21H6zM7.2,20.4H7.8V21H7.2zM8.4,20.4H9V21H8.4zM9.6,20.4H10.2V21H9.6zM10.8,20.4H11.4V21H10.8zM11.4,20.4H12V21H11.4zM12,20.4H12.6V21H12zM12.6,20.4H13.2V21H12.6zM13.2,20.4H13.8V21H13.2zM13.8,20.4H14.4V21H13.8zM14.4,20.4H15V21H14.4zM18,20.4H18.6V21H18zM18.6,20.4H19.2V21H18.6zM19.2,20.4H19.8V21H19.2z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div>
+    <div>
+      <div class="kicker">Live demo link encoded locally</div>
+      <p style="margin:4px 0 8px"><a href="https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/" style="color:var(--accent);word-break:break-all">https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/</a></p>
+      <p class="small muted">The QR was generated offline into this HTML as SVG. Scanning it opens the public Wapas demo; this kit makes no network request while rendering.</p>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b>Call 1930 now</b> and report the fraud. Keep the fourteen-digit acknowledgement.</li>
+    <li><b>Report online</b> at the National Cybercrime Reporting Portal if instructed; preserve the receipt.</li>
+    <li><b>Tell the bank immediately</b> through its 24×7 fraud helpline or app. Ask for a complaint number and request that the receiving account be frozen.</li>
+    <li><b>Record timestamps</b> for each report. Wapas uses them to compute current-law and simulated deadlines.</li>
+    <li><b>Ask about restoration</b> through the I4C Money Restoration Module once funds are frozen. The app flags the small-amount SOP note as press-reported and to be verified first-hand.</li>
+  </ol>
+  <div class="notice danger"><b>Card boundary.</b> This card is a synthetic judge-kit artefact. It does not replace emergency services, the bank or legal advice. No refund is guaranteed; the bank decides.</div>
+  <div class="source">Source: <span class="mono">wapas/web/index.html</span> → emergency strip; <span class="mono">wapas/engine/src/index.ts</span> → <span class="mono">freeze_restoration</span>; <span class="mono">wapas/docs/ENGINE_CONTRACT.md</span>.</div>
+  <div class="folio"><span>EMERGENCY CARD · LOCAL QR</span><span>Sheet 7 / 9</span></div>
+</section>
+
+<!-- 8 / 9 -->
+<section class="sheet" aria-label="Generated dossier current law">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Example generated recovery dossier</div><h2>Current-law snapshot — R2017</h2></div>
+    <div class="right">Prepared<br>29 Nov 2026, 18:00 IST</div>
+  </div>
+  <p class="small muted">Generated from confirmed facts before a bank reply and before the amount dispute was resolved. Regime selected per transaction: 26 Nov 2026 is before 1 Jan 2027, so the 2017 circular applies. No outcome below asserts a refund.</p>
+
+  <h3>1 · Facts used by the engine</h3>
+  <table>
+    <thead><tr><th>Field</th><th>Value</th><th>Provenance</th></tr></thead>
+    <tbody>
+      <tr><td>Transaction</td><td class="mono">UPI634100218893 · 26 Nov 2026, 19:10 IST · ₹18,400</td><td>Synthetic sample</td></tr>
+      <tr><td>Bank alert</td><td>26 Nov 2026, 19:10 IST</td><td>Synthetic sample</td></tr>
+      <tr><td>1930 / NCRP</td><td>26 Nov 2026, 21:05 IST · ack <span class="mono">31511260012345</span></td><td>Manual</td></tr>
+      <tr><td>Fault / holder</td><td>Customer authorised · individual · savings · commercial bank</td><td>Confirmed answers</td></tr>
+      <tr><td>Bank report</td><td>Not recorded</td><td>Gap <span class="mono">missing.reportedToBankAt</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>2 · Assessment — current RBI rules, bank decides</h3>
+  <table>
+    <thead><tr><th>Pathway</th><th>Status shown</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>You bear the loss until you tell the bank</td><td><span class="pill ok">Applies to you · bank decides</span></td><td class="small">2017 circular, para 7(i)</td></tr>
+      <tr><td>Ask the bank to waive your loss</td><td><span class="pill">Always available</span></td><td class="small">2017 circular, para 9</td></tr>
+      <tr><td>Freeze the money and claim it back</td><td><span class="pill">Always available</span></td><td class="small">I4C / MHA procedure, press-reported; verify first-hand</td></tr>
+      <tr><td>Complain to the RBI Ombudsman (free)</td><td><span class="pill">Always available</span></td><td class="small">RBI Integrated Ombudsman Scheme 2026; waiting periods not verified</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3 · Deadlines</h3>
+  <table>
+    <thead><tr><th>Date</th><th>Deadline</th><th>State</th></tr></thead>
+    <tbody>
+      <tr><td>1 Dec 2026</td><td>Report to the bank (3 working days from its alert)</td><td><span class="pill warn">Upcoming</span> · may move with bank holidays</td></tr>
+      <tr><td>5 Dec 2026</td><td>Last day of the 4–7 working day limited-liability window</td><td><span class="pill warn">Upcoming</span> · may move with bank holidays</td></tr>
+      <tr><td>—</td><td>Shadow reversal · starts when you report to the bank</td><td><span class="pill">Starts when reported</span></td></tr>
+      <tr><td>—</td><td>Resolution · starts when you report to the bank</td><td><span class="pill">Starts when reported</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>4 · Disagreement and fingerprint</h3>
+  <div class="split small">
+    <div class="card tight"><b>Unresolved:</b> amountPaise — ₹18,400 <span class="muted">(synthetic sample, confirmed)</span> vs ₹20,000 <span class="muted">(manual).</span> Impact: none; documents blocked.</div>
+    <div class="card tight"><b>SHA-256 of confirmed facts</b><br><span class="mono">162870bba3f0a5ce530bf1c95b146efad4a5250d4dc7a38eee5d0f6aa9db7e94</span><br><span class="muted">Computed locally from the engine fact object; the app displays a truncated prefix.</span></div>
+  </div>
+  <p class="small" style="margin-top:8px"><b>Change history:</b> 29 Nov 2026, 18:00 IST — Case created. <b>Not legal advice; bank decides; no refund guaranteed.</b></p>
+  <div class="source">Reproduced from <span class="mono">assess()</span> in <span class="mono">wapas/engine/src/index.ts</span> and the packet layout in <span class="mono">wapas/web/workspace.js</span> → <span class="mono">packetText()</span>.</div>
+  <div class="folio"><span>GENERATED DOSSIER · CURRENT LAW</span><span>Sheet 8 / 9</span></div>
+</section>
+
+<!-- 9 / 9 -->
+<section class="sheet" aria-label="Future regulation simulation">
+  <div class="syn">Synthetic — not real data</div>
+  <div class="doc-head">
+    <div><div class="kicker">Digital twin appendix</div><h2>Future-regulation simulation</h2></div>
+    <div class="right">Status<br><b>NOT CURRENT LAW</b></div>
+  </div>
+  <div class="notice danger"><b>Future regulatory simulation — not your current legal position.</b> The confirmed case on sheet 8 remains a 2017-rule case. Nothing on this sheet changes the facts, deadlines or outcome of that case. The 2027 Directions apply only to electronic transactions on or after 1 Jan 2027; paragraph numbering here is verified for commercial banks only.</div>
+  <p class="small">Hypothetical: same confirmed loss of ₹18,400 and the same customer-fault answer, but the transaction is moved to <b>2 Jan 2027</b> and the 1930 report remains same-day at 21:05. The engine's <span class="mono">simulate()</span> returns <span class="mono">hypothetical: true</span> and does not mutate the base case.</p>
+
+  <h3>Scenario A — bank told on 4 Jan 2027 (day 2)</h3>
+  <table>
+    <tbody>
+      <tr><th style="width:34%">Compensation pathway</th><td>Part-compensation: 85%, up to ₹25,000 — <span class="pill ok">likely · ₹15,640</span></td></tr>
+      <tr><th>Customer liability</th><td><span class="pill ok">likely</span> — liable only to the extent not eligible for compensation, until reported (76N)</td></tr>
+      <tr><th>Report deadlines</th><td>Bank and 1930/NCRP both due 7 Jan 2027 · <span class="pill ok">met</span></td></tr>
+      <tr><th>Bank response</th><td>Due 18 Feb 2027 · <span class="pill warn">upcoming</span> (76Q)</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">₹15,640 = floor(85% of ₹18,400). RBI does not state a rounding rule; the engine rounds down in paise. The bank decides.</p>
+
+  <h3>Scenario B — bank report moved to day 6</h3>
+  <table>
+    <tbody>
+      <tr><th style="width:34%">Compensation pathway</th><td><span class="pill stop">Time limit passed</span> — ₹15,640 no longer shown</td></tr>
+      <tr><th>Changed condition</th><td>Reported to the bank within 5 calendar days: <span class="mono">✓ → ✗</span> (76T(1))</td></tr>
+      <tr><th>Report deadline</th><td>Bank deadline 7 Jan 2027 · <span class="pill stop">missed</span>; 1930/NCRP remains <span class="pill ok">met</span></td></tr>
+      <tr><th>Bank response</th><td>Due 22 Feb 2027 · <span class="pill warn">upcoming</span></td></tr>
+      <tr><th>Always available</th><td>Waiver request, freeze/restoration and Ombudsman remain guidance. A missed window never means nothing can be done.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Source and limits</h3>
+  <p class="small">Engine: <span class="mono">wapas/engine/src/index.ts</span> → <span class="mono">simulate()</span>; comparison: <span class="mono">wapas/engine/src/workspace.ts</span> → <span class="mono">compareAssessments()</span>. The same numbers are asserted in <span class="mono">wapas/tests/workspace_journey.py</span> and scripted in <span class="mono">wapas/artifacts/workspace/DEMO_SCENARIO_V2.md</span>. Transactions on or after 1 Jan 2028 are deliberately marked <span class="mono">unsupported</span> by the engine; they are not simulated here.</p>
+  <div class="notice"><b>No claim of outcome.</b> These are rule computations on a synthetic fact set, not predictions about a real bank decision.</div>
+  <div class="folio"><span>FUTURE SIMULATION · CLEARLY LABELLED</span><span>Sheet 9 / 9</span></div>
+</section>
+
+</body>
+</html>
