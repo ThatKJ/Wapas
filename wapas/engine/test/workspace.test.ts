@@ -1,0 +1,296 @@
+// Independent regression cases for the recovery workspace. Expected values are derived from
+// the regulatory text (docs/ENGINE_CONTRACT.md), not from the implementation's output.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { assess } from "../src/index.ts";
+import type { CaseFacts } from "../src/types.ts";
+import {
+  newModel, normalize, sameValue, parseEvidenceText, matchTransaction, compareAssessments, findContradictions,
+  resolveContradiction, buildStrategy, nextAction, investigate, addTransaction, removeTransaction, twinFacts,
+  buildDraft, verifiedCitations, readiness, storable, toStored, restoreModel, sanityIssues, dayOffset, HISTORY_LIMIT,
+  type CaseModel, type Candidate,
+} from "../src/workspace.ts";
+
+const IST = (d: string, t = "10:00") => `${d}T${t}:00+05:30`;
+// Synthetic "Meera" case: authorised UPI collect on 26 Nov 2026 (2017 circular), 1930 the same evening.
+const meera = (): CaseFacts => ({
+  transactions: [{ id: "UPI634100218893", occurredAt: IST("2026-11-26", "19:10"), amountPaise: 1840000, bankAlertAt: IST("2026-11-26", "19:10") }],
+  bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer",
+  reportedToNcrpAt: IST("2026-11-26", "21:00"), ncrpAckNumber: "31511260012345", compensationUsedBefore: false,
+});
+// Same structure under the 2027 Directions.
+const r2027 = (bankDay: number | null, ncrpDay: number | null = bankDay): CaseFacts => ({
+  transactions: [{ id: "UPIREF2027A1", occurredAt: IST("2027-01-10"), amountPaise: 1850000 }],
+  bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer",
+  reportedToBankAt: bankDay === null ? null : IST(`2027-01-${String(10 + bankDay).padStart(2, "0")}`, "11:00"),
+  reportedToNcrpAt: ncrpDay === null ? null : IST(`2027-01-${String(10 + ncrpDay).padStart(2, "0")}`, "11:00"),
+  ncrpAckNumber: ncrpDay === null ? null : "12345678901234", compensationUsedBefore: false,
+});
+const AS_OF_2026 = IST("2026-11-29", "09:00");
+const AS_OF_2027 = IST("2027-01-22", "09:00");
+const cand = (over: Partial<Candidate>): Candidate => ({ id: Math.random().toString(36).slice(2), field: "amountPaise", txnId: null, value: 0, source: "ocr", status: "open", ...over });
+
+test("normalisation: date-only values match instants on the same IST date; amounts compare in paise", () => {
+  assert.equal(sameValue("occurredAt", "2026-11-26", IST("2026-11-26", "23:59")), true);
+  assert.equal(sameValue("occurredAt", "2026-11-27", IST("2026-11-26", "23:59")), false);
+  assert.equal(sameValue("occurredAt", "2026-11-26T13:40:00Z", IST("2026-11-26", "19:10")), true);
+  assert.equal(normalize("amountPaise", "1840000"), "1840000");
+  assert.equal(sameValue("ncrpAckNumber", "3151 1260 0123 45", "31511260012345"), true);
+});
+
+test("evidence parser reads SMS, acknowledgement and bank-reply formats deterministically", () => {
+  const sms = parseEvidenceText("Rs.18,400.00 debited from A/c XX1234 on 26-11-2026 19:10 to VPA kyc.update@ybl UPI Ref No 634100218893");
+  assert.equal(sms.amountPaise, 1840000);
+  assert.equal(sms.when, IST("2026-11-26", "19:10"));
+  assert.equal(sms.reference, "634100218893");
+  const ack = parseEvidenceText("Your complaint has been registered on NCRP. Acknowledgement No. 31511260012345 dated 26 Nov 2026");
+  assert.equal(ack.ackNumber, "31511260012345");
+  assert.equal(ack.when, "2026-11-26");
+  assert.equal(ack.reference, undefined);
+  const none = parseEvidenceText("hello");
+  assert.deepEqual(none, {});
+  const facts = meera();
+  assert.equal(matchTransaction(facts, { amountPaise: 1840000 }), "UPI634100218893");
+});
+
+test("assessment diff explains a reporting-date change with condition-level reasons", () => {
+  const third = (d: number): CaseFacts => ({ ...r2027(d), fault: "third_party" });
+  const diff = compareAssessments(assess(third(2), AS_OF_2027), assess(third(7), AS_OF_2027));
+  const zero = diff.pathways.find(p => p.id === "R2027.zero_liability.third_party");
+  assert.ok(zero, "zero-liability pathway must change");
+  assert.equal(zero!.fromStatus, "likely");
+  assert.notEqual(zero!.toStatus, "likely");
+  assert.ok(zero!.conditions.some(c => c.from === true && c.to === false), "the 5-day condition flips from met to unmet");
+  assert.ok(diff.deadlines.some(d => d.id === "R2027.bank_response"), "bank response deadline moves with the report date");
+  assert.equal(diff.material, true);
+  assert.equal(compareAssessments(assess(third(2), AS_OF_2027), assess(third(2), AS_OF_2027)).material, false);
+});
+
+test("contradiction impact: a disputed amount under 2017 customer fault changes no rule outcome", () => {
+  const m = newModel(meera(), AS_OF_2026);
+  m.candidates.push(cand({ field: "amountPaise", txnId: "UPI634100218893", value: 2000000, source: "manual" }));
+  const [c] = findContradictions(m, AS_OF_2026);
+  assert.equal(c.values.length, 2);
+  assert.deepEqual(c.impacts, ["none"]);
+  assert.equal(c.blocksDocuments, true);
+});
+
+test("contradiction impact: a disputed amount under 2027 compensation changes the money", () => {
+  const m = newModel(r2027(2), AS_OF_2027);
+  m.candidates.push(cand({ field: "amountPaise", txnId: "UPIREF2027A1", value: 2000000, source: "manual" }));
+  const [c] = findContradictions(m, AS_OF_2027);
+  assert.ok(c.impacts.includes("amount"));
+  assert.ok(c.affectedPathways.includes("R2027.compensation"));
+});
+
+test("contradiction impact: a disputed report date that crosses the 5-day window changes the pathway and deadlines", () => {
+  const m = newModel(r2027(3), AS_OF_2027);
+  m.candidates.push(cand({ field: "reportedToBankAt", value: "2027-01-16", source: "bank_reply" }));
+  const [c] = findContradictions(m, AS_OF_2027);
+  assert.equal(c.impacts[0], "pathway");
+  assert.ok(c.impacts.includes("deadline"));
+  assert.ok(c.affectedPathways.includes("R2027.compensation"));
+});
+
+test("contradiction impact: agreeing sources corroborate instead of conflicting; acknowledgement mismatch needs information", () => {
+  const m = newModel(meera(), AS_OF_2026);
+  m.candidates.push(cand({ field: "amountPaise", txnId: "UPI634100218893", value: 1840000, source: "text" }));
+  assert.equal(findContradictions(m, AS_OF_2026).length, 0);
+  m.candidates.push(cand({ field: "ncrpAckNumber", value: "31511260099999", source: "ack" }));
+  const [c] = findContradictions(m, AS_OF_2026);
+  assert.ok(c.impacts.includes("information"));
+});
+
+test("resolving a contradiction updates facts, candidate statuses, provenance and history", () => {
+  let m = newModel(meera(), AS_OF_2026);
+  m.candidates.push(cand({ id: "c1", field: "amountPaise", txnId: "UPI634100218893", value: 2000000, source: "manual" }));
+  const [c] = findContradictions(m, AS_OF_2026);
+  const chosen = c.values.find(v => !v.confirmed)!;
+  m = resolveContradiction(m, c, chosen, AS_OF_2026);
+  assert.equal(m.facts.transactions[0].amountPaise, 2000000);
+  assert.equal(m.candidates.find(x => x.id === "c1")!.status, "accepted");
+  assert.equal(m.provenance["UPI634100218893:amountPaise"], "manual");
+  assert.equal(m.history.at(-1)!.reason, "resolved");
+  assert.equal(m.history[0].facts.transactions[0].amountPaise, 1840000, "previous version preserved");
+  assert.equal(findContradictions(m, AS_OF_2026).length, 0);
+});
+
+test("strategy: an unreported case puts emergency reporting first and never waits on anything", () => {
+  const f = r2027(null);
+  const s = buildStrategy(newModel(f, AS_OF_2027), assess(f, AS_OF_2027), { asOf: IST("2027-01-11") });
+  assert.equal(s.find(a => a.id === "report_1930")!.cls, "now");
+  assert.equal(s.find(a => a.id === "report_bank")!.cls, "now");
+  assert.deepEqual(s.find(a => a.id === "report_1930")!.dependsOn, []);
+  assert.equal(nextAction(s)!.id, "report_1930");
+  assert.equal(s.find(a => a.id === "money_restoration")!.cls, "blocked");
+  assert.equal(s.find(a => a.id === "ombudsman")!.cls, "blocked");
+});
+
+test("strategy: disputed facts block documents but never block emergency reporting", () => {
+  const m = newModel(r2027(null), AS_OF_2027);
+  m.candidates.push(cand({ field: "amountPaise", txnId: "UPIREF2027A1", value: 2000000, source: "manual" }));
+  const c = findContradictions(m, AS_OF_2027);
+  const s = buildStrategy(m, assess(m.facts, AS_OF_2027), { asOf: AS_OF_2027, contradictions: c });
+  assert.equal(s.find(a => a.id === "report_1930")!.cls, "now");
+  assert.equal(s.find(a => a.id === "written_complaint")!.cls, "blocked");
+  assert.equal(s.find(a => a.id === "written_complaint")!.reason, "disputed_facts");
+  assert.ok(s.some(a => a.id.startsWith("resolve:") && a.cls === "clarify"));
+});
+
+test("strategy: ombudsman becomes available only after a bank rejection or a missed bank deadline, timing marked unverified", () => {
+  const f = r2027(2);
+  const a = assess(f, AS_OF_2027);
+  const waiting = buildStrategy(newModel(f, AS_OF_2027), a, { asOf: AS_OF_2027 });
+  assert.equal(waiting.find(x => x.id === "ombudsman")!.cls, "waiting");
+  assert.equal(waiting.find(x => x.id === "await_bank")!.cls, "waiting");
+  assert.equal(waiting.find(x => x.id === "await_bank")!.deadline!.id, "R2027.bank_response");
+  const rejected = buildStrategy(newModel(f, AS_OF_2027), a, { asOf: AS_OF_2027, bankReplyClass: "REJECTED_NEGLIGENCE" });
+  assert.equal(rejected.find(x => x.id === "ombudsman")!.cls, "parallel");
+  assert.equal(rejected.find(x => x.id === "ombudsman")!.timingUnverified, true);
+  assert.equal(rejected.find(x => x.id === "request_reasons")!.cls, "now");
+  const late = IST("2027-03-15");
+  const overdue = buildStrategy(newModel(f, late), assess(f, late), { asOf: late });
+  assert.equal(overdue.find(x => x.id === "await_bank")!.cls, "now");
+  assert.equal(overdue.find(x => x.id === "ombudsman")!.cls, "parallel");
+});
+
+test("strategy property sweep: invariants hold over 400 generated cases", () => {
+  let seed = 7;
+  const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const faults = ["bank", "third_party", "customer", "unknown"] as const;
+  const replies = [null, "NO_REPLY_YET", "REJECTED_NEGLIGENCE", "PARTIAL", "RESOLVED", "SILENT_PAST_DEADLINE"];
+  for (let i = 0; i < 400; i++) {
+    const year = rnd(2) ? "2026-11" : "2027-01";
+    const bankDay = rnd(3) === 0 ? null : rnd(12);
+    const ncrpDay = rnd(3) === 0 ? null : rnd(12);
+    const f: CaseFacts = {
+      transactions: [{ id: `T${i}AAAAAAAA`, occurredAt: IST(`${year}-05`), amountPaise: 100 * (1 + rnd(90000)) }],
+      bankCategory: rnd(4) ? "commercial" : "unknown", accountType: "savings", holderType: "individual", fault: faults[rnd(4)],
+      reportedToBankAt: bankDay === null ? null : IST(`${year}-${String(5 + bankDay).padStart(2, "0")}`),
+      reportedToNcrpAt: ncrpDay === null ? null : IST(`${year}-${String(5 + ncrpDay).padStart(2, "0")}`),
+      ncrpAckNumber: ncrpDay !== null && rnd(2) ? "12345678901234" : null,
+    };
+    const asOf = IST(`${year}-${String(18 + rnd(10)).padStart(2, "0")}`);
+    const a = assess(f, asOf);
+    const s = buildStrategy(newModel(f, asOf), a, { asOf, bankReplyClass: replies[rnd(replies.length)] });
+    const ids = new Set(a.deadlines.map(d => d.id));
+    for (const x of s) if (x.deadline) assert.ok(ids.has(x.deadline.id), `deadline ${x.deadline.id} must come from the engine`);
+    const r1930 = s.find(x => x.id === "report_1930")!;
+    assert.equal(r1930.cls, f.reportedToNcrpAt ? "done" : "now", "1930 is always now until done");
+    assert.equal(s.find(x => x.id === "report_bank")!.cls, f.reportedToBankAt ? "done" : "now");
+    const omb = s.find(x => x.id === "ombudsman")!;
+    if (!f.reportedToBankAt) assert.equal(omb.cls, "blocked", "no ombudsman before the bank is approached");
+    if (!f.ncrpAckNumber) assert.notEqual(s.find(x => x.id === "money_restoration")!.cls, "parallel");
+    if (!f.reportedToNcrpAt) assert.equal(nextAction(s)!.id, "report_1930");
+  }
+});
+
+test("investigation: chronological sequence, totals without double counting, mixed regimes, duplicate guard", () => {
+  let m = newModel(meera(), AS_OF_2026);
+  const at = AS_OF_2026;
+  m = addTransaction(m, { id: "UPI634100219001", occurredAt: IST("2026-11-26", "19:14"), amountPaise: 500000 }, { group: "A" }, "manual", at).model;
+  const dup = addTransaction(m, { id: "upi-6341-0021-9001", occurredAt: IST("2026-11-26", "19:20"), amountPaise: 1 }, { group: "A" }, "manual", at);
+  assert.equal(dup.error, "duplicate_reference");
+  assert.equal(dup.model.facts.transactions.length, 2);
+  assert.equal(addTransaction(m, { id: "X", occurredAt: "nope", amountPaise: 5 }, { group: "A" }, "manual", at).error, "invalid");
+  m = { ...m, facts: { ...m.facts, recoveredPaise: 300000 } };
+  const inv = investigate(m, assess(m.facts, at));
+  assert.equal(inv.totalPaise, 2340000);
+  assert.equal(inv.outstandingPaise, 2040000);
+  assert.equal(inv.rows[1].gapMinutes, 4);
+  assert.deepEqual(inv.regimes, ["R2017"]);
+  const mixed = addTransaction(m, { id: "UPI700000000001", occurredAt: IST("2027-01-02"), amountPaise: 100000 }, { group: "B" }, "manual", at).model;
+  const inv2 = investigate(mixed, assess(mixed.facts, IST("2027-01-05")));
+  assert.deepEqual(inv2.regimes.sort(), ["R2017", "R2027"]);
+  assert.equal(inv2.groups.length, 2);
+  const removed = removeTransaction(mixed, "UPI700000000001", at);
+  assert.equal(removed.facts.transactions.length, 2);
+  assert.equal(removed.history.at(-1)!.reason, "txn_removed");
+  const lone = newModel(meera(), at);
+  assert.equal(removeTransaction(lone, "UPI634100218893", at).facts.transactions.length, 1, "last transaction cannot be removed");
+});
+
+test("investigation flags a probable duplicate entry (same amount within two minutes, different reference)", () => {
+  let m = newModel(meera(), AS_OF_2026);
+  m = addTransaction(m, { id: "SMSREF00000001", occurredAt: IST("2026-11-26", "19:11"), amountPaise: 1840000 }, { group: "A" }, "text", AS_OF_2026).model;
+  const inv = investigate(m, assess(m.facts, AS_OF_2026));
+  assert.equal(inv.rows[1].possibleDuplicateOf, "UPI634100218893");
+});
+
+test("digital twin: hypothetical facts never mutate confirmed facts; future simulation moves every transaction to 2027", () => {
+  const f = meera();
+  const before = JSON.stringify(f);
+  const t = twinFacts(f, { bankReportDay: 1, future2027: true }, AS_OF_2026);
+  assert.equal(JSON.stringify(f), before);
+  assert.equal(t.shiftedYears, 1);
+  assert.ok(t.facts.transactions.every(x => x.occurredAt.startsWith("2027-11-26")));
+  assert.equal(dayOffset(t.facts, t.facts.reportedToBankAt), 1);
+  assert.equal(dayOffset(t.facts, t.facts.reportedToNcrpAt), 0);
+  const sim = assess(t.facts, t.asOf);
+  const comp = sim.pathways.find(p => p.id === "R2027.compensation")!;
+  assert.equal(comp.status, "likely");
+  assert.equal(comp.amountPaise, Math.floor(1840000 * 85 / 100));
+  assert.equal(twinFacts(f, { ncrpReportDay: null }, AS_OF_2026).facts.reportedToNcrpAt, null);
+  assert.equal(twinFacts(r2027(2), { future2027: true }, AS_OF_2027).shiftedYears, 0);
+});
+
+test("appeal drafts: citations respect regime and bank category; disputed facts are listed, not asserted", () => {
+  const m26 = newModel({ ...meera(), reportedToBankAt: IST("2026-11-27") }, AS_OF_2026);
+  const a26 = assess(m26.facts, AS_OF_2026);
+  const reasons26 = buildDraft("reasons", { model: m26, assessment: a26, contradictions: [], lang: "en", today: "2026-11-29" });
+  assert.ok(!/76S|76K|76I/.test(reasons26.text), "2017 cases must not cite 2027 paragraphs");
+  assert.ok(reasons26.text.includes("UPI634100218893"));
+  const m27 = newModel(r2027(2), AS_OF_2027);
+  const a27 = assess(m27.facts, AS_OF_2027);
+  const reasons27 = buildDraft("reasons", { model: m27, assessment: a27, contradictions: [], lang: "en", today: "2027-01-22" });
+  assert.ok(reasons27.text.includes("76S") && reasons27.text.includes("76K"));
+  const sfb = newModel({ ...r2027(2), bankCategory: "small_finance" }, AS_OF_2027);
+  const sfbDraft = buildDraft("reasons", { model: sfb, assessment: assess(sfb.facts, AS_OF_2027), contradictions: [], lang: "en", today: "2027-01-22" });
+  assert.ok(!/76S|76K|76I/.test(sfbDraft.text), "paragraph numbers are verified for commercial banks only");
+  assert.ok(verifiedCitations(assess(sfb.facts, AS_OF_2027), "reasons", sfb.facts).every(c => !/76/.test(c)));
+  m27.candidates.push(cand({ field: "amountPaise", txnId: "UPIREF2027A1", value: 2000000, source: "manual" }));
+  const disputed = findContradictions(m27, AS_OF_2027);
+  const complaint = buildDraft("complaint", { model: m27, assessment: a27, contradictions: disputed, lang: "en", today: "2027-01-22" });
+  assert.ok(complaint.text.includes("To be confirmed before sending"));
+  assert.ok(complaint.text.includes("₹18,500") && complaint.text.includes("₹20,000"));
+  const hindi = buildDraft("complaint", { model: m27, assessment: a27, contradictions: [], lang: "hi", today: "2027-01-22" });
+  assert.ok(hindi.text.includes("शिकायत"));
+});
+
+test("appeal drafts: ombudsman and rejection drafts are marked not yet appropriate until their prerequisites exist", () => {
+  const m = newModel(r2027(2), AS_OF_2027);
+  const a = assess(m.facts, AS_OF_2027);
+  const ctx = { model: m, assessment: a, contradictions: [], lang: "en" as const, today: "2027-01-22" };
+  assert.equal(buildDraft("ombudsman", ctx).appropriate, false);
+  assert.equal(buildDraft("rejection", ctx).appropriate, false);
+  const reply = { receivedOn: "2027-01-20", text: "We reject the claim because the OTP was shared.", cls: "REJECTED_NEGLIGENCE" };
+  assert.equal(buildDraft("ombudsman", { ...ctx, bankReply: reply }).appropriate, true);
+  assert.equal(buildDraft("rejection", { ...ctx, bankReply: reply }).appropriate, true);
+  const unreported = newModel(r2027(null), AS_OF_2027);
+  assert.equal(buildDraft("reasons", { ...ctx, model: unreported, assessment: assess(unreported.facts, AS_OF_2027) }).reason, "needs_bank_report");
+});
+
+test("readiness measures completeness only and storage round-trips without floats or duplicated facts", () => {
+  const m = newModel(meera(), AS_OF_2026);
+  const r = readiness(m, assess(m.facts, AS_OF_2026), []);
+  assert.equal(r.total, 8);
+  assert.equal(r.items.find(i => i.id === "reported_bank")!.ok, false);
+  assert.equal(storable(m), true);
+  const stored = toStored(m);
+  assert.equal((stored.ws as Record<string, unknown>).facts, undefined);
+  const back = restoreModel(JSON.parse(JSON.stringify(stored)))!;
+  assert.deepEqual(back.facts.transactions, m.facts.transactions);
+  assert.equal(back.facts.ncrpAckNumber, m.facts.ncrpAckNumber);
+  assert.equal(restoreModel({ transactions: [] }), null);
+  assert.equal(storable({ ...m, facts: { ...m.facts, recoveredPaise: 1.5 } } as CaseModel), false);
+  let big = m;
+  for (let i = 0; i < 30; i++) big = { ...big, history: [...big.history, { at: AS_OF_2026, reason: "x", facts: m.facts }].slice(-HISTORY_LIMIT) };
+  assert.equal(big.history.length, HISTORY_LIMIT);
+});
+
+test("sanity checks flag future dates and malformed acknowledgements without touching rule outcomes", () => {
+  const f = { ...meera(), ncrpAckNumber: "123" };
+  const issues = sanityIssues({ ...f, transactions: [{ ...f.transactions[0], occurredAt: IST("2026-12-30") }] }, AS_OF_2026).map(i => i.id);
+  assert.ok(issues.includes("future.transaction"));
+  assert.ok(issues.includes("format.ncrpAckNumber"));
+});

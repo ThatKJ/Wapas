@@ -1,0 +1,680 @@
+// Recovery workspace logic. Pure functions over the engine: no I/O, no clock, no model.
+// Every outcome shown in the workspace comes from assess(); this file only compares,
+// orders and formats engine output and the user's confirmed facts.
+import { assess, istDate, regimeFor } from "./index.js";
+                                                                                        
+
+                                                                                 
+                                                                    
+                                                                                                                         
+                                            
+export const TXN_FIELDS             = ["amountPaise", "occurredAt", "bankAlertAt"];
+export const CASE_FIELDS              = ["reportedToBankAt", "reportedToNcrpAt", "ncrpAckNumber", "recoveredPaise", "bankRespondedAt"];
+
+/** A proposed value with its origin. Never applied to facts until the user accepts it. */
+                            
+             
+                  
+                                                              
+                                                                           
+                 
+                                           
+ 
+                                                                 
+                                                                                               
+                                                                                         
+                                                                            
+
+                            
+       
+                   
+                                                                                                    
+                                   
+                          
+                          
+                                 
+                                                                                        
+                                             
+                     
+ 
+
+export const HISTORY_LIMIT = 15;
+const DAY_MS = 86400000;
+
+/* ───────────────────────── value helpers ───────────────────────── */
+
+export const provKey = (field          , txnId               ) => `${txnId ?? "case"}:${field}`;
+export const normRef = (ref        ) => String(ref ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const isDateOnly = (v         ) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isInstantField = (f          ) => f === "occurredAt" || f === "bankAlertAt" || f === "reportedToBankAt" || f === "reportedToNcrpAt" || f === "bankRespondedAt";
+const isMoneyField = (f          ) => f === "amountPaise" || f === "recoveredPaise";
+
+/** Comparable form. Instants compare to the minute in IST; date-only values compare by date. */
+export function normalize(field          , value         )         {
+  if (value === null || value === undefined || value === "") return "";
+  if (isMoneyField(field)) return String(Math.round(Number(value)));
+  if (field === "ncrpAckNumber") return String(value).replace(/\D/g, "");
+  if (isInstantField(field)) {
+    if (isDateOnly(value)) return String(value);
+    const ms = Date.parse(String(value));
+    if (!Number.isFinite(ms)) return String(value);
+    return new Date(ms + 5.5 * 3600000).toISOString().slice(0, 16);
+  }
+  return String(value);
+}
+export function sameValue(field          , a         , b         )          {
+  const x = normalize(field, a), y = normalize(field, b);
+  if (isInstantField(field) && (isDateOnly(a) || isDateOnly(b))) return x.slice(0, 10) === y.slice(0, 10);
+  return x === y;
+}
+
+export function getField(facts           , field          , txnId               )          {
+  if (txnId === null) return (facts                                      )[field];
+  const t = facts.transactions.find(x => x.id === txnId);
+  return t ? (t                                      )[field] : undefined;
+}
+
+/** Returns new facts with one field set. A date-only value keeps the existing time of day (or 12:00 IST). */
+export function setField(facts           , field          , txnId               , value         )            {
+  const current = getField(facts, field, txnId);
+  let v          = value;
+  if (isInstantField(field) && isDateOnly(value)) {
+    const time = typeof current === "string" && current.length >= 16 ? normalize(field, current).slice(11, 16) : "12:00";
+    v = `${value}T${time}:00+05:30`;
+  }
+  if (isMoneyField(field) && v !== null && v !== undefined && v !== "") v = Math.round(Number(v));
+  if (v === "") v = null;
+  if (txnId === null) return { ...facts, [field]: v };
+  return { ...facts, transactions: facts.transactions.map(t => t.id === txnId ? { ...t, [field]: v } : t) };
+}
+
+/* ───────────────────────── evidence parsing ───────────────────────── */
+
+const MONTHS                         = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+                                                                                                               
+
+/** Deterministic parse of an SMS, bank reply or acknowledgement. Proposals only. */
+export function parseEvidenceText(text        )                 {
+  const out                 = {};
+  const s = String(text ?? "");
+  const ack = s.match(/(?:ack(?:nowledg(?:e)?ment)?|complaint|पावती)\D{0,25}(\d{14})\b/i) ?? s.match(/\b(\d{14})\b/);
+  if (ack) out.ackNumber = ack[1];
+  const ref = s.match(/(?:UTR|UPI\s*Ref(?:erence)?(?:\s*No)?\.?|Ref(?:erence)?\s*No\.?|RRN)\s*[:#.]?\s*([A-Z0-9]{8,24})/i);
+  if (ref && ref[1] !== out.ackNumber) out.reference = ref[1].toUpperCase();
+  const amt = s.match(/(?:₹|Rs\.?|INR|रुपये|रुपए)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (amt) {
+    const rupees = Number(amt[1].replaceAll(",", ""));
+    if (Number.isFinite(rupees) && rupees > 0 && rupees <= 10000000) out.amountPaise = Math.round(rupees * 100);
+  }
+  const iso = s.match(/\b(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  const dmy = s.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/);
+  const named = s.match(/\b(\d{1,2})[\s-]+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s-]+(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/i);
+  const fmt = (y        , m        , d        , hh         , mm         ) => {
+    const date = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    if (Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return undefined;
+    return hh ? `${date}T${hh.padStart(2, "0")}:${mm}:00+05:30` : date;
+  };
+  if (iso) out.when = fmt(iso[1], iso[2], iso[3], iso[4], iso[5]);
+  else if (dmy) out.when = fmt(dmy[3], dmy[2], dmy[1], dmy[4], dmy[5]);
+  else if (named) out.when = fmt(named[3], MONTHS[named[2].slice(0, 3).toLowerCase()], named[1], named[4], named[5]);
+  if (!out.when) delete out.when;
+  return out;
+}
+
+/** Which transaction a parsed message most likely refers to: same reference, else a unique same-amount match. */
+export function matchTransaction(facts           , parsed                )                {
+  if (parsed.reference) {
+    const hit = facts.transactions.find(t => normRef(t.id) === normRef(parsed.reference ));
+    if (hit) return hit.id;
+  }
+  if (parsed.amountPaise !== undefined) {
+    const hits = facts.transactions.filter(t => t.amountPaise === parsed.amountPaise);
+    if (hits.length === 1) return hits[0].id;
+  }
+  return facts.transactions.length === 1 ? facts.transactions[0].id : null;
+}
+
+/* ───────────────────────── assessment comparison ───────────────────────── */
+
+                                
+                                                               
+                                                                      
+                                                                                 
+                                                                                                   
+               
+ 
+                                                                                                                                       
+                                 
+                            
+                              
+                      
+                        
+                                                           
+                    
+ 
+
+export function compareAssessments(a            , b            )                 {
+  const pathways                  = [];
+  const am = new Map(a.pathways.map(p => [p.id, p]));
+  const bm = new Map(b.pathways.map(p => [p.id, p]));
+  for (const p of b.pathways) {
+    const o = am.get(p.id);
+    if (!o) {
+      pathways.push({ id: p.id, kind: p.kind, regime: p.regime, change: "added", toStatus: p.status, toAmount: p.amountPaise, conditions: [], cite: p.cite });
+      continue;
+    }
+    const s = o.status !== p.status, m = o.amountPaise !== p.amountPaise;
+    if (!s && !m) continue;
+    const before = new Map(o.conditions.map(c => [c.text, c.met]));
+    const conditions = p.conditions
+      .filter(c => before.get(c.text) !== c.met)
+      .map(c => ({ text: c.text, from: before.has(c.text) ? before.get(c.text) : undefined, to: c.met }));
+    pathways.push({
+      id: p.id, kind: p.kind, regime: p.regime, change: s && m ? "status+amount" : s ? "status" : "amount",
+      fromStatus: o.status, toStatus: p.status, fromAmount: o.amountPaise, toAmount: p.amountPaise, conditions, cite: p.cite,
+    });
+  }
+  for (const o of a.pathways) {
+    if (!bm.has(o.id)) pathways.push({ id: o.id, kind: o.kind, regime: o.regime, change: "removed", fromStatus: o.status, fromAmount: o.amountPaise, conditions: [], cite: o.cite });
+  }
+  const deadlines                   = [];
+  const ad = new Map(a.deadlines.map(d => [d.id, d]));
+  const bd = new Map(b.deadlines.map(d => [d.id, d]));
+  for (const d of b.deadlines) {
+    const o = ad.get(d.id);
+    if (!o || o.dueDate !== d.dueDate || o.state !== d.state) {
+      deadlines.push({ id: d.id, label: d.label, fromDate: o?.dueDate, toDate: d.dueDate, fromState: o?.state, toState: d.state });
+    }
+  }
+  for (const o of a.deadlines) if (!bd.has(o.id)) deadlines.push({ id: o.id, label: o.label, fromDate: o.dueDate, fromState: o.state });
+  const ag = new Set(a.gaps.map(g => g.id)), bg = new Set(b.gaps.map(g => g.id));
+  const gapsAdded = [...bg].filter(x => !ag.has(x));
+  const gapsRemoved = [...ag].filter(x => !bg.has(x));
+  const ar = new Map(a.regimes.map(r => [r.txnId, r.regime]));
+  const br = new Map(b.regimes.map(r => [r.txnId, r.regime]));
+  const regimes = [...new Set([...ar.keys(), ...br.keys()])]
+    .filter(id => ar.get(id) !== br.get(id)).map(id => ({ txnId: id, from: ar.get(id), to: br.get(id) }));
+  return { pathways, deadlines, gapsAdded, gapsRemoved, regimes, material: pathways.length > 0 || deadlines.length > 0 || gapsAdded.length > 0 || gapsRemoved.length > 0 || regimes.length > 0 };
+}
+
+/* ───────────────────────── evidence intelligence ───────────────────────── */
+
+                                                                                     
+                                                                                                                                             
+                                
+                                                     
+                               
+                                                                                                         
+                                                                                                       
+                              
+                                                                                  
+ 
+
+/** Cross-source comparison of every open candidate against the confirmed facts, ranked by decision impact. */
+export function findContradictions(model           , asOf        )                  {
+  const groups = new Map                     ();
+  for (const c of model.candidates) {
+    if (c.status === "rejected") continue;
+    if (c.txnId !== null && !model.facts.transactions.some(t => t.id === c.txnId)) continue;
+    const k = provKey(c.field, c.txnId);
+    groups.set(k, [...(groups.get(k) ?? []), c]);
+  }
+  const out                  = [];
+  for (const [key, cands] of groups) {
+    const { field, txnId } = cands[0];
+    const values                       = [];
+    const confirmedValue = getField(model.facts, field, txnId);
+    if (confirmedValue !== undefined && confirmedValue !== null && confirmedValue !== "") {
+      values.push({ value: confirmedValue                   , sources: ["confirmed", ...(model.provenance[key] ? [model.provenance[key]] : [])], candidateIds: [], confirmed: true });
+    }
+    for (const c of cands) {
+      const hit = values.find(v => sameValue(field, v.value, c.value));
+      if (hit) { if (!hit.sources.includes(c.source)) hit.sources.push(c.source); hit.candidateIds.push(c.id); }
+      else values.push({ value: c.value, sources: [c.source], candidateIds: [c.id], confirmed: false });
+    }
+    if (values.length < 2) continue;
+    const results = values.map(v => assess(setField(model.facts, field, txnId, v.value), asOf));
+    const affectedPathways = new Set        ();
+    const affectedDeadlines = new Set        ();
+    let pathway = false, deadline = false, amount = false, information = false;
+    for (let i = 1; i < results.length; i++) {
+      const d = compareAssessments(results[0], results[i]);
+      for (const p of d.pathways) {
+        affectedPathways.add(p.id);
+        if (p.change === "amount") amount = true; else pathway = true;
+        if (p.change === "status+amount") amount = true;
+      }
+      for (const x of d.deadlines) { affectedDeadlines.add(x.id); deadline = true; }
+      if (d.gapsAdded.length || d.gapsRemoved.length || d.regimes.length) information = true;
+    }
+    if (field === "ncrpAckNumber") information = true;
+    const impacts                = [];
+    if (pathway) impacts.push("pathway");
+    if (deadline) impacts.push("deadline");
+    if (amount) impacts.push("amount");
+    if (information) impacts.push("information");
+    if (!impacts.length) impacts.push("none");
+    out.push({ key, field, txnId, values, impacts, affectedPathways: [...affectedPathways], affectedDeadlines: [...affectedDeadlines], blocksDocuments: true });
+  }
+  const rank                              = { pathway: 0, deadline: 1, amount: 2, information: 3, none: 4 };
+  return out.sort((x, y) => rank[x.impacts[0]] - rank[y.impacts[0]]);
+}
+
+/** Accept one value for a disputed field: facts updated, matching candidates accepted, others rejected. */
+export function resolveContradiction(model           , c               , chosen                    , at        )            {
+  const facts = setField(model.facts, c.field, c.txnId, chosen.value);
+  const candidates = model.candidates.map(x => provKey(x.field, x.txnId) !== c.key || x.status === "rejected" ? x
+    : { ...x, status: (chosen.candidateIds.includes(x.id) ? "accepted" : "rejected")                        });
+  const source = chosen.sources.find(s => s !== "confirmed")                      ;
+  const provenance = { ...model.provenance };
+  if (!chosen.confirmed && source) provenance[c.key] = source;
+  return recordChange({ ...model, candidates, provenance }, facts, at, "resolved", `${c.field}${c.txnId ? `@${c.txnId}` : ""}`);
+}
+
+/** Additional local checks the engine does not model (they never change a rule outcome). */
+export function sanityIssues(facts           , asOf        )                                   {
+  const issues                                   = [];
+  const now = Date.parse(asOf);
+  for (const t of facts.transactions) if (Date.parse(t.occurredAt) > now) issues.push({ id: "future.transaction", txnId: t.id });
+  for (const f of ["reportedToBankAt", "reportedToNcrpAt", "bankRespondedAt"]         ) {
+    const v = facts[f];
+    if (v && Date.parse(v) > now) issues.push({ id: `future.${f}` });
+  }
+  if (facts.ncrpAckNumber && !/^\d{14}$/.test(facts.ncrpAckNumber)) issues.push({ id: "format.ncrpAckNumber" });
+  return issues;
+}
+
+/* ───────────────────────── history ───────────────────────── */
+
+export function recordChange(model           , facts           , at        , reason        , detail         )            {
+  const history = [...model.history, { at, reason, ...(detail ? { detail } : {}), facts }].slice(-HISTORY_LIMIT);
+  return { ...model, facts, history };
+}
+
+/* ───────────────────────── transaction investigation ───────────────────────── */
+
+                         
+                                                                                   
+                                                                                     
+ 
+                                
+                 
+                                                                   
+                                                                       
+                                 
+                                                                                
+ 
+
+export function investigate(model           , assessment            )                {
+  const txns = [...model.facts.transactions].sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+  const rows           = txns.map((t, i) => {
+    const prev = i > 0 ? txns[i - 1] : null;
+    const dupe = txns.find(o => o.id !== t.id && o.amountPaise === t.amountPaise &&
+      Math.abs(Date.parse(o.occurredAt) - Date.parse(t.occurredAt)) <= 120000 &&
+      Date.parse(o.occurredAt) <= Date.parse(t.occurredAt) && txns.indexOf(o) < i);
+    return {
+      txn: t, regime: regimeFor(t),
+      group: model.txnMeta[t.id]?.group || "A",
+      payee: model.txnMeta[t.id]?.payee ?? null,
+      gapMinutes: prev ? Math.round((Date.parse(t.occurredAt) - Date.parse(prev.occurredAt)) / 60000) : null,
+      pathways: assessment.pathways.filter(p => p.txnIds.includes(t.id) && p.status !== "guidance"),
+      possibleDuplicateOf: dupe ? dupe.id : null,
+    };
+  });
+  const byGroup = new Map                  ();
+  for (const r of rows) byGroup.set(r.group, [...(byGroup.get(r.group) ?? []), r.txn.id]);
+  const amount = (id        ) => model.facts.transactions.find(t => t.id === id)?.amountPaise ?? 0;
+  const totalPaise = txns.reduce((s, t) => s + (Number.isInteger(t.amountPaise) && t.amountPaise > 0 ? t.amountPaise : 0), 0);
+  const recoveredPaise = Math.max(0, Math.round(model.facts.recoveredPaise ?? 0));
+  const refs = new Map                  ();
+  for (const t of txns) refs.set(normRef(t.id), [...(refs.get(normRef(t.id)) ?? []), t.id]);
+  return {
+    rows,
+    groups: [...byGroup].map(([name, ids]) => ({ name, txnIds: ids, totalPaise: ids.reduce((s, id) => s + amount(id), 0) })),
+    totalPaise, recoveredPaise, outstandingPaise: Math.max(0, totalPaise - recoveredPaise),
+    regimes: [...new Set(rows.map(r => r.regime))],
+    duplicateRefs: [...refs.values()].filter(v => v.length > 1),
+  };
+}
+
+/** Add a transaction unless its normalised reference already exists (that would double count). */
+export function addTransaction(model           , txn             , meta         , source        , at        )                                                                  {
+  if (!txn.id || !normRef(txn.id) || !Number.isInteger(txn.amountPaise) || txn.amountPaise <= 0 || !Number.isFinite(Date.parse(txn.occurredAt))) return { model, error: "invalid" };
+  if (model.facts.transactions.some(t => normRef(t.id) === normRef(txn.id))) return { model, error: "duplicate_reference" };
+  const facts = { ...model.facts, transactions: [...model.facts.transactions, txn] };
+  const provenance = { ...model.provenance };
+  for (const f of TXN_FIELDS) if ((txn                                      )[f]) provenance[provKey(f, txn.id)] = source;
+  return { model: recordChange({ ...model, provenance, txnMeta: { ...model.txnMeta, [txn.id]: meta } }, facts, at, "txn_added", txn.id) };
+}
+
+export function removeTransaction(model           , txnId        , at        )            {
+  if (model.facts.transactions.length <= 1) return model;
+  const facts = { ...model.facts, transactions: model.facts.transactions.filter(t => t.id !== txnId) };
+  const txnMeta = { ...model.txnMeta }; delete txnMeta[txnId];
+  const candidates = model.candidates.filter(c => c.txnId !== txnId);
+  return recordChange({ ...model, txnMeta, candidates }, facts, at, "txn_removed", txnId);
+}
+
+/* ───────────────────────── recovery strategy ───────────────────────── */
+
+                                                                                                       
+                                 
+                               
+                      
+                                                                                             
+                                                                            
+                                           
+                                                                           
+                             
+ 
+                                                                                                                 
+
+const pickDeadline = (a            , ids          ) => {
+  const d = a.deadlines.find(x => ids.includes(x.id) && x.dueDate);
+  return d ? { id: d.id, dueDate: d.dueDate, state: d.state, approximate: Boolean(d.approximate) } : undefined;
+};
+
+/** Deterministic action graph. Emergency reporting is never delayed or blocked. */
+export function buildStrategy(model           , a            , input               )                   {
+  const f = model.facts;
+  const gaps = new Set(a.gaps.map(g => g.id));
+  const today = istDate(input.asOf) ?? input.asOf.slice(0, 10);
+  const disputed = (input.contradictions ?? []).filter(c => c.impacts[0] !== "none" || c.blocksDocuments);
+  const actions                   = [];
+  const done = (id        ) => Boolean(model.done[id]);
+  const reply = input.bankReplyClass ?? null;
+  const rejected = reply === "REJECTED_NEGLIGENCE" || reply === "REJECTED_NO_REASON" || reply === "REJECTED_WITH_REASON";
+
+  actions.push({ id: "report_1930", cls: f.reportedToNcrpAt ? "done" : "now", dependsOn: [], module: "overview",
+    deadline: pickDeadline(a, ["R2027.report_ncrp"]) });
+  actions.push({ id: "report_bank", cls: f.reportedToBankAt ? "done" : "now", dependsOn: [], module: "overview",
+    deadline: pickDeadline(a, ["R2027.report_bank", "R2017.report_bank"]) });
+
+  if (f.reportedToNcrpAt) {
+    actions.push({ id: "record_ack", cls: f.ncrpAckNumber ? "done" : "evidence", dependsOn: ["report_1930"], module: "evidence" });
+    actions.push({ id: "money_restoration", cls: done("money_restoration") ? "done" : f.ncrpAckNumber ? "parallel" : "blocked",
+      dependsOn: ["record_ack"], reason: f.ncrpAckNumber ? undefined : "needs_ack", module: "strategy" });
+  } else {
+    actions.push({ id: "money_restoration", cls: "blocked", dependsOn: ["report_1930"], reason: "needs_1930", module: "strategy" });
+  }
+  if (gaps.has("missing.bankAlertAt")) actions.push({ id: "find_alert", cls: "evidence", dependsOn: [], module: "evidence" });
+  for (const g of ["missing.fault", "missing.accountType", "missing.holderType", "missing.compensationUsedBefore", "missing.bankCategory"]) {
+    if (gaps.has(g)) actions.push({ id: `clarify:${g.slice(8)}`, cls: "clarify", dependsOn: [], module: "overview" });
+  }
+  for (const c of disputed) {
+    actions.push({ id: `resolve:${c.key}`, cls: "clarify", dependsOn: [], module: "evidence", params: { field: c.field, impact: c.impacts[0] } });
+  }
+  const blockers = disputed.map(c => `resolve:${c.key}`);
+  const written = done("written_complaint");
+  actions.push({ id: "written_complaint", cls: written ? "done" : blockers.length ? "blocked" : "parallel",
+    dependsOn: blockers, reason: blockers.length ? "disputed_facts" : undefined, module: "appeals" });
+
+  const waiver = a.pathways.some(p => p.kind === "bank_waiver");
+  if (waiver) actions.push({ id: "ask_waiver", cls: done("ask_waiver") ? "done" : blockers.length ? "blocked" : "parallel",
+    dependsOn: ["written_complaint"], reason: blockers.length ? "disputed_facts" : undefined, module: "appeals" });
+
+  const respDeadline = pickDeadline(a, ["R2027.bank_response", "R2017.resolution"]);
+  const responded = Boolean(f.bankRespondedAt) || (reply !== null && reply !== "NO_REPLY_YET" && reply !== "SILENT_PAST_DEADLINE");
+  const overdue = Boolean(respDeadline && !f.bankRespondedAt && today > respDeadline.dueDate);
+  if (f.reportedToBankAt) {
+    actions.push({ id: "await_bank", cls: responded ? "done" : overdue ? "now" : "waiting", dependsOn: ["report_bank"],
+      deadline: respDeadline, module: "bank", reason: overdue ? "bank_overdue" : undefined });
+    const sr = pickDeadline(a, ["R2027.cc_shadow_reversal", "R2017.shadow_reversal"]);
+    if (sr && !responded) actions.push({ id: "shadow_reversal", cls: "waiting", dependsOn: ["report_bank"], deadline: sr, module: "deadlines" });
+  }
+  if (rejected) {
+    actions.push({ id: "request_reasons", cls: done("request_reasons") ? "done" : "now", dependsOn: ["await_bank"], module: "appeals" });
+    actions.push({ id: "respond_rejection", cls: done("respond_rejection") ? "done" : "parallel", dependsOn: ["await_bank"], module: "appeals" });
+  }
+  if (reply === "PARTIAL" || (f.recoveredPaise ?? 0) > 0) {
+    const total = f.transactions.reduce((s, t) => s + t.amountPaise, 0);
+    if ((f.recoveredPaise ?? 0) < total) actions.push({ id: "ask_balance", cls: done("ask_balance") ? "done" : "now", dependsOn: ["await_bank"], module: "appeals" });
+  }
+  // Ombudsman: only after the bank was approached and it replied unfavourably or its deadline passed.
+  const ombudsmanReady = Boolean(f.reportedToBankAt) && (rejected || reply === "PARTIAL" || overdue || reply === "SILENT_PAST_DEADLINE");
+  actions.push({ id: "ombudsman", cls: done("ombudsman") ? "done" : ombudsmanReady ? "parallel" : f.reportedToBankAt ? "waiting" : "blocked",
+    dependsOn: ["report_bank", "await_bank"], reason: ombudsmanReady ? undefined : f.reportedToBankAt ? "after_bank_reply" : "needs_bank_report",
+    module: "appeals", timingUnverified: true });
+  return actions;
+}
+
+export const ACTION_ORDER                = ["now", "clarify", "evidence", "parallel", "waiting", "blocked", "done"];
+export function nextAction(actions                  )                             {
+  for (const cls of ACTION_ORDER.slice(0, 4)) { const a = actions.find(x => x.cls === cls); if (a) return a; }
+  return undefined;
+}
+
+/* ───────────────────────── readiness (completeness, not probability) ───────────────────────── */
+
+                                                          
+export function readiness(model           , a            , contradictions                 )                                                          {
+  const f = model.facts;
+  const items                  = [
+    { id: "transactions", ok: f.transactions.length > 0 && f.transactions.every(t => t.amountPaise > 0 && Boolean(t.occurredAt)) },
+    { id: "references", ok: f.transactions.every(t => normRef(t.id).length >= 8) },
+    { id: "reported_1930", ok: Boolean(f.reportedToNcrpAt) },
+    { id: "ack_number", ok: Boolean(f.ncrpAckNumber && /^\d{14}$/.test(f.ncrpAckNumber)) },
+    { id: "reported_bank", ok: Boolean(f.reportedToBankAt) },
+    { id: "circumstances", ok: f.fault !== "unknown" && f.bankCategory !== "unknown" },
+    { id: "account_details", ok: f.accountType !== "unknown" && f.holderType !== "unknown" },
+    { id: "no_contradictions", ok: contradictions.length === 0 && !a.gaps.some(g => g.id.startsWith("conflict.") || g.id.startsWith("invalid.")) },
+  ];
+  return { items, done: items.filter(i => i.ok).length, total: items.length };
+}
+
+/* ───────────────────────── digital twin ───────────────────────── */
+
+                               
+                                                                                                 
+                                
+                                                                                                          
+                             
+                                         
+                                       
+                          
+                                                               
+                                                                                                   
+ 
+
+const shiftIso = (iso                           , years        ) => {
+  if (!iso || !years) return iso ?? null;
+  const y = Number(iso.slice(0, 4)) + years;
+  let rest = iso.slice(4);
+  if (rest.startsWith("-02-29")) rest = "-02-28" + rest.slice(6);
+  return `${y}${rest}`;
+};
+export const earliestInstant = (facts           ) =>
+  [...facts.transactions].sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt))[0]?.occurredAt ?? null;
+export function dayOffset(facts           , instant                           )                {
+  const first = earliestInstant(facts);
+  if (!instant || !first) return null;
+  return Math.round((Date.parse(`${istDate(instant)}T00:00:00Z`) - Date.parse(`${istDate(first)}T00:00:00Z`)) / DAY_MS);
+}
+function atDay(facts           , day        , existing                           )         {
+  const first = earliestInstant(facts) ;
+  const base = istDate(first) ;
+  const date = new Date(Date.parse(`${base}T00:00:00Z`) + day * DAY_MS).toISOString().slice(0, 10);
+  const time = existing ? normalize("reportedToBankAt", existing).slice(11, 16) : normalize("occurredAt", first).slice(11, 16);
+  return `${date}T${time}:00+05:30`;
+}
+
+/** Years needed so that every transaction falls under the 2027 Directions (0 if already there). */
+export function yearsTo2027(facts           )         {
+  let years = 0;
+  while (years < 10 && facts.transactions.some(t => regimeFor({ ...t, occurredAt: shiftIso(t.occurredAt, years)  }) !== "R2027")) years++;
+  return years;
+}
+
+/** Hypothetical facts. The confirmed facts object is never mutated. */
+export function twinFacts(facts           , c              , asOf        )                                                           {
+  let f            = JSON.parse(JSON.stringify(facts));
+  if (!f.transactions.length) return { facts: f, asOf, shiftedYears: 0 };
+  if (c.bankReportDay !== undefined) f.reportedToBankAt = c.bankReportDay === null ? null : atDay(f, c.bankReportDay, f.reportedToBankAt);
+  if (c.ncrpReportDay !== undefined) f.reportedToNcrpAt = c.ncrpReportDay === null ? null : atDay(f, c.ncrpReportDay, f.reportedToNcrpAt);
+  if (c.alertAvailable !== undefined) f.transactions = f.transactions.map(t => ({ ...t, bankAlertAt: c.alertAvailable ? (t.bankAlertAt ?? t.occurredAt) : null }));
+  if (c.fault) f.fault = c.fault;
+  if (c.accountType) f.accountType = c.accountType;
+  if (c.holderType) f.holderType = c.holderType;
+  if (c.recoveredPaise !== undefined) f.recoveredPaise = Math.max(0, Math.round(c.recoveredPaise));
+  if (c.compensationUsedBefore !== undefined) f.compensationUsedBefore = c.compensationUsedBefore;
+  let shiftedYears = 0;
+  let at = asOf;
+  if (c.future2027) {
+    shiftedYears = yearsTo2027(f);
+    if (shiftedYears) {
+      f.transactions = f.transactions.map(t => ({ ...t, occurredAt: shiftIso(t.occurredAt, shiftedYears) , bankAlertAt: shiftIso(t.bankAlertAt, shiftedYears) }));
+      for (const k of ["reportedToBankAt", "reportedToNcrpAt", "bankRespondedAt"]         ) f[k] = shiftIso(f[k], shiftedYears);
+      at = shiftIso(asOf, shiftedYears) ;
+    }
+  }
+  return { facts: f, asOf: at, shiftedYears };
+}
+
+/* ───────────────────────── appeal studio ───────────────────────── */
+
+                               
+                                                                            
+                                                                       
+ 
+                                                                                                                    
+
+const money = (p                           ) => p === undefined || p === null ? "—" : `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const when = (iso                           ) => iso ? `${istDate(iso)} ${normalize("occurredAt", iso).slice(11, 16)} IST` : "—";
+
+/** Only citations that are verified for this case's bank category and regime are used. */
+export function verifiedCitations(a            , kind           , facts           )           {
+  const regimes = new Set(a.regimes.map(r => r.regime));
+  const commercial = facts.bankCategory === "commercial";
+  const cites = new Set        ();
+  for (const p of a.pathways) {
+    if (p.status === "guidance" || p.status === "not_applicable" || p.status === "unsupported") continue;
+    if (p.citeVerified) cites.add(p.cite);
+  }
+  if (regimes.has("R2027") && commercial) {
+    cites.add("RBI (Commercial Banks – Responsible Business Conduct) Third Amendment Directions, 2026, para 76I (acknowledgement with complaint number) and para 76Q (response within 45 days; 60 for cross-border)");
+    if (kind !== "complaint") cites.add("Para 76K (burden of proving customer liability lies on the bank) and para 76S (reasons and supporting details for rejection)");
+  }
+  if (regimes.has("R2017")) cites.add("RBI circular DBR.No.Leg.BC.78/09.07.005/2017-18, para 10 (resolution within 90 days)");
+  return [...cites];
+}
+
+export function buildDraft(kind           , ctx              )        {
+  const { model, assessment: a, contradictions, lang, today } = ctx;
+  const f = model.facts;
+  const hi = lang === "hi";
+  const L = (en        , h        ) => hi ? h : en;
+  const regimes = new Set(a.regimes.map(r => r.regime));
+  const r2027Commercial = regimes.has("R2027") && f.bankCategory === "commercial";
+  const reply = ctx.bankReply ?? null;
+  const rejected = reply ? /^REJECTED/.test(reply.cls) : false;
+  let appropriate = true;
+  let reason                    ;
+  if (kind !== "complaint" && !f.reportedToBankAt) { appropriate = false; reason = "needs_bank_report"; }
+  if (kind === "rejection" && !rejected) { appropriate = false; reason = reason ?? "needs_rejection"; }
+  if (kind === "ombudsman") {
+    const due = a.deadlines.find(d => (d.id === "R2027.bank_response" || d.id === "R2017.resolution") && d.dueDate);
+    const overdue = Boolean(due && !f.bankRespondedAt && today > due.dueDate);
+    if (!(rejected || reply?.cls === "PARTIAL" || overdue)) { appropriate = false; reason = reason ?? "after_bank_reply"; }
+  }
+  const citations = verifiedCitations(a, kind, f);
+  const txLines = [...f.transactions].sort((x, y) => Date.parse(x.occurredAt) - Date.parse(y.occurredAt)).map((t, i) =>
+    `${i + 1}. ${L("Reference", "संदर्भ")} ${t.id} · ${when(t.occurredAt)} · ${money(t.amountPaise)} · ${regimeFor(t) === "R2027" ? L("2027 Directions", "2027 निर्देश") : L("2017 circular", "2017 परिपत्र")}`);
+  const total = f.transactions.reduce((s, t) => s + t.amountPaise, 0);
+  const recovered = f.recoveredPaise ?? 0;
+  const open = contradictions.map(c => `- ${L("Disputed", "विवादित")}: ${c.field}${c.txnId ? ` (${c.txnId})` : ""} — ${c.values.map(v => isMoneyField(c.field) ? money(Number(v.value)) : String(v.value)).join(" / ")}`);
+  const missing = a.gaps.filter(g => g.id.startsWith("missing.")).map(g => `- ${g.message}`);
+  const header = [
+    `${L("Date", "दिनांक")}: ${today}`,
+    `${L("Subject", "विषय")}: ${({
+      complaint: L("Complaint about fraudulent electronic banking transaction(s)", "धोखाधड़ी वाले इलेक्ट्रॉनिक बैंकिंग लेनदेन की शिकायत"),
+      reasons: L("Request for written reasons and supporting details", "लिखित कारण और सहायक विवरण का अनुरोध"),
+      rejection: L("Response to the rejection of my complaint", "मेरी शिकायत अस्वीकार किए जाने पर जवाब"),
+      ombudsman: L("Complaint to the RBI Integrated Ombudsman (draft)", "RBI एकीकृत लोकपाल को शिकायत (मसौदा)"),
+    }                             )[kind]}`,
+    "",
+  ];
+  const to = kind === "ombudsman"
+    ? L("To: RBI Integrated Ombudsman (file via the RBI Complaint Management System)", "प्रति: RBI एकीकृत लोकपाल (RBI शिकायत प्रबंधन प्रणाली के माध्यम से)")
+    : L("To: The Grievance Redressal Officer, [bank name and branch]", "प्रति: शिकायत निवारण अधिकारी, [बैंक का नाम और शाखा]");
+  const facts = [
+    L("Transactions I dispute:", "जिन लेनदेन पर मुझे आपत्ति है:"), ...txLines,
+    `${L("Total disputed", "कुल विवादित राशि")}: ${money(total)}${recovered ? ` · ${L("already recovered", "पहले से वापस")}: ${money(recovered)} · ${L("outstanding", "शेष")}: ${money(Math.max(0, total - recovered))}` : ""}`,
+    `${L("Reported to the bank", "बैंक को सूचना")}: ${when(f.reportedToBankAt)}`,
+    `${L("Reported to 1930 / cybercrime.gov.in", "1930 / cybercrime.gov.in पर रिपोर्ट")}: ${when(f.reportedToNcrpAt)}${f.ncrpAckNumber ? ` · ${L("acknowledgement", "पावती")} ${f.ncrpAckNumber}` : ""}`,
+  ];
+  const body           = [];
+  if (kind === "complaint") {
+    body.push(L("I report the transaction(s) below as fraudulent and request that you examine and classify my complaint, stop further debits, and reverse the amount where the applicable RBI rules provide for it.",
+      "मैं नीचे दिए लेनदेन को धोखाधड़ी वाला बताते हुए अनुरोध करता/करती हूँ कि मेरी शिकायत की जाँच व वर्गीकरण करें, आगे के डेबिट रोकें, और लागू RBI नियमों के अनुसार राशि वापस करें।"));
+    if (r2027Commercial) body.push(L("Please send the acknowledgement with the complaint number and the date and time of receipt (para 76I).", "कृपया शिकायत संख्या और प्राप्ति की तारीख़ व समय के साथ पावती भेजें (पैरा 76I)।"));
+    if (a.pathways.some(p => p.kind === "bank_waiver")) body.push(L("If any liability is assessed on me, I request that the bank consider waiving it at its discretion.", "यदि मुझ पर कोई देयता तय होती है, तो कृपया बैंक अपने विवेक से उसे माफ़ करने पर विचार करे।"));
+    body.push(L("If the complaint is rejected in whole or part, please give the reasons in writing.", "यदि शिकायत पूरी या आंशिक रूप से अस्वीकार हो, तो कृपया कारण लिखित में दें।"));
+  } else if (kind === "reasons") {
+    body.push(r2027Commercial
+      ? L("Under para 76S, a bank that establishes customer liability must disclose the reason for rejection with supporting details. Under para 76K the burden of proving customer liability lies on the bank. Please send the reasons, the category under which the complaint was classified, and the supporting details you relied on.",
+          "पैरा 76S के अनुसार ग्राहक-देयता तय करने पर बैंक को अस्वीकार का कारण सहायक विवरण के साथ बताना होगा। पैरा 76K के अनुसार ग्राहक-देयता साबित करने का दायित्व बैंक पर है। कृपया कारण, शिकायत का वर्गीकरण और जिन विवरणों पर आपने भरोसा किया, वे भेजें।")
+      : L("Please send in writing the reasons for your decision, the category under which my complaint was classified, and the details you relied on.",
+          "कृपया अपने निर्णय के कारण, मेरी शिकायत का वर्गीकरण और जिन विवरणों पर आपने भरोसा किया, लिखित में भेजें।"));
+  } else if (kind === "rejection") {
+    body.push(`${L("Your reply", "आपका जवाब")}${reply?.receivedOn ? ` (${reply.receivedOn})` : ""}: ${reply ? `"${reply.text.slice(0, 400)}"` : "—"}`);
+    body.push(L("I do not accept this decision. My reporting timeline is set out above. Please review the complaint, share the evidence for any finding against me, and confirm the outcome in writing.",
+      "मैं यह निर्णय स्वीकार नहीं करता/करती। मेरी रिपोर्टिंग की समयरेखा ऊपर दी है। कृपया शिकायत की समीक्षा करें, मेरे विरुद्ध किसी निष्कर्ष का सबूत साझा करें और परिणाम लिखित में पुष्टि करें।"));
+    if (r2027Commercial) body.push(L("I note that the burden of proving customer liability lies on the bank (para 76K) and that reasons with supporting details are required (para 76S).", "ग्राहक-देयता साबित करने का दायित्व बैंक पर है (पैरा 76K) और सहायक विवरण सहित कारण आवश्यक हैं (पैरा 76S)।"));
+  } else {
+    body.push(L("I complained to my bank first. The bank has rejected the complaint, paid only part, or not replied within its deadline. I request the Ombudsman to examine the complaint.",
+      "मैंने पहले अपने बैंक से शिकायत की। बैंक ने शिकायत अस्वीकार की, आंशिक भुगतान किया, या समय सीमा में जवाब नहीं दिया। मैं लोकपाल से शिकायत की जाँच का अनुरोध करता/करती हूँ।"));
+    body.push(L("Check the current scheme's waiting period and eligibility before filing; Wapas does not verify them.", "दाखिल करने से पहले वर्तमान योजना की प्रतीक्षा अवधि और पात्रता जाँचें; Wapas इन्हें सत्यापित नहीं करता।"));
+    if (reply) body.push(`${L("Bank reply", "बैंक का जवाब")}${reply.receivedOn ? ` (${reply.receivedOn})` : ""}: "${reply.text.slice(0, 400)}"`);
+  }
+  const deadlines = a.deadlines.filter(d => d.dueDate).map(d => `- ${d.label}: ${d.dueDate}${d.approximate ? L(" (approximate)", " (अनुमानित)") : ""} — ${d.cite}`);
+  const parts = [
+    ...header, to, "", ...body, "", ...facts, "",
+    ...(deadlines.length ? [L("Relevant deadlines:", "संबंधित समय सीमाएँ:"), ...deadlines, ""] : []),
+    ...(citations.length ? [L("References:", "संदर्भ:"), ...citations.map(c => `- ${c}`), ""] : []),
+    ...(open.length || missing.length ? [L("To be confirmed before sending:", "भेजने से पहले पुष्टि करें:"), ...open, ...missing, ""] : []),
+    L("Enclosures: transaction screenshots/SMS, 1930 acknowledgement, bank correspondence.", "संलग्नक: लेनदेन के स्क्रीनशॉट/SMS, 1930 पावती, बैंक पत्राचार।"),
+    "", L("Name: ____________   Account (last 4 digits): ______   Registered mobile: ______", "नाम: ____________   खाता (अंतिम 4 अंक): ______   पंजीकृत मोबाइल: ______"),
+    "", L("Prepared with Wapas from facts I confirmed. Not legal advice; the bank decides.", "मेरे द्वारा पुष्टि किए तथ्यों से Wapas के साथ तैयार। यह कानूनी सलाह नहीं है; निर्णय बैंक का है।"),
+  ];
+  return { kind, text: parts.join("\n"), appropriate, reason, citations };
+}
+
+/* ───────────────────────── model helpers ───────────────────────── */
+
+export function newModel(facts           , at        , synthetic = false)            {
+  return { v: 1, facts, provenance: {}, txnMeta: {}, candidates: [], history: [{ at, reason: "created", facts }], bankReplies: [], done: {}, drafts: {}, synthetic };
+}
+
+/** Rejects floats and oversized payloads before they reach DynamoDB. */
+export function storable(model           )          {
+  const json = JSON.stringify(model);
+  if (json.length > 300000) return false;
+  let ok = true;
+  JSON.parse(json, (_k, v) => { if (typeof v === "number" && !Number.isInteger(v)) ok = false; return v; });
+  return ok;
+}
+
+const FACT_KEYS = ["transactions", "bankCategory", "accountType", "holderType", "fault", "reportedToBankAt",
+  "reportedToNcrpAt", "ncrpAckNumber", "recoveredPaise", "compensationUsedBefore", "bankRespondedAt"]         ;
+
+/** API payload: engine facts stay top-level (the server assesses them); workspace state rides in `ws` without a second copy of the facts. */
+export function toStored(model           )                          {
+  const { facts, ...ws } = model;
+  const out                          = {};
+  for (const k of FACT_KEYS) out[k] = (facts                                      )[k] ?? null;
+  out.ws = ws;
+  return out;
+}
+
+/** Restores a model from stored case facts. Unknown shapes are rejected. */
+export function restoreModel(stored                         )                   {
+  const ws = stored?.ws                                  ;
+  if (!ws || ws.v !== 1 || !Array.isArray(stored.transactions)) return null;
+  const facts = {}                           ;
+  for (const k of FACT_KEYS) if (stored[k] !== undefined && stored[k] !== null) facts[k] = stored[k];
+  return {
+    v: 1, facts: facts                        , provenance: ws.provenance ?? {}, txnMeta: ws.txnMeta ?? {},
+    candidates: Array.isArray(ws.candidates) ? ws.candidates : [], history: Array.isArray(ws.history) ? ws.history.slice(-HISTORY_LIMIT) : [],
+    bankReplies: Array.isArray(ws.bankReplies) ? ws.bankReplies : [], done: ws.done ?? {}, drafts: ws.drafts ?? {}, synthetic: Boolean(ws.synthetic),
+  };
+}
