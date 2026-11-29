@@ -35,8 +35,10 @@ export interface CaseModel {
   bankReplies: BankReplyRecord[];
   done: Record<string, string>;         // action id -> IST date the user marked it done
   drafts: Partial<Record<DraftKind, string>>;
+  files: EvidenceFile[];                // hashes only; images never leave the browser
   synthetic: boolean;
 }
+export interface EvidenceFile { name: string; sha256: string; kind: "screenshot" | "text"; at: string }
 
 export const HISTORY_LIMIT = 15;
 const DAY_MS = 86400000;
@@ -546,9 +548,12 @@ export function verifiedCitations(a: Assessment, kind: DraftKind, facts: CaseFac
   const regimes = new Set(a.regimes.map(r => r.regime));
   const commercial = facts.bankCategory === "commercial";
   const cites = new Set<string>();
+  // Only provisions that support the customer's request; never the customer-liability rule against them.
+  const supportive = new Set(["zero_liability", "limited_liability", "post_report_reversal", "compensation"]);
   for (const p of a.pathways) {
-    if (p.status === "guidance" || p.status === "not_applicable" || p.status === "unsupported") continue;
-    if (p.citeVerified) cites.add(p.cite);
+    if (!p.citeVerified) continue;
+    if (supportive.has(p.kind) && (p.status === "likely" || p.status === "conditional")) cites.add(p.cite);
+    if (p.kind === "bank_waiver") cites.add(p.cite);
   }
   if (regimes.has("R2027") && commercial) {
     cites.add("RBI (Commercial Banks – Responsible Business Conduct) Third Amendment Directions, 2026, para 76I (acknowledgement with complaint number) and para 76Q (response within 45 days; 60 for cross-border)");
@@ -642,7 +647,7 @@ export function buildDraft(kind: DraftKind, ctx: DraftContext): Draft {
 /* ───────────────────────── model helpers ───────────────────────── */
 
 export function newModel(facts: CaseFacts, at: string, synthetic = false): CaseModel {
-  return { v: 1, facts, provenance: {}, txnMeta: {}, candidates: [], history: [{ at, reason: "created", facts }], bankReplies: [], done: {}, drafts: {}, synthetic };
+  return { v: 1, facts, provenance: {}, txnMeta: {}, candidates: [], history: [{ at, reason: "created", facts }], bankReplies: [], done: {}, drafts: {}, files: [], synthetic };
 }
 
 /** Rejects floats and oversized payloads before they reach DynamoDB. */
@@ -675,6 +680,7 @@ export function restoreModel(stored: Record<string, unknown>): CaseModel | null 
   return {
     v: 1, facts: facts as unknown as CaseFacts, provenance: ws.provenance ?? {}, txnMeta: ws.txnMeta ?? {},
     candidates: Array.isArray(ws.candidates) ? ws.candidates : [], history: Array.isArray(ws.history) ? ws.history.slice(-HISTORY_LIMIT) : [],
-    bankReplies: Array.isArray(ws.bankReplies) ? ws.bankReplies : [], done: ws.done ?? {}, drafts: ws.drafts ?? {}, synthetic: Boolean(ws.synthetic),
+    bankReplies: Array.isArray(ws.bankReplies) ? ws.bankReplies : [], done: ws.done ?? {}, drafts: ws.drafts ?? {},
+    files: Array.isArray(ws.files) ? ws.files : [], synthetic: Boolean(ws.synthetic),
   };
 }

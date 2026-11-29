@@ -239,6 +239,9 @@ test("appeal drafts: citations respect regime and bank category; disputed facts 
   const a26 = assess(m26.facts, AS_OF_2026);
   const reasons26 = buildDraft("reasons", { model: m26, assessment: a26, contradictions: [], lang: "en", today: "2026-11-29" });
   assert.ok(!/76S|76K|76I/.test(reasons26.text), "2017 cases must not cite 2027 paragraphs");
+  const cites26 = verifiedCitations(a26, "complaint", m26.facts);
+  assert.ok(!cites26.some(c => /para 7\(i\)$|para 76N/.test(c)), "the customer-liability rule is never cited against the customer");
+  assert.ok(cites26.some(c => /para 9/.test(c)), "the discretionary waiver is cited when the engine offers it");
   assert.ok(reasons26.text.includes("UPI634100218893"));
   const m27 = newModel(r2027(2), AS_OF_2027);
   const a27 = assess(m27.facts, AS_OF_2027);

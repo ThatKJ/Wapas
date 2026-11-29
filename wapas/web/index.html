@@ -22,7 +22,7 @@
       <nav class="main-nav" aria-label="Primary">
         <a href="#how" data-i18n="nav.how">How it works</a>
         <a href="#why" data-i18n="nav.why">Why Wapas</a>
-        <a href="#app" data-go="timeline" data-i18n="nav.rights">Your rights</a>
+        <a href="#app" data-go="workspace" data-i18n="nav.rights">Your case</a>
         <a href="#app" data-go="privacy" data-i18n="nav.privacy">Privacy</a>
         <a href="#technical-details" data-i18n="nav.tests">Rule tests</a>
       </nav>
@@ -65,6 +65,11 @@
         </div>
       </aside>
 
+      <div class="resume-banner" id="resumeBanner" hidden>
+        <span data-i18n="resume.text">You have a saved recovery case on this device.</span>
+        <button class="btn btn-primary" id="resumeCase" type="button" data-i18n="resume.button">Resume my case</button>
+      </div>
+
       <section class="hero reveal-on-scroll" aria-labelledby="hero-title">
         <div>
           <span class="eyebrow" data-i18n="landing.badge">For UPI and card fraud</span>
@@ -72,7 +77,7 @@
           <p class="lede" data-i18n="landing.lede">Know what to do next, understand your rights and build your recovery case with confidence.</p>
           <div class="hero-actions">
             <button class="btn btn-primary button primary" id="toIntake" type="button"><span data-i18n="landing.cta.primary">Start recovery</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            <button class="btn btn-secondary button secondary" type="button" data-go="timeline"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
+            <button class="btn btn-secondary button secondary" type="button" data-go="demo"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
           </div>
           <p class="hero-micro">
             <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -108,7 +113,7 @@
               </div>
               <div class="console-actions">
                 <button class="btn btn-quiet" type="button" data-go="act"><span data-i18n="console.action.report">Review report steps</span></button>
-                <button class="btn btn-quiet" type="button" data-go="timeline"><span data-i18n="console.action.assessment">Open assessment</span></button>
+                <button class="btn btn-quiet" type="button" data-go="demo"><span data-i18n="console.action.assessment">Open assessment</span></button>
               </div>
             </div>
           </div>
@@ -170,7 +175,7 @@
         </div>
         <div class="hero-actions">
           <button class="btn btn-primary button primary" type="button" data-go="intake"><span data-i18n="landing.cta.primary">Start recovery</span></button>
-          <button class="btn btn-secondary button secondary" type="button" data-go="timeline"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
+          <button class="btn btn-secondary button secondary" type="button" data-go="demo"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
         </div>
       </section>
     </section>
@@ -200,9 +205,9 @@
           <h2 data-i18n="intake.manual.title">Enter the facts yourself</h2>
           <p class="hint" data-i18n="intake.manual.desc">Use the SMS or bank message as your source. You can switch methods at any time.</p>
           <div class="manual-grid">
-            <label class="form-field"><span data-i18n="field.amount">Amount (₹)</span><input id="inAmount" inputmode="numeric" value="18500"></label>
-            <label class="form-field"><span data-i18n="field.date">Transaction date and time</span><input id="inDate" type="datetime-local" step="60" value="2027-01-10T10:00"></label>
-            <label class="form-field"><span data-i18n="field.utr">UTR / reference number</span><input id="inUtr" value="UPIREF123456789"></label>
+            <label class="form-field"><span data-i18n="field.amount">Amount (₹)</span><input id="inAmount" inputmode="decimal" autocomplete="off"></label>
+            <label class="form-field"><span data-i18n="field.date">Transaction date and time</span><input id="inDate" type="datetime-local" step="60"></label>
+            <label class="form-field"><span data-i18n="field.utr">UTR / reference number</span><input id="inUtr" autocomplete="off"></label>
             <label class="form-field"><span data-i18n="field.alert">Bank alert time</span><input id="inAlert" type="datetime-local" step="60"></label>
           </div>
           <button class="btn btn-secondary button secondary" id="useSample" type="button" data-i18n="intake.useSample">Fill a sample case</button>
@@ -314,133 +319,28 @@
             </label>
           </div>
         </div>
-      </div>
 
-      <button class="btn btn-primary button primary wide" id="toTimeline" type="button" data-i18n="q.next">See my rights</button>
-    </section>
-
-    <!-- 04 · Signature Recovery Timeline -->
-    <section class="screen" id="screen-timeline" hidden data-references="3,21,22,23,27,28,30,33">
-      <div class="page-head">
-        <span class="eyebrow" data-i18n="t.badge">Step 4 · Assessment</span>
-        <h1 data-i18n="t.title">What changes when you report</h1>
-        <p class="lede" data-i18n="t.lede">Follow the current case, then explore a hypothetical reporting date. Every change shows its reason.</p>
-      </div>
-
-      <div class="mode-tabs" role="group" aria-label="Assessment mode">
-        <button type="button" class="active" data-timeline-view="current" aria-pressed="true" data-i18n="t.view.current">Current case</button>
-        <button type="button" data-timeline-view="sim" aria-pressed="false" data-i18n="t.view.sim">What-if simulation</button>
-      </div>
-
-      <div class="timeline-ribbon">
-        <p class="section-label" data-i18n="t.ribbonLabel">Recovery atlas</p>
-        <p class="timeline-cue"><span data-i18n="t.ribbonCue">The report date is the decisive fact.</span> <span data-i18n="t.ribbonCue.sub">Move it to see the rule result change.</span></p>
-      </div>
-
-      <div class="confirmation-row">
-        <div class="ticks">
-          <button type="button" class="tick" data-event="ncrp" data-i18n="act.didCall">✓ I called 1930</button>
-          <button type="button" class="tick" data-event="bank" data-i18n="act.didBlock">✓ I told the bank</button>
-        </div>
-        <p class="stamp" id="eventStamps" aria-live="polite"></p>
-      </div>
-
-      <div class="verdict" id="verdict" aria-live="polite"></div>
-      <p class="diff" id="diff" aria-live="polite"></p>
-
-      <div class="card chart panel" id="timelineMap">
-        <div class="chart-head">
-          <span><span data-i18n="t.reportDay">I reported on day</span> <strong id="dayLabel">2</strong></span>
-          <span class="regime-pill" id="regimePill">2027 rules</span>
-        </div>
-        <div class="scrub-controls">
-          <button class="stepper" id="dayEarlier" type="button" aria-label="Earlier report day / पिछला दिन">−</button>
-          <input id="daySlider" type="range" min="0" max="10" step="1" value="2" aria-label="Report day">
-          <button class="stepper" id="dayLater" type="button" aria-label="Later report day / अगला दिन">+</button>
-          <output class="day-readout" id="dayReadout" for="daySlider">Day 2 / 10</output>
-        </div>
-        <div class="band" id="band"></div>
-        <div class="events" id="events" title="Click a point to jump / किसी बिंदु पर क्लिक करें"></div>
-        <div class="map-axis" aria-hidden="true"><span>0 · <span data-i18n="milestone.txn">Transaction</span></span><span>5</span><span>10 · <span data-i18n="t.axisEnd">limit</span></span></div>
-      </div>
-
-      <div class="milestone-grid" id="milestoneGrid" aria-label="Case milestones"></div>
-      <div class="notice" id="milestoneDetail" aria-live="polite"></div>
-
-      <div class="timeline-columns">
-        <article class="outcome-card card panel" id="outcomeCard" aria-live="polite"></article>
-        <div class="sim-box card panel" id="simBox" aria-live="polite"></div>
-      </div>
-
-      <ul class="deadline-list" id="deadlineList" aria-label="Deadlines"></ul>
-      <ul class="next-actions" id="nextActions" aria-label="Next actions"></ul>
-
-      <div class="row buttons">
-        <button class="btn btn-secondary button secondary" id="regimeToggle" type="button" data-i18n="t.switch">View under 2017 rules</button>
-        <button class="btn btn-secondary button secondary" id="showTrace" type="button" data-i18n="t.why">Why? (RBI paragraphs)</button>
-        <button class="btn btn-secondary button secondary" id="toBank" type="button" data-i18n="t.bank">Did the bank reply?</button>
-      </div>
-      <details id="traceBox" class="card panel trace-card"><summary data-i18n="t.trace">Decision trace</summary><div id="trace"></div></details>
-      <div id="allPaths"></div>
-      <button class="btn btn-primary button primary wide" id="toGaps" type="button" data-i18n="t.next">Next: evidence</button>
-    </section>
-
-    <!-- 04b · Bank reply -->
-    <section class="screen" id="screen-bank" hidden data-references="8,24,27,28">
-      <div class="page-head">
-        <span class="eyebrow" data-i18n="b.badge">Bank reply</span>
-        <h1 data-i18n="b.title">Read the reply; the bank decides</h1>
-        <p class="lede" data-i18n="b.lede">Rule-based routing only. It does not promise money; no model runs.</p>
-      </div>
-      <div class="bank-layout">
-        <div class="bank-letter card panel panel-pad">
-          <p class="section-label" data-i18n="b.incoming">A / incoming letter</p>
-          <label class="form-field"><span data-i18n="b.text">What did the bank write?</span><textarea id="bankReplyText" rows="5" data-i18n-placeholder="b.placeholder" placeholder="Example: We reject the claim because the OTP was shared."></textarea></label>
-          <div class="row buttons">
-            <button class="btn btn-secondary button secondary" id="bankSample" type="button" data-i18n="b.sample">Fill sample reply</button>
-            <button class="btn btn-primary button primary" id="analyseReply" type="button" data-i18n="b.analyse">Classify reply</button>
+        <div class="question-column question-column-wide card panel panel-pad">
+          <p class="section-label" data-i18n="q.reports">4 / what you have already done</p>
+          <p class="hint" data-i18n="q.reportsHint">Leave a field empty if you have not done it yet — Wapas will put it first in your plan.</p>
+          <div class="row manual-grid">
+            <label class="form-field"><span data-i18n="q.ncrpAt">Reported to 1930 / cybercrime.gov.in at</span><input id="inNcrpAt" type="datetime-local" step="60"></label>
+            <label class="form-field"><span data-i18n="q.ack">14-digit acknowledgement number</span><input id="inAck" inputmode="numeric" maxlength="14" autocomplete="off"></label>
+            <label class="form-field"><span data-i18n="q.bankAt">First told the bank at</span><input id="inBankAt" type="datetime-local" step="60"></label>
           </div>
         </div>
-        <div class="bank-reading">
-          <p class="section-label" data-i18n="b.reading">B / reading</p>
-          <div class="card panel bank-result" id="bankReplyOut" aria-live="polite"></div>
-        </div>
       </div>
-      <button class="btn btn-primary button primary wide" id="bankToGaps" type="button" data-i18n="b.next">Next: evidence</button>
+      <p class="notice notice-red" id="questionsError" role="alert" hidden></p>
+      <button class="btn btn-primary button primary wide" id="toWorkspace" type="button" data-i18n="q.next">Open my recovery workspace</button>
     </section>
 
-    <!-- 05 · Gaps -->
-    <section class="screen" id="screen-gaps" hidden data-references="4,5,26">
-      <div class="page-head">
-        <span class="eyebrow" data-i18n="g.badge">Before filing</span>
-        <h1 data-i18n="g.title">What is missing?</h1>
-        <p class="lede" data-i18n="g.lede">A blocker must be fixed. A green item strengthens the file.</p>
-      </div>
-      <div class="card panel panel-pad">
-        <p class="section-label" data-i18n="g.check">Completeness check</p>
-        <ul class="checklist" id="gapList"></ul>
-      </div>
-      <button class="btn btn-primary button primary wide" id="toPacket" type="button" data-i18n="g.next">Build the case packet</button>
-    </section>
-
-    <!-- 06 · Packet -->
-    <section class="screen" id="screen-packet" hidden data-references="4,8,26,30">
-      <div class="page-head">
-        <span class="eyebrow" data-i18n="p.badge">Ready in one tap</span>
-        <h1 data-i18n="p.title">Case packet</h1>
-        <p class="lede" data-i18n="p.lede">Bank complaint, 1930/NCRP field sheet, timeline and evidence hashes. Download or print to save as PDF.</p>
-      </div>
-      <div class="packet-layout">
-        <div class="card panel packet-sheet" id="packetPreview"></div>
-        <aside class="packet-side card panel panel-pad">
-          <p class="section-label" data-i18n="p.file">File it</p>
-          <p class="margin-note" data-i18n="p.notice">This document is not legal advice.</p>
-          <div class="row buttons">
-            <button class="btn btn-primary button primary" id="printPacket" type="button" data-i18n="p.pdf">Save as PDF / print</button>
-            <button class="btn btn-secondary button secondary" id="downloadIcs" type="button" data-i18n="p.ics">Calendar file (.ics)</button>
-          </div>
-          <p class="stamp" id="hashInfo"></p>
-        </aside>
+    <!-- 04 · Recovery workspace -->
+    <section class="screen" id="screen-workspace" hidden aria-labelledby="wsTitle">
+      <div class="ws-head" id="wsHead"></div>
+      <div class="ws-provisional" id="wsProvisional" role="status" hidden></div>
+      <div class="ws-layout">
+        <nav class="ws-nav" id="wsNav" aria-label="Workspace modules"></nav>
+        <div class="ws-panel" id="wsPanel" tabindex="-1"></div>
       </div>
     </section>
 
@@ -467,13 +367,7 @@
       </div>
     </section>
 
-    <nav class="bottomnav" aria-label="Screens">
-      <button type="button" data-go="act" data-i18n="nav.act">Start</button>
-      <button type="button" data-go="timeline" data-i18n="nav.rights">Rights</button>
-      <button type="button" data-go="gaps" data-i18n="nav.gaps">Evidence</button>
-      <button type="button" data-go="packet" data-i18n="nav.packet">Packet</button>
-      <button type="button" data-go="privacy" data-i18n="nav.privacy">Privacy</button>
-    </nav>
+    <nav class="bottomnav" id="wsBottomNav" aria-label="Workspace"></nav>
   </main>
 
   <footer class="site-footer">
@@ -492,6 +386,8 @@
     </div>
   </footer>
 
+  <div class="ws-toast" id="wsToast" role="status" aria-live="polite"></div>
+  <pre class="print-area" id="printArea" aria-hidden="true"></pre>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

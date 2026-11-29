@@ -1,0 +1,53 @@
+"""Local preview: the same Lambda handler (allowlisted static files + JSON API), on loopback only.
+
+Usage: python3 scripts/dev_server.py [port]   (run `npm run stage:public` first)
+Cases live in this process's memory, exactly like the backend's local mode.
+"""
+from __future__ import annotations
+
+import base64
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+from app import MAX_BODY, handle_event  # noqa: E402
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _dispatch(self) -> None:
+        length = int(self.headers.get("content-length", "0") or 0)
+        if length > MAX_BODY:
+            self.send_error(413)
+            return
+        raw = self.rfile.read(length).decode() if length else ""
+        parsed = urlparse(self.path)
+        event = {
+            "httpMethod": self.command, "path": parsed.path, "body": raw, "isBase64Encoded": False,
+            "headers": dict(self.headers.items()),
+            "queryStringParameters": {k: v[0] for k, v in parse_qs(parsed.query).items()} or None,
+        }
+        out = handle_event(event)
+        body = base64.b64decode(out["body"]) if out.get("isBase64Encoded") else str(out["body"]).encode()
+        self.send_response(out["statusCode"])
+        for k, v in (out.get("headers") or {}).items():
+            self.send_header(k, v)
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    do_GET = do_POST = do_PATCH = do_DELETE = _dispatch
+
+    def log_message(self, fmt: str, *args) -> None:
+        pass
+
+
+def serve(port: int = 0) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+if __name__ == "__main__":
+    server = serve(int(sys.argv[1]) if len(sys.argv) > 1 else 8765)
+    print(f"Wapas local preview on http://127.0.0.1:{server.server_port}/")
+    server.serve_forever()

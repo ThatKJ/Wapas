@@ -1,0 +1,1197 @@
+// Recovery workspace. Every outcome on screen is computed by the engine from confirmed facts;
+// hypothetical (twin) facts are kept separately and never written back.
+import { assess, istDate } from "./engine/index.js";
+import { classifyBankReply } from "./engine/bank_reply.js";
+import * as W from "./engine/workspace.js";
+
+const CASE_KEY = "wapas-case";
+const MODULES = ["overview", "twin", "evidence", "transactions", "strategy", "bank", "appeals", "deadlines", "family", "packet"];
+const BOTTOM = ["overview", "twin", "strategy", "evidence", "packet"];
+
+let ctx = null;            // helpers from app.js
+let model = null;          // confirmed case
+let saved = null;          // { caseId, token }
+let helper = null;         // { token, scope } when opened through a helper link
+let current = "overview";
+let twin = {};             // hypothetical controls
+let twinReply = "none";
+let twinMove = "bank";
+let draftKind = "complaint";
+let selectedVersion = null;
+let saveTimer = null;
+let saveState = "local";   // local | saving | saved | error
+let lastHelperUrl = null;
+let pendingEvidence = null;
+
+/* ───────────── text ───────────── */
+const S = {
+  "nav.overview": ["Overview", "सारांश"], "nav.twin": ["Digital Twin", "डिजिटल ट्विन"], "nav.evidence": ["Evidence", "सबूत"],
+  "nav.transactions": ["Transactions", "लेनदेन"], "nav.strategy": ["Strategy", "रणनीति"], "nav.bank": ["Bank replies", "बैंक जवाब"],
+  "nav.appeals": ["Appeal Studio", "अपील स्टूडियो"], "nav.deadlines": ["Deadlines", "समय सीमाएँ"], "nav.family": ["Family Assist", "परिवार सहायता"],
+  "nav.packet": ["Case packet", "केस पैकेट"],
+  "ws.eyebrow": ["Recovery workspace", "रिकवरी वर्कस्पेस"],
+  "ws.title": ["Your recovery case", "आपका रिकवरी केस"],
+  "ws.synthetic": ["Synthetic demo case — not real data", "सिंथेटिक डेमो केस — असली डेटा नहीं"],
+  "ws.readonly": ["Read-only helper view", "केवल-पढ़ने वाला सहायक दृश्य"],
+  "ws.sub": ["{n} transaction(s) · {regimes} · assessed {today}", "{n} लेनदेन · {regimes} · आकलन {today}"],
+  "save.local": ["Not saved — stays in this tab", "सहेजा नहीं गया — केवल इस टैब में"],
+  "save.button": ["Save case securely", "केस सुरक्षित सहेजें"],
+  "save.saving": ["Saving…", "सहेजा जा रहा है…"],
+  "save.saved": ["Saved · auto-saves on every change", "सहेजा गया · हर बदलाव पर अपने-आप सहेजता है"],
+  "save.error": ["Could not save. Your work is still here.", "सहेजा नहीं जा सका। आपका काम यहीं है।"],
+  "save.hint": ["Saving stores confirmed facts (never screenshots) in the Wapas case store on AWS for 30 days. The key stays on this device.", "सहेजने पर पुष्टि किए तथ्य (स्क्रीनशॉट कभी नहीं) AWS पर Wapas केस स्टोर में 30 दिन रहते हैं। कुंजी इसी डिवाइस पर रहती है।"],
+  "save.delete": ["Delete saved case", "सहेजा केस हटाएँ"],
+  "save.deleted": ["Saved case deleted.", "सहेजा केस हटा दिया गया।"],
+  "status.likely": ["Conditions met · bank decides", "शर्तें पूरी · निर्णय बैंक का"],
+  "status.conditional": ["Depends on facts", "तथ्यों पर निर्भर"],
+  "status.window_closed": ["Window missed", "समय-सीमा निकल गई"],
+  "status.not_applicable": ["Does not apply", "लागू नहीं"],
+  "status.guidance": ["Always available", "हमेशा उपलब्ध"],
+  "status.unsupported": ["Outside verified coverage", "सत्यापित दायरे से बाहर"],
+  "dl.upcoming": ["Upcoming", "आने वाली"], "dl.met": ["Met", "पूरी हुई"], "dl.missed": ["Missed", "चूक गई"], "dl.pending_event": ["Starts when reported", "रिपोर्ट पर शुरू"],
+  "kind.zero_liability": ["Full reversal (zero liability)", "पूरी वापसी (शून्य देयता)"],
+  "kind.limited_liability": ["Capped liability", "सीमित देयता"],
+  "kind.bank_policy": ["Bank's board-approved policy decides", "बैंक की नीति तय करेगी"],
+  "kind.customer_liable": ["Customer bears loss until reported", "रिपोर्ट तक नुकसान ग्राहक का"],
+  "kind.compensation": ["Small-value compensation (85%, up to ₹25,000)", "छोटी राशि का मुआवज़ा (85%, अधिकतम ₹25,000)"],
+  "kind.post_report_reversal": ["Debits after reporting are the bank's", "रिपोर्ट के बाद के डेबिट बैंक के"],
+  "kind.freeze_restoration": ["Freeze and Money Restoration", "फ्रीज़ और धन वापसी"],
+  "kind.ombudsman": ["RBI Ombudsman", "RBI लोकपाल"],
+  "kind.bank_waiver": ["Discretionary waiver", "विवेकाधीन छूट"],
+  "variant.bank": ["bank's fault", "बैंक की गलती"], "variant.third_party": ["third-party breach", "तीसरे पक्ष की चूक"],
+  "regime.R2017": ["2017 circular", "2017 परिपत्र"], "regime.R2027": ["2027 Directions", "2027 निर्देश"],
+  "money.total": ["Disputed", "विवादित"], "money.recovered": ["Recovered", "वापस मिला"], "money.outstanding": ["Outstanding", "शेष"],
+  "ov.atlas": ["Recovery Atlas", "रिकवरी एटलस"],
+  "ov.atlasLede": ["Four official routes. Wapas tracks where you are on each; it never replaces them.", "चार आधिकारिक रास्ते। Wapas हर रास्ते पर आपकी स्थिति दिखाता है; उनकी जगह नहीं लेता।"],
+  "leg.1930": ["Cybercrime report", "साइबर अपराध रिपोर्ट"], "leg.bank": ["Bank complaint", "बैंक शिकायत"],
+  "leg.restore": ["Freeze & restoration", "फ्रीज़ और वापसी"], "leg.ombudsman": ["RBI Ombudsman", "RBI लोकपाल"],
+  "ov.next": ["Next actions", "अगले कदम"], "ov.protections": ["Protections on your confirmed facts", "पुष्टि किए तथ्यों पर सुरक्षा"],
+  "ov.always": ["Always available", "हमेशा उपलब्ध"], "ov.readiness": ["Case readiness", "केस की तैयारी"],
+  "ov.readinessNote": ["Measures how complete your information is — not your chance of getting money back.", "यह जानकारी की पूर्णता मापता है — पैसे वापस मिलने की संभावना नहीं।"],
+  "ov.details": ["Case details", "केस विवरण"], "ov.changes": ["What changed", "क्या बदला"],
+  "ov.noChanges": ["No changes yet. Edits, new evidence and bank replies appear here with their effect.", "अभी कोई बदलाव नहीं। संपादन, नए सबूत और बैंक जवाब अपने असर के साथ यहाँ दिखेंगे।"],
+  "ov.guarantee": ["Wapas shows which rules may apply. The bank decides; no refund is guaranteed.", "Wapas दिखाता है कौन-से नियम लागू हो सकते हैं। निर्णय बैंक का है; वापसी की गारंटी नहीं।"],
+  "ov.conditions": ["Why", "क्यों"],
+  "ov.provisional": ["{n} disputed fact(s) affect this assessment. Outcomes marked “depends on a disputed fact” are provisional until you resolve them.", "{n} विवादित तथ्य इस आकलन को प्रभावित करते हैं। “विवादित तथ्य पर निर्भर” चिह्नित परिणाम तब तक अस्थायी हैं जब तक आप उन्हें हल न करें।"],
+  "ov.resolve": ["Resolve in Evidence", "सबूत में हल करें"],
+  "ov.disputed": ["Depends on a disputed fact", "विवादित तथ्य पर निर्भर"],
+  "ov.record": ["Record when", "समय दर्ज करें"], "ov.saveTime": ["Save", "सहेजें"], "ov.markDone": ["Mark done", "पूरा हुआ"],
+  "ov.ackPlaceholder": ["14-digit number", "14 अंकों की संख्या"],
+  "ov.open": ["Open", "खोलें"],
+  "f.fault": ["Who was at fault (your understanding)", "गलती किसकी थी (आपकी समझ)"],
+  "f.bankCategory": ["Bank type", "बैंक का प्रकार"], "f.accountType": ["Account type", "खाते का प्रकार"],
+  "f.holderType": ["Account holder", "खाताधारक"], "f.comp": ["Claimed 2027 compensation before?", "पहले 2027 मुआवज़ा लिया?"],
+  "fault.customer": ["I shared an OTP/PIN or approved it", "मैंने OTP/PIN साझा किया या अनुमति दी"], "fault.third_party": ["Third-party breach", "तीसरे पक्ष की चूक"],
+  "fault.bank": ["Bank failure", "बैंक की गलती"], "fault.unknown": ["Not sure", "पता नहीं"],
+  "yes": ["Yes", "हाँ"], "no": ["No", "नहीं"], "unsure": ["Not sure", "पता नहीं"],
+  "reason.created": ["Case created", "केस बनाया गया"], "reason.resolved": ["Disputed fact resolved", "विवादित तथ्य हल किया"],
+  "reason.txn_added": ["Transaction added", "लेनदेन जोड़ा"], "reason.txn_removed": ["Transaction removed", "लेनदेन हटाया"],
+  "reason.txn_edited": ["Transaction corrected", "लेनदेन सुधारा"], "reason.reported_1930": ["1930 report recorded", "1930 रिपोर्ट दर्ज"],
+  "reason.reported_bank": ["Bank report recorded", "बैंक रिपोर्ट दर्ज"], "reason.ack_recorded": ["Acknowledgement recorded", "पावती दर्ज"],
+  "reason.details_changed": ["Case details changed", "केस विवरण बदला"], "reason.refund_recorded": ["Refund recorded", "वापसी दर्ज"],
+  "reason.bank_reply": ["Bank reply recorded", "बैंक जवाब दर्ज"],
+  "chg.none": ["No rule outcome changed.", "किसी नियम का परिणाम नहीं बदला।"],
+  "chg.next": ["Next action", "अगला कदम"], "chg.gapAdded": ["Now needed", "अब ज़रूरी"], "chg.gapRemoved": ["No longer needed", "अब ज़रूरी नहीं"],
+  "chg.added": ["now shown", "अब दिख रहा"], "chg.removed": ["no longer applies", "अब लागू नहीं"],
+  "twin.title": ["Recovery Digital Twin", "रिकवरी डिजिटल ट्विन"],
+  "twin.lede": ["Change any fact and watch the engine recompute. Your confirmed case is never modified.", "कोई भी तथ्य बदलें और इंजन को दोबारा गणना करते देखें। आपका पुष्टि किया केस कभी नहीं बदलता।"],
+  "twin.chip": ["Simulation — confirmed facts unchanged", "सिमुलेशन — पुष्टि किए तथ्य नहीं बदले"],
+  "twin.future": ["Future regulatory simulation", "भविष्य के नियमों का सिमुलेशन"],
+  "twin.futureLabel": ["Same facts under the 2027 Directions", "यही तथ्य 2027 निर्देशों के अंतर्गत"],
+  "twin.futureNote": ["Dates move forward by {y} year(s) so every transaction falls on or after 1 Jan 2027. Not your current legal position.", "तारीख़ें {y} वर्ष आगे जाती हैं ताकि हर लेनदेन 1 जनवरी 2027 या उसके बाद हो। यह आपकी वर्तमान कानूनी स्थिति नहीं है।"],
+  "twin.bankDay": ["Bank told on day", "बैंक को बताया — दिन"], "twin.ncrpDay": ["1930 report on day", "1930 रिपोर्ट — दिन"],
+  "twin.notReported": ["Not reported", "रिपोर्ट नहीं"], "twin.alert": ["Bank alert evidence", "बैंक अलर्ट का सबूत"],
+  "twin.alertYes": ["Available", "उपलब्ध"], "twin.alertNo": ["Not available", "उपलब्ध नहीं"],
+  "twin.recovered": ["Already recovered (₹)", "पहले से वापस (₹)"],
+  "twin.reply": ["Bank response", "बैंक का जवाब"], "twin.replyNote": ["Changes next steps only — no rule models a bank's reply.", "केवल अगले कदम बदलते हैं — कोई नियम बैंक के जवाब को मॉडल नहीं करता।"],
+  "reply.none": ["Pending", "लंबित"], "reply.rejected": ["Rejected", "अस्वीकृत"], "reply.partial": ["Partial refund", "आंशिक वापसी"],
+  "twin.reset": ["Reset to confirmed facts", "पुष्टि किए तथ्यों पर लौटें"],
+  "twin.current": ["Confirmed case", "पुष्टि किया केस"], "twin.hypo": ["Hypothetical", "काल्पनिक"],
+  "twin.changes": ["What changes, and why", "क्या बदलता है, और क्यों"],
+  "twin.move": ["Tap a day to move", "दिन चुनकर बदलें"], "twin.moveBank": ["bank report", "बैंक रिपोर्ट"], "twin.moveNcrp": ["1930 report", "1930 रिपोर्ट"],
+  "twin.day": ["Day {d}", "दिन {d}"], "twin.today": ["Today", "आज"], "twin.txn": ["Fraud", "धोखाधड़ी"],
+  "twin.alertMark": ["Alert", "अलर्ट"], "twin.bankMark": ["Bank", "बैंक"], "twin.ncrpMark": ["1930", "1930"],
+  "twin.deadlines": ["Deadlines", "समय सीमाएँ"],
+  "ev.title": ["Evidence Intelligence", "सबूत विश्लेषण"],
+  "ev.lede": ["Every fact keeps its source. When sources disagree, Wapas runs the engine on each value and shows whether it matters.", "हर तथ्य का स्रोत दर्ज रहता है। स्रोत असहमत हों तो Wapas हर मान पर इंजन चलाकर दिखाता है कि इससे फ़र्क पड़ता है या नहीं।"],
+  "ev.add": ["Add evidence", "सबूत जोड़ें"], "ev.source": ["What is it?", "यह क्या है?"],
+  "src.text": ["Transaction SMS or message", "लेनदेन SMS या संदेश"], "src.bank_reply": ["Message from the bank", "बैंक का संदेश"], "src.ack": ["1930 / NCRP acknowledgement", "1930 / NCRP पावती"],
+  "ev.paste": ["Paste the text", "पाठ चिपकाएँ"], "ev.read": ["Read evidence", "सबूत पढ़ें"],
+  "ev.found": ["Found in this text — choose what to add", "इस पाठ में मिला — जोड़ने के लिए चुनें"],
+  "ev.nothing": ["No amount, date, reference or acknowledgement number found. Enter facts manually instead.", "कोई राशि, तारीख़, संदर्भ या पावती संख्या नहीं मिली। तथ्य मैन्युअली दर्ज करें।"],
+  "ev.addSelected": ["Add as unconfirmed evidence", "अपुष्ट सबूत के रूप में जोड़ें"],
+  "ev.forTxn": ["For transaction", "लेनदेन के लिए"],
+  "ev.newRef": ["Reference {r} is not in this case. Add it as a new transaction in Transactions.", "संदर्भ {r} इस केस में नहीं है। इसे लेनदेन में नए लेनदेन के रूप में जोड़ें।"],
+  "ev.contradictions": ["Disputed facts", "विवादित तथ्य"], "ev.noContradictions": ["No disagreements between your sources.", "आपके स्रोतों में कोई असहमति नहीं।"],
+  "ev.use": ["Use {v}", "{v} मानें"], "ev.confirmed": ["currently confirmed", "अभी पुष्टि"],
+  "impact.pathway": ["Changes which recovery routes apply", "लागू रिकवरी रास्ते बदलता है"],
+  "impact.deadline": ["Changes a deadline", "समय सीमा बदलता है"],
+  "impact.amount": ["Changes an amount", "राशि बदलता है"],
+  "impact.information": ["More information is required", "और जानकारी चाहिए"],
+  "impact.none": ["No rule outcome changes — documents still need the right value", "किसी नियम का परिणाम नहीं बदलता — दस्तावेज़ों में सही मान चाहिए"],
+  "ev.affects": ["Affects", "प्रभावित"],
+  "ev.provenance": ["Where each fact came from", "हर तथ्य कहाँ से आया"],
+  "ev.corroborated": ["Corroborated", "पुष्ट"], "ev.single": ["Single source", "एक स्रोत"], "ev.disputed": ["Disputed", "विवादित"],
+  "ev.checks": ["Checks before filing", "दाखिल करने से पहले जाँच"], "ev.allSet": ["Nothing missing.", "कुछ भी कमी नहीं।"],
+  "ev.files": ["Evidence files (hashes only)", "सबूत फ़ाइलें (केवल हैश)"], "ev.noFiles": ["No files. Screenshots never leave this browser.", "कोई फ़ाइल नहीं। स्क्रीनशॉट इस ब्राउज़र से बाहर नहीं जाते।"],
+  "srcl.ocr": ["Screenshot OCR", "स्क्रीनशॉट OCR"], "srcl.text": ["Message text", "संदेश पाठ"], "srcl.manual": ["Manual entry", "मैन्युअल प्रविष्टि"],
+  "srcl.bank_reply": ["Bank reply", "बैंक जवाब"], "srcl.ack": ["Acknowledgement", "पावती"], "srcl.sample": ["Synthetic sample", "सिंथेटिक नमूना"], "srcl.confirmed": ["Confirmed", "पुष्टि"],
+  "field.amountPaise": ["Amount", "राशि"], "field.occurredAt": ["Transaction time", "लेनदेन का समय"], "field.bankAlertAt": ["Bank alert time", "बैंक अलर्ट समय"],
+  "field.reportedToBankAt": ["Reported to bank", "बैंक को रिपोर्ट"], "field.reportedToNcrpAt": ["Reported to 1930", "1930 को रिपोर्ट"],
+  "field.ncrpAckNumber": ["Acknowledgement number", "पावती संख्या"], "field.recoveredPaise": ["Recovered amount", "वापस मिली राशि"],
+  "field.bankRespondedAt": ["Bank replied", "बैंक ने जवाब दिया"], "field.reference": ["Reference", "संदर्भ"],
+  "issue.future.transaction": ["A transaction is dated in the future. Check the date.", "एक लेनदेन की तारीख़ भविष्य की है। जाँचें।"],
+  "issue.future.reportedToBankAt": ["The bank report is dated in the future.", "बैंक रिपोर्ट की तारीख़ भविष्य की है।"],
+  "issue.future.reportedToNcrpAt": ["The 1930 report is dated in the future.", "1930 रिपोर्ट की तारीख़ भविष्य की है।"],
+  "issue.future.bankRespondedAt": ["The bank reply is dated in the future.", "बैंक जवाब की तारीख़ भविष्य की है।"],
+  "issue.format.ncrpAckNumber": ["The acknowledgement number should have 14 digits.", "पावती संख्या 14 अंकों की होनी चाहिए।"],
+  "tx.title": ["Transaction Investigation", "लेनदेन जाँच"],
+  "tx.lede": ["Each payment is assessed under its own rules. Totals never double count.", "हर भुगतान का आकलन उसके अपने नियमों से होता है। कुल राशि दो बार नहीं गिनी जाती।"],
+  "tx.sequence": ["Sequence", "क्रम"], "tx.after": ["+{m} min after previous", "पिछले से +{m} मिनट"],
+  "tx.dupe": ["Possible duplicate of {r} (same amount within two minutes). Remove one if it is the same payment.", "{r} का संभावित दोहराव (दो मिनट में समान राशि)। यदि एक ही भुगतान है तो एक हटाएँ।"],
+  "tx.remove": ["Remove", "हटाएँ"], "tx.edit": ["Correct", "सुधारें"], "tx.saveEdit": ["Save correction", "सुधार सहेजें"], "tx.cancel": ["Cancel", "रद्द करें"],
+  "tx.add": ["Add a related transaction", "संबंधित लेनदेन जोड़ें"], "tx.ref": ["Reference / UTR", "संदर्भ / UTR"],
+  "tx.when": ["Date and time", "तारीख़ और समय"], "tx.amount": ["Amount (₹)", "राशि (₹)"], "tx.payee": ["Payee (optional)", "प्राप्तकर्ता (वैकल्पिक)"],
+  "tx.group": ["Group", "समूह"], "tx.addBtn": ["Add transaction", "लेनदेन जोड़ें"],
+  "tx.errDup": ["That reference is already in this case — it would be counted twice.", "यह संदर्भ पहले से केस में है — यह दो बार गिना जाएगा।"],
+  "tx.errInvalid": ["Enter a reference, a valid date and an amount above zero.", "संदर्भ, सही तारीख़ और शून्य से अधिक राशि दर्ज करें।"],
+  "tx.refund": ["Record money already returned", "पहले से लौटाई राशि दर्ज करें"], "tx.refundBtn": ["Record refund", "वापसी दर्ज करें"],
+  "tx.refNote": ["To correct a reference, remove the transaction and add it again.", "संदर्भ सुधारने के लिए लेनदेन हटाकर फिर जोड़ें।"],
+  "tx.groups": ["Groups", "समूह"], "tx.mixed": ["This case mixes the 2017 circular and the 2027 Directions. Each payment is assessed separately; compensation is never aggregated across rules.", "इस केस में 2017 परिपत्र और 2027 निर्देश दोनों हैं। हर भुगतान का अलग आकलन होता है; मुआवज़ा नियमों के पार जोड़ा नहीं जाता।"],
+  "st.title": ["Recovery Strategy", "रिकवरी रणनीति"],
+  "st.lede": ["A dependency-aware plan built only from your facts, the engine's pathways and its deadlines.", "आपके तथ्यों, इंजन के रास्तों और समय सीमाओं से बनी निर्भरता-आधारित योजना।"],
+  "cls.now": ["Do now", "अभी करें"], "cls.clarify": ["Needs clarification", "स्पष्टता चाहिए"], "cls.evidence": ["Collect evidence", "सबूत जुटाएँ"],
+  "cls.parallel": ["Can proceed in parallel", "साथ-साथ कर सकते हैं"], "cls.waiting": ["Waiting for a response", "जवाब की प्रतीक्षा"],
+  "cls.blocked": ["Blocked by a prerequisite", "पूर्व-शर्त से रुका"], "cls.done": ["Done", "पूरा"],
+  "st.after": ["after", "इसके बाद"], "st.due": ["Due {d}", "अंतिम तिथि {d}"], "st.left": ["{n} days left", "{n} दिन बाकी"], "st.overdue": ["{n} days ago", "{n} दिन पहले"],
+  "st.approx": ["approximate", "अनुमानित"], "st.unverified": ["Timing not verified by Wapas — check the current scheme.", "समय Wapas द्वारा सत्यापित नहीं — वर्तमान योजना जाँचें।"],
+  "mrm.title": ["Money Restoration readiness", "धन वापसी की तैयारी"],
+  "mrm.lede": ["Only money frozen in the receiving account can be restored. Requests go through the National Cybercrime Reporting Portal's Money Restoration Module.", "केवल प्राप्तकर्ता खाते में फ्रीज़ हुई राशि ही लौट सकती है। अनुरोध राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल के धन वापसी मॉड्यूल से होता है।"],
+  "mrm.ack": ["14-digit NCRP acknowledgement", "14 अंकों की NCRP पावती"], "mrm.pan": ["PAN card", "पैन कार्ड"],
+  "mrm.account": ["Refund bank account details", "वापसी के लिए बैंक खाता विवरण"], "mrm.bond": ["Indemnity bond (as the portal or police ask)", "क्षतिपूर्ति बांड (पोर्टल या पुलिस के अनुसार)"],
+  "mrm.thresholds": ["Court-order and FIR thresholds vary by amount — check the portal; Wapas does not compute them.", "कोर्ट आदेश और FIR की सीमाएँ राशि के अनुसार बदलती हैं — पोर्टल देखें; Wapas इनकी गणना नहीं करता।"],
+  "mrm.portal": ["Open cybercrime.gov.in", "cybercrime.gov.in खोलें"],
+  "bk.title": ["Bank Response Auditor", "बैंक जवाब ऑडिटर"],
+  "bk.lede": ["Rule-based reading of the bank's reply. It routes your next step; it never decides liability.", "बैंक के जवाब का नियम-आधारित विश्लेषण। यह अगला कदम बताता है; देयता तय नहीं करता।"],
+  "bk.text": ["What did the bank write?", "बैंक ने क्या लिखा?"], "bk.received": ["Date received", "प्राप्ति की तारीख़"],
+  "bk.sample": ["Fill sample reply", "नमूना जवाब भरें"], "bk.analyse": ["Classify and record reply", "जवाब वर्गीकृत और दर्ज करें"],
+  "bk.empty": ["Paste the bank's reply to classify it.", "वर्गीकृत करने के लिए बैंक का जवाब चिपकाएँ।"],
+  "bk.decides": ["The bank decides.", "निर्णय बैंक का है।"], "bk.deadline": ["Bank deadline", "बैंक की समय सीमा"], "bk.noDeadline": ["No bank deadline yet — report to the bank first.", "अभी कोई बैंक समय सीमा नहीं — पहले बैंक को रिपोर्ट करें।"],
+  "bk.history": ["Recorded replies", "दर्ज जवाब"], "bk.partialAmount": ["The reply mentions {a}. Record it as refunded?", "जवाब में {a} का उल्लेख है। क्या इसे वापसी के रूप में दर्ज करें?"],
+  "bk.recordRefund": ["Record {a} as refunded", "{a} को वापसी के रूप में दर्ज करें"],
+  "ap.title": ["Appeal Studio", "अपील स्टूडियो"],
+  "ap.lede": ["Editable drafts built from confirmed facts and verified references only. Nothing is sent automatically.", "केवल पुष्टि किए तथ्यों और सत्यापित संदर्भों से बने संपादन-योग्य मसौदे। कुछ भी अपने-आप नहीं भेजा जाता।"],
+  "ap.complaint": ["Bank complaint", "बैंक शिकायत"], "ap.reasons": ["Request written reasons", "लिखित कारण माँगें"],
+  "ap.rejection": ["Respond to rejection", "अस्वीकृति का जवाब"], "ap.ombudsman": ["Ombudsman draft", "लोकपाल मसौदा"],
+  "ap.ready": ["Ready to review", "समीक्षा के लिए तैयार"],
+  "ap.reason.needs_bank_report": ["Not yet appropriate — complain to the bank first.", "अभी उचित नहीं — पहले बैंक से शिकायत करें।"],
+  "ap.reason.needs_rejection": ["Not yet appropriate — use this after the bank rejects the complaint.", "अभी उचित नहीं — बैंक के अस्वीकार करने के बाद उपयोग करें।"],
+  "ap.reason.after_bank_reply": ["Not yet appropriate — after the bank replies unfavourably or its deadline passes.", "अभी उचित नहीं — बैंक के प्रतिकूल जवाब या समय सीमा बीतने के बाद।"],
+  "ap.edited": ["Edited by you", "आपके द्वारा संपादित"], "ap.regenerate": ["Rebuild from facts", "तथ्यों से दोबारा बनाएँ"],
+  "ap.copy": ["Copy", "कॉपी करें"], "ap.copied": ["Copied", "कॉपी हो गया"], "ap.download": ["Download .txt", ".txt डाउनलोड करें"],
+  "ap.print": ["Print / PDF", "प्रिंट / PDF"], "ap.sent": ["I sent this", "मैंने यह भेज दिया"], "ap.sentDone": ["Marked as sent", "भेजा गया चिह्नित"],
+  "ap.disputedWarn": ["Disputed facts are listed under “To be confirmed”. Resolve them before sending.", "विवादित तथ्य “भेजने से पहले पुष्टि करें” में सूचीबद्ध हैं। भेजने से पहले उन्हें हल करें।"],
+  "ap.cites": ["Verified references used", "उपयोग किए सत्यापित संदर्भ"],
+  "dlm.title": ["Deadlines", "समय सीमाएँ"],
+  "dlm.lede": ["Every date comes from the engine. Approximate dates may move with bank holidays.", "हर तारीख़ इंजन से आती है। अनुमानित तारीख़ें बैंक छुट्टियों से बदल सकती हैं।"],
+  "dlm.ics": ["Add to calendar (.ics)", "कैलेंडर में जोड़ें (.ics)"],
+  "dlm.email": ["Email reminders are not enabled in this prototype; the calendar file works offline.", "इस प्रोटोटाइप में ईमेल रिमाइंडर चालू नहीं हैं; कैलेंडर फ़ाइल ऑफ़लाइन काम करती है।"],
+  "dlm.none": ["No dated deadlines yet. They start when you report.", "अभी कोई तारीख़ वाली समय सीमा नहीं। रिपोर्ट करने पर शुरू होंगी।"],
+  "fm.title": ["Family Assist", "परिवार सहायता"],
+  "fm.lede": ["Let a trusted person read your case — read-only, for a short time, revocable at any moment.", "किसी भरोसेमंद व्यक्ति को केस पढ़ने दें — केवल पढ़ने के लिए, थोड़े समय के लिए, कभी भी रद्द करें।"],
+  "fm.needSave": ["Save the case first. A helper link needs a saved case.", "पहले केस सहेजें। सहायक लिंक के लिए सहेजा केस चाहिए।"],
+  "fm.create": ["Create read-only link", "केवल-पढ़ने का लिंक बनाएँ"], "fm.revoke": ["Revoke access", "पहुँच रद्द करें"],
+  "fm.revoked": ["Access revoked. Existing helper sessions end immediately.", "पहुँच रद्द। मौजूदा सहायक सत्र तुरंत समाप्त।"],
+  "fm.link": ["Share this link privately. It works once within 15 minutes; the helper session lasts 30 minutes.", "यह लिंक निजी रूप से साझा करें। यह 15 मिनट में एक बार काम करता है; सहायक सत्र 30 मिनट चलता है।"],
+  "fm.scope": ["The helper can read facts, the assessment, the plan and drafts. They cannot change facts.", "सहायक तथ्य, आकलन, योजना और मसौदे पढ़ सकता है। तथ्य नहीं बदल सकता।"],
+  "fm.helperView": ["You are viewing this case as a helper. Facts cannot be changed.", "आप यह केस सहायक के रूप में देख रहे हैं। तथ्य नहीं बदले जा सकते।"],
+  "fm.error": ["Could not create the link. Try again.", "लिंक नहीं बन सका। फिर प्रयास करें।"],
+  "pk.title": ["Case packet", "केस पैकेट"],
+  "pk.lede": ["One document for the bank, the police or the Ombudsman: facts, sources, assessment, deadlines and change history.", "बैंक, पुलिस या लोकपाल के लिए एक दस्तावेज़: तथ्य, स्रोत, आकलन, समय सीमाएँ और बदलाव का इतिहास।"],
+  "pk.print": ["Save as PDF / print", "PDF सहेजें / प्रिंट करें"], "pk.download": ["Download .txt", ".txt डाउनलोड करें"],
+  "pk.notice": ["Not legal advice. The bank decides.", "यह कानूनी सलाह नहीं है। निर्णय बैंक का है।"],
+  "common.close": ["Close", "बंद करें"],
+};
+const lang = () => (ctx?.lang() === "hi" ? "hi" : "en");
+function s(key, params = {}) {
+  const row = S[key];
+  let text = row ? row[lang() === "hi" ? 1 : 0] : key;
+  for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
+  return text;
+}
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const money = (p) => (p === undefined || p === null ? "—" : `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+/* ───────────── clock ───────────── */
+function nowIso() { return new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 19) + "+05:30"; }
+const today = () => nowIso().slice(0, 10);
+const localToIso = (v) => (v ? `${v.length === 10 ? `${v}T12:00` : v.slice(0, 16)}:00+05:30` : null);
+const isoToLocal = (iso) => (iso ? W.normalize("occurredAt", iso).slice(0, 16) : "");
+function fmtWhen(iso) {
+  if (!iso) return "—";
+  const n = W.normalize("occurredAt", iso);
+  const [y, m, d] = n.slice(0, 10).split("-");
+  const mon = (lang() === "hi"
+    ? ["जन", "फ़र", "मार्च", "अप्रै", "मई", "जून", "जुला", "अग", "सित", "अक्टू", "नव", "दिस"]
+    : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])[Number(m) - 1];
+  return `${Number(d)} ${mon} ${y}${n.length > 10 ? `, ${n.slice(11, 16)}` : ""}`;
+}
+const fmtDate = (d) => (d ? fmtWhen(d.slice(0, 10)) : "—");
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/* ───────────── naming ───────────── */
+function pathName(p) {
+  let name = s(`kind.${p.kind}`);
+  if (/\.bank$/.test(p.id.split("#")[0])) name += ` · ${s("variant.bank")}`;
+  if (/\.third_party$/.test(p.id.split("#")[0])) name += ` · ${s("variant.third_party")}`;
+  const txn = p.id.includes("#") ? p.id.split("#")[1] : null;
+  return txn ? `${name} · ${txn}` : name;
+}
+const statusChip = (st) => `<span class="ws-status st-${esc(st)}">${esc(s(`status.${st}`))}</span>`;
+const dlChip = (st) => `<span class="ws-status dl-${esc(st)}">${esc(s(`dl.${st}`))}</span>`;
+const regimeChip = (r) => (r ? `<span class="ws-regime">${esc(s(`regime.${r}`))}</span>` : "");
+const fieldName = (f) => s(`field.${f}`);
+const fmtValue = (field, v) => (field === "amountPaise" || field === "recoveredPaise" ? money(Number(v)) : /At$/.test(field) ? fmtWhen(String(v)) : String(v));
+const srcLabel = (src) => s(`srcl.${src}`);
+const condMark = (m) => (m === true ? "✓" : m === false ? "✗" : "?");
+function primaryPathway(a) {
+  const order = ["compensation", "zero_liability", "limited_liability", "post_report_reversal", "bank_policy", "customer_liable"];
+  for (const kind of order) {
+    const p = a.pathways.find((x) => x.kind === kind && (x.status === "likely" || x.status === "conditional"));
+    if (p) return p;
+  }
+  return a.pathways.find((x) => x.status !== "guidance" && x.status !== "not_applicable") || a.pathways[0];
+}
+
+/* ───────────── derived state ───────────── */
+function derived() {
+  const asOf = nowIso();
+  const a = assess(model.facts, asOf);
+  const contradictions = W.findContradictions(model, asOf);
+  const reply = model.bankReplies.at(-1) ?? null;
+  const strategy = W.buildStrategy(model, a, { asOf, contradictions, bankReplyClass: reply?.cls ?? null });
+  const inv = W.investigate(model, a);
+  const ready = W.readiness(model, a, contradictions);
+  const disputedPaths = new Set(contradictions.filter((c) => c.impacts[0] !== "none").flatMap((c) => c.affectedPathways));
+  return { asOf, a, contradictions, reply, strategy, inv, ready, disputedPaths };
+}
+
+/* ───────────── persistence ───────────── */
+const authHeaders = () => {
+  const token = helper?.token ?? saved?.token;
+  return { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) };
+};
+function readOnly() { return Boolean(helper); }
+async function api(path, method = "GET", body) {
+  const res = await fetch(path, { method, headers: authHeaders(), ...(body ? { body: JSON.stringify(body) } : {}) });
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status}`);
+  return res.status === 204 ? {} : res.json();
+}
+async function saveCase() {
+  if (!model || readOnly()) return;
+  if (!W.storable(model)) { saveState = "error"; renderHead(); return; }
+  saveState = "saving"; renderHead();
+  try {
+    const out = await api("cases", "POST", { facts: W.toStored(model), lang: lang() });
+    saved = { caseId: out.case_id, token: out.case_token };
+    try { localStorage.setItem(CASE_KEY, JSON.stringify(saved)); } catch { /* storage unavailable */ }
+    saveState = "saved";
+  } catch { saveState = "error"; }
+  render();
+}
+function persist() {
+  if (!saved || readOnly()) return;
+  clearTimeout(saveTimer);
+  saveState = "saving";
+  saveTimer = setTimeout(async () => {
+    try {
+      if (!W.storable(model)) throw new Error("not storable");
+      await api(`cases/${encodeURIComponent(saved.caseId)}`, "PATCH", W.toStored(model));
+      saveState = "saved";
+    } catch { saveState = "error"; }
+    renderHead();
+  }, 500);
+  renderHead();
+}
+async function deleteSaved() {
+  if (!saved) return;
+  try { await api(`cases/${encodeURIComponent(saved.caseId)}`, "DELETE"); } catch { /* already gone */ }
+  try { localStorage.removeItem(CASE_KEY); } catch { /* ignore */ }
+  saved = null; saveState = "local"; lastHelperUrl = null;
+  render();
+  flash(s("save.deleted"));
+}
+export function savedCaseRef() {
+  try { const v = JSON.parse(localStorage.getItem(CASE_KEY) || "null"); return v && v.caseId && v.token ? v : null; } catch { return null; }
+}
+export async function resumeSaved() {
+  const ref = savedCaseRef();
+  if (!ref) return false;
+  saved = ref;
+  try {
+    const out = await api(`cases/${encodeURIComponent(ref.caseId)}`);
+    const restored = W.restoreModel(out.facts);
+    if (!restored) throw new Error("unreadable case");
+    model = restored; saveState = "saved"; helper = null;
+    open();
+    return true;
+  } catch {
+    saved = null;
+    try { localStorage.removeItem(CASE_KEY); } catch { /* ignore */ }
+    return false;
+  }
+}
+export async function openShared(caseId, token, scope) {
+  helper = { token, scope };
+  saved = { caseId, token: null };
+  const out = await api(`cases/${encodeURIComponent(caseId)}`);
+  const restored = W.restoreModel(out.facts);
+  if (!restored) throw new Error("unreadable case");
+  model = restored;
+  open();
+}
+
+/* Apply a confirmed-fact change: history entry, re-render, persist. */
+function commit(facts, reason, detail) {
+  model = W.recordChange(model, facts, nowIso(), reason, detail);
+  selectedVersion = null;
+  render();
+  persist();
+}
+function update(next) { model = next; render(); persist(); }
+
+/* ───────────── public entry points ───────────── */
+export function initWorkspace(helpers) { ctx = helpers; }
+export function openCase(newModel) {
+  model = newModel; saved = null; helper = null; saveState = "local"; lastHelperUrl = null;
+  current = "overview"; twin = {}; twinReply = "none"; selectedVersion = null;
+  open();
+}
+export function openDemo({ readOnly: ro = false } = {}) {
+  model = demoModel();
+  saved = null; saveState = "local"; lastHelperUrl = null; current = "overview"; twin = {}; twinReply = "none";
+  helper = ro ? { token: null, scope: "read" } : null;
+  open();
+}
+export function hasCase() { return Boolean(model); }
+export async function forgetCase() {
+  if (saved && !readOnly()) await deleteSaved();
+  try { localStorage.removeItem(CASE_KEY); } catch { /* ignore */ }
+  model = null; saved = null;
+}
+export function isOpen() { return Boolean(model) && !$("#screen-workspace").hidden; }
+export function render() {
+  if (!model) return;
+  renderHead();
+  renderNav();
+  const d = derived();
+  renderProvisional(d);
+  const fn = { overview: renderOverview, twin: renderTwin, evidence: renderEvidence, transactions: renderTransactions,
+    strategy: renderStrategy, bank: renderBank, appeals: renderAppeals, deadlines: renderDeadlines, family: renderFamily, packet: renderPacket }[current];
+  const panel = $("#wsPanel");
+  panel.dataset.module = current;
+  fn(panel, d);
+  if (readOnly()) lockInputs(panel);
+}
+function open() {
+  ctx.show("workspace");
+  render();
+}
+export function go(mod) {
+  if (!MODULES.includes(mod)) return;
+  current = mod;
+  render();
+  const panel = $("#wsPanel");
+  panel.classList.remove("ws-enter"); void panel.offsetWidth; panel.classList.add("ws-enter");
+  if (window.matchMedia("(max-width: 900px)").matches) $("#screen-workspace").scrollIntoView({ block: "start" });
+}
+
+/* Synthetic demo: a current-law case dated relative to today, clearly labelled. */
+export function demoModel() {
+  const t = today();
+  const day = (n) => new Date(Date.parse(`${t}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const facts = {
+    transactions: [{ id: "UPI634100218893", occurredAt: `${day(-3)}T19:10:00+05:30`, amountPaise: 1840000, bankAlertAt: `${day(-3)}T19:10:00+05:30` }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer",
+    reportedToNcrpAt: `${day(-3)}T21:05:00+05:30`, ncrpAckNumber: "31511260012345", compensationUsedBefore: false,
+  };
+  const m = W.newModel(facts, nowIso(), true);
+  m.provenance = { "UPI634100218893:amountPaise": "sample", "UPI634100218893:occurredAt": "sample", "UPI634100218893:bankAlertAt": "sample", "case:reportedToNcrpAt": "manual", "case:ncrpAckNumber": "manual" };
+  m.txnMeta = { UPI634100218893: { group: "A", payee: "kyc.update@ybl" } };
+  return m;
+}
+
+/* ───────────── shell ───────────── */
+function renderHead() {
+  const head = $("#wsHead");
+  if (!head || !model) return;
+  const regimes = [...new Set(model.facts.transactions.map((t) => (Date.parse(t.occurredAt) >= Date.parse("2027-01-01T00:00:00+05:30") ? "R2027" : "R2017")))];
+  const badges = [
+    model.synthetic ? `<span class="chip chip-amber">${esc(s("ws.synthetic"))}</span>` : "",
+    readOnly() ? `<span class="chip chip-red">${esc(s("ws.readonly"))}</span>` : "",
+  ].join("");
+  let saveHtml = "";
+  if (!readOnly()) {
+    if (!saved) {
+      saveHtml = `<div class="ws-save-box"><button class="btn btn-primary" id="wsSaveBtn" type="button">${esc(s("save.button"))}</button><p class="ws-save-note">${esc(saveState === "error" ? s("save.error") : s("save.local"))}</p></div>`;
+    } else {
+      saveHtml = `<div class="ws-save-box"><span class="ws-saved ${saveState}"><span class="ws-saved-dot" aria-hidden="true"></span>${esc(s(`save.${saveState === "local" ? "saved" : saveState}`))}</span><button class="btn btn-quiet" id="wsDeleteBtn" type="button">${esc(s("save.delete"))}</button></div>`;
+    }
+  }
+  head.innerHTML = `<div class="ws-head-copy"><span class="eyebrow">${esc(s("ws.eyebrow"))}</span>
+    <h1 class="ws-title" id="wsTitle">${esc(s("ws.title"))}</h1>
+    <p class="ws-sub">${esc(s("ws.sub", { n: model.facts.transactions.length, regimes: regimes.map((r) => s(`regime.${r}`)).join(" + "), today: fmtDate(today()) }))}</p>
+    <div class="ws-badges">${badges}</div></div>${saveHtml}`;
+  $("#wsSaveBtn")?.addEventListener("click", () => void saveCase());
+  $("#wsDeleteBtn")?.addEventListener("click", () => void deleteSaved());
+}
+function renderNav() {
+  const nav = $("#wsNav");
+  nav.innerHTML = MODULES.map((m, i) => `<button type="button" class="ws-nav-item${m === current ? " active" : ""}" data-module="${m}" aria-current="${m === current ? "page" : "false"}"><span class="ws-nav-num">${String(i + 1).padStart(2, "0")}</span><span>${esc(s(`nav.${m}`))}</span></button>`).join("");
+  $$("button", nav).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
+  const bottom = $("#wsBottomNav");
+  bottom.innerHTML = BOTTOM.map((m) => `<button type="button" data-module="${m}" class="${m === current ? "active" : ""}" aria-current="${m === current ? "page" : "false"}">${esc(s(`nav.${m}`))}</button>`).join("");
+  $$("button", bottom).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
+}
+function renderProvisional(d) {
+  const box = $("#wsProvisional");
+  const material = d.contradictions.filter((c) => c.impacts[0] !== "none");
+  if (!material.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = `<span>${esc(s("ov.provisional", { n: material.length }))}</span>${current === "evidence" ? "" : `<button type="button" class="btn btn-secondary ws-mini" data-goto="evidence">${esc(s("ov.resolve"))}</button>`}`;
+  $("[data-goto]", box)?.addEventListener("click", () => go("evidence"));
+}
+function lockInputs(root) {
+  $$("input, select, textarea, button", root).forEach((el) => {
+    if (el.closest("[data-twin]") || el.dataset.safe === "1" || el.classList.contains("ws-link") || el.dataset.kind || el.dataset.version !== undefined) return;
+    el.disabled = true;
+  });
+}
+function flash(text) {
+  const el = $("#wsToast");
+  el.textContent = text;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+}
+function moduleHead(title, lede, extra = "") {
+  return `<header class="ws-mod-head"><div><h2>${esc(title)}</h2><p class="lede">${esc(lede)}</p></div>${extra}</header>`;
+}
+
+/* ───────────── overview ───────────── */
+const ACTION_TEXT = {
+  report_1930: [["Report to 1930 / cybercrime.gov.in", "1930 / cybercrime.gov.in पर रिपोर्ट करें"], ["Do this first. It starts the freeze on the receiving account and is needed for restoration.", "पहले यह करें। इससे प्राप्तकर्ता खाते पर फ्रीज़ शुरू होता है और वापसी के लिए ज़रूरी है।"]],
+  report_bank: [["Report to your bank", "अपने बैंक को रिपोर्ट करें"], ["Use the bank's 24×7 fraud channel and note the complaint number.", "बैंक के 24×7 धोखाधड़ी चैनल का उपयोग करें और शिकायत संख्या नोट करें।"]],
+  record_ack: [["Record the 14-digit acknowledgement", "14 अंकों की पावती दर्ज करें"], ["It is in the SMS or email from the cybercrime portal. Money restoration needs it.", "यह साइबर अपराध पोर्टल के SMS या ईमेल में है। धन वापसी के लिए ज़रूरी है।"]],
+  money_restoration: [["Check Money Restoration for frozen funds", "फ्रीज़ राशि के लिए धन वापसी जाँचें"], ["If money was frozen, request restoration through the NCRP Money Restoration Module.", "यदि राशि फ्रीज़ हुई है, तो NCRP धन वापसी मॉड्यूल से अनुरोध करें।"]],
+  find_alert: [["Find the bank's alert SMS time", "बैंक अलर्ट SMS का समय खोजें"], ["Under the 2017 circular the reporting clock starts at the alert.", "2017 परिपत्र में रिपोर्टिंग की घड़ी अलर्ट से शुरू होती है।"]],
+  "clarify:fault": [["Confirm who was at fault", "पुष्टि करें कि गलती किसकी थी"], ["Until then every branch stays visible as “depends on facts”.", "तब तक हर शाखा “तथ्यों पर निर्भर” दिखेगी।"]],
+  "clarify:accountType": [["Confirm the account type", "खाते का प्रकार पुष्टि करें"], ["It sets the 2017 liability cap.", "यह 2017 की देयता सीमा तय करता है।"]],
+  "clarify:holderType": [["Confirm the account holder type", "खाताधारक का प्रकार पुष्टि करें"], ["Compensation applies to individuals and sole proprietors.", "मुआवज़ा व्यक्तियों और एकल स्वामियों पर लागू है।"]],
+  "clarify:compensationUsedBefore": [["Confirm whether you claimed compensation before", "पुष्टि करें कि पहले मुआवज़ा लिया या नहीं"], ["2027 compensation is once in a lifetime.", "2027 मुआवज़ा जीवन में एक बार मिलता है।"]],
+  "clarify:bankCategory": [["Confirm your bank type", "बैंक का प्रकार पुष्टि करें"], ["Paragraph numbers are verified for commercial banks.", "पैराग्राफ संख्याएँ वाणिज्यिक बैंकों के लिए सत्यापित हैं।"]],
+  written_complaint: [["Send a written complaint", "लिखित शिकायत भेजें"], ["Use the Appeal Studio draft built from your confirmed facts.", "पुष्टि किए तथ्यों से बना अपील स्टूडियो मसौदा उपयोग करें।"]],
+  ask_waiver: [["Ask for a discretionary waiver", "विवेकाधीन छूट माँगें"], ["The bank may waive liability at its discretion — even after a window closes.", "बैंक अपने विवेक से देयता माफ़ कर सकता है — समय-सीमा बीतने के बाद भी।"]],
+  await_bank: [["Wait for the bank's decision", "बैंक के निर्णय की प्रतीक्षा करें"], ["Keep the complaint number. The engine tracks the bank's deadline.", "शिकायत संख्या रखें। इंजन बैंक की समय सीमा ट्रैक करता है।"]],
+  shadow_reversal: [["Bank's provisional credit window", "बैंक की अस्थायी क्रेडिट अवधि"], ["Check your statement for a provisional (shadow) credit.", "अपने स्टेटमेंट में अस्थायी (शैडो) क्रेडिट देखें।"]],
+  request_reasons: [["Ask for written reasons", "लिखित कारण माँगें"], ["Ask what the decision relied on, in writing.", "निर्णय किस आधार पर हुआ, लिखित में माँगें।"]],
+  respond_rejection: [["Respond to the rejection", "अस्वीकृति का जवाब दें"], ["Restate your timeline and ask for review.", "अपनी समयरेखा दोहराएँ और समीक्षा माँगें।"]],
+  ask_balance: [["Ask for the balance", "शेष राशि माँगें"], ["Record what was paid and ask for the rest with reasons.", "जो मिला वह दर्ज करें और शेष राशि कारण सहित माँगें।"]],
+  ombudsman: [["Escalate to the RBI Ombudsman", "RBI लोकपाल के पास जाएँ"], ["After the bank replies unfavourably or its deadline passes.", "बैंक के प्रतिकूल जवाब या समय सीमा बीतने के बाद।"]],
+};
+const REASON_TEXT = {
+  needs_ack: ["Needs the acknowledgement number", "पावती संख्या चाहिए"], needs_1930: ["Needs a 1930 report first", "पहले 1930 रिपोर्ट चाहिए"],
+  disputed_facts: ["Resolve disputed facts first", "पहले विवादित तथ्य हल करें"], after_bank_reply: ["After the bank replies or its deadline passes", "बैंक के जवाब या समय सीमा के बाद"],
+  needs_bank_report: ["Report to the bank first", "पहले बैंक को रिपोर्ट करें"], bank_overdue: ["The bank's deadline has passed", "बैंक की समय सीमा बीत गई"],
+};
+function actionTitle(a) {
+  if (a.id.startsWith("resolve:")) return lang() === "hi" ? `विवादित ${fieldName(a.params.field)} हल करें` : `Resolve the disputed ${fieldName(a.params.field).toLowerCase()}`;
+  const row = ACTION_TEXT[a.id];
+  return row ? row[0][lang() === "hi" ? 1 : 0] : a.id;
+}
+function actionDesc(a) {
+  if (a.id.startsWith("resolve:")) return s(`impact.${a.params.impact}`);
+  const row = ACTION_TEXT[a.id];
+  return row ? row[1][lang() === "hi" ? 1 : 0] : "";
+}
+const MARKABLE = new Set(["money_restoration", "written_complaint", "ask_waiver", "request_reasons", "respond_rejection", "ask_balance", "ombudsman"]);
+function deadlineLine(dl) {
+  if (!dl) return "";
+  const n = daysBetween(today(), dl.dueDate);
+  const rel = n >= 0 ? s("st.left", { n }) : s("st.overdue", { n: -n });
+  return `<span class="ws-due ${n < 0 ? "late" : n <= 2 ? "soon" : ""}">${esc(s("st.due", { d: fmtDate(dl.dueDate) }))} · ${esc(rel)}${dl.approximate ? ` · ${esc(s("st.approx"))}` : ""}</span>`;
+}
+function actionCard(a, { compact = false } = {}) {
+  const inline = (() => {
+    if (readOnly() || a.cls === "done") return "";
+    if (a.id === "report_1930" || a.id === "report_bank") {
+      return `<div class="ws-inline"><label><span>${esc(s("ov.record"))}</span><input type="datetime-local" step="60" data-record="${a.id}" max="${isoToLocal(nowIso())}"></label><button type="button" class="btn btn-secondary ws-mini" data-record-save="${a.id}">${esc(s("ov.saveTime"))}</button></div>`;
+    }
+    if (a.id === "record_ack") {
+      return `<div class="ws-inline"><label><span>${esc(fieldName("ncrpAckNumber"))}</span><input inputmode="numeric" maxlength="14" placeholder="${esc(s("ov.ackPlaceholder"))}" data-record="record_ack"></label><button type="button" class="btn btn-secondary ws-mini" data-record-save="record_ack">${esc(s("ov.saveTime"))}</button></div>`;
+    }
+    if (MARKABLE.has(a.id) && a.cls !== "blocked") return `<button type="button" class="btn btn-quiet ws-mini" data-done="${a.id}">${esc(s("ov.markDone"))}</button>`;
+    return "";
+  })();
+  const deps = a.dependsOn.length && a.cls !== "done" ? `<span class="ws-deps">${esc(s("st.after"))}: ${a.dependsOn.map((id) => esc(actionTitle({ id, params: {} }))).join(", ")}</span>` : "";
+  const reason = a.reason ? `<span class="ws-reason">${esc((REASON_TEXT[a.reason] ?? [a.reason, a.reason])[lang() === "hi" ? 1 : 0])}</span>` : "";
+  const goto = a.module && a.module !== current && a.cls !== "done" && !compact ? `<button type="button" class="ws-link" data-goto="${a.module}">${esc(s("ov.open"))} ${esc(s(`nav.${a.module}`))} →</button>` : "";
+  return `<article class="ws-action cls-${a.cls}" data-action="${esc(a.id)}">
+    <div class="ws-action-top"><span class="ws-cls">${esc(s(`cls.${a.cls}`))}</span>${deadlineLine(a.deadline)}</div>
+    <h3>${esc(actionTitle(a))}</h3><p>${esc(actionDesc(a))}</p>
+    ${reason}${deps}${a.timingUnverified ? `<span class="ws-reason">${esc(s("st.unverified"))}</span>` : ""}
+    ${a.id === "money_restoration" && !compact ? mrmChecklist() : ""}
+    <div class="ws-action-foot">${inline}${goto}</div></article>`;
+}
+function wireActions(root) {
+  $$("[data-goto]", root).forEach((b) => b.addEventListener("click", () => go(b.dataset.goto)));
+  $$("[data-done]", root).forEach((b) => b.addEventListener("click", () => {
+    update({ ...model, done: { ...model.done, [b.dataset.done]: today() } });
+    flash(s("ap.sentDone"));
+  }));
+  $$("[data-record-save]", root).forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.recordSave;
+    const input = $(`[data-record="${id}"]`, root);
+    const v = input?.value?.trim();
+    if (!v) { input?.focus(); return; }
+    if (id === "record_ack") {
+      const digits = v.replace(/\D/g, "");
+      if (digits.length !== 14) { input.setCustomValidity(s("issue.format.ncrpAckNumber")); input.reportValidity(); return; }
+      model = { ...model, provenance: { ...model.provenance, "case:ncrpAckNumber": "manual" } };
+      commit({ ...model.facts, ncrpAckNumber: digits }, "ack_recorded");
+    } else {
+      const field = id === "report_1930" ? "reportedToNcrpAt" : "reportedToBankAt";
+      model = { ...model, provenance: { ...model.provenance, [`case:${field}`]: "manual" } };
+      commit({ ...model.facts, [field]: localToIso(v) }, id === "report_1930" ? "reported_1930" : "reported_bank");
+    }
+  }));
+}
+function mrmChecklist() {
+  const ack = Boolean(model.facts.ncrpAckNumber && /^\d{14}$/.test(model.facts.ncrpAckNumber));
+  return `<div class="ws-mrm"><strong>${esc(s("mrm.title"))}</strong><p>${esc(s("mrm.lede"))}</p><ul>
+    <li class="${ack ? "ok" : ""}">${ack ? "✓" : "○"} ${esc(s("mrm.ack"))}${ack ? ` · <span class="mono">${esc(model.facts.ncrpAckNumber)}</span>` : ""}</li>
+    <li>○ ${esc(s("mrm.pan"))}</li><li>○ ${esc(s("mrm.account"))}</li><li>○ ${esc(s("mrm.bond"))}</li></ul>
+    <p class="ws-fine">${esc(s("mrm.thresholds"))}</p>
+    <a class="btn btn-secondary ws-mini" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-safe="1">${esc(s("mrm.portal"))}</a></div>`;
+}
+function legState(strategy, ids) {
+  const acts = ids.map((id) => strategy.find((a) => a.id === id)).filter(Boolean);
+  if (!acts.length) return "blocked";
+  const rank = ["now", "clarify", "evidence", "parallel", "waiting", "blocked", "done"];
+  if (acts.every((a) => a.cls === "done")) return "done";
+  return acts.filter((a) => a.cls !== "done").sort((x, y) => rank.indexOf(x.cls) - rank.indexOf(y.cls))[0].cls;
+}
+function renderOverview(panel, d) {
+  const { a, strategy, inv, ready, disputedPaths } = d;
+  const legs = [
+    ["1930", ["report_1930", "record_ack"]], ["bank", ["report_bank", "written_complaint", "await_bank"]],
+    ["restore", ["money_restoration"]], ["ombudsman", ["ombudsman"]],
+  ];
+  const next = strategy.filter((x) => ["now", "clarify", "evidence", "parallel"].includes(x.cls))
+    .sort((x, y) => W.ACTION_ORDER.indexOf(x.cls) - W.ACTION_ORDER.indexOf(y.cls)).slice(0, 3);
+  const computed = a.pathways.filter((p) => p.status !== "guidance" && p.status !== "not_applicable");
+  const guidance = a.pathways.filter((p) => p.status === "guidance");
+  const p = primaryPathway(a);
+  const f = model.facts;
+  const sel = (id, opts, value) => `<select id="${id}" data-detail="${id}">${opts.map(([v, label]) => `<option value="${v}"${String(value) === v ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+  panel.innerHTML = `
+    <div class="ws-hero">
+      <div class="ws-verdict" id="verdict" aria-live="polite">
+        <span class="ws-kicker">${esc(s("ov.protections"))}</span>
+        <strong>${esc(p ? pathName(p) : "—")}</strong>
+        <span class="ws-verdict-meta">${p ? statusChip(p.status) : ""}${p?.amountPaise !== undefined ? `<b class="ws-amount">${esc(money(p.amountPaise))}</b>` : ""}${p ? regimeChip(p.regime) : ""}${p && disputedPaths.has(p.id) ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span>
+        <small>${esc(s("ov.guarantee"))}</small>
+      </div>
+      <dl class="ws-ledger">
+        <div><dt>${esc(s("money.total"))}</dt><dd>${esc(money(inv.totalPaise))}</dd></div>
+        <div><dt>${esc(s("money.recovered"))}</dt><dd>${esc(money(inv.recoveredPaise))}</dd></div>
+        <div><dt>${esc(s("money.outstanding"))}</dt><dd>${esc(money(inv.outstandingPaise))}</dd></div>
+      </dl>
+    </div>
+    <section class="ws-block" aria-labelledby="atlasTitle">
+      <div class="ws-block-head"><h2 id="atlasTitle">${esc(s("ov.atlas"))}</h2><p>${esc(s("ov.atlasLede"))}</p></div>
+      <ol class="ws-atlas">${legs.map(([key, ids], i) => { const st = legState(strategy, ids); return `<li class="leg cls-${st}"><span class="leg-num">${i + 1}</span><span class="leg-name">${esc(s(`leg.${key}`))}</span><span class="leg-state">${esc(s(`cls.${st}`))}</span></li>`; }).join("")}</ol>
+    </section>
+    <div class="ws-split">
+      <section class="ws-block" aria-labelledby="nextTitle">
+        <div class="ws-block-head"><h2 id="nextTitle">${esc(s("ov.next"))}</h2></div>
+        <div class="ws-actions">${next.map((x) => actionCard(x)).join("") || `<p class="hint">${esc(s("chg.none"))}</p>`}</div>
+      </section>
+      <section class="ws-block" aria-labelledby="readyTitle">
+        <div class="ws-block-head"><h2 id="readyTitle">${esc(s("ov.readiness"))}</h2><p>${esc(s("ov.readinessNote"))}</p></div>
+        <div class="ws-ready"><div class="ws-ready-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ready.total}" aria-valuenow="${ready.done}"><span style="width:${Math.round((ready.done / ready.total) * 100)}%"></span></div>
+        <b>${ready.done} / ${ready.total}</b></div>
+        <ul class="ws-checks">${ready.items.map((i) => `<li class="${i.ok ? "ok" : ""}">${i.ok ? "✓" : "○"} ${esc(readyLabel(i.id))}</li>`).join("")}</ul>
+      </section>
+    </div>
+    <section class="ws-block" aria-labelledby="protTitle">
+      <div class="ws-block-head"><h2 id="protTitle">${esc(s("ov.protections"))}</h2></div>
+      <div class="ws-paths">${computed.map((x) => pathRow(x, disputedPaths.has(x.id))).join("")}</div>
+      <h3 class="ws-sub-h">${esc(s("ov.always"))}</h3>
+      <div class="ws-paths">${guidance.map((x) => pathRow(x, false)).join("")}</div>
+    </section>
+    <div class="ws-split">
+      <section class="ws-block" aria-labelledby="detailTitle">
+        <div class="ws-block-head"><h2 id="detailTitle">${esc(s("ov.details"))}</h2></div>
+        <div class="ws-form">
+          <label class="form-field"><span>${esc(s("f.fault"))}</span>${sel("dFault", ["customer", "third_party", "bank", "unknown"].map((v) => [v, s(`fault.${v}`)]), f.fault)}</label>
+          <label class="form-field"><span>${esc(s("f.bankCategory"))}</span>${sel("dBank", [["commercial", lang() === "hi" ? "वाणिज्यिक बैंक" : "Commercial bank"], ["small_finance", lang() === "hi" ? "स्मॉल फ़ाइनेंस बैंक" : "Small Finance Bank"], ["payments", lang() === "hi" ? "पेमेंट्स बैंक" : "Payments Bank"], ["regional_rural", lang() === "hi" ? "क्षेत्रीय ग्रामीण बैंक" : "Regional Rural Bank"], ["urban_coop", lang() === "hi" ? "शहरी सहकारी बैंक" : "Urban Co-operative Bank"], ["unknown", s("unsure")]], f.bankCategory)}</label>
+          <label class="form-field"><span>${esc(s("f.accountType"))}</span>${sel("dAccount", ACCOUNT_OPTS(), f.accountType)}</label>
+          <label class="form-field"><span>${esc(s("f.holderType"))}</span>${sel("dHolder", [["individual", lang() === "hi" ? "व्यक्ति" : "Individual"], ["sole_proprietor", lang() === "hi" ? "एकल स्वामी" : "Sole proprietor"], ["other", lang() === "hi" ? "अन्य" : "Other"], ["unknown", s("unsure")]], f.holderType)}</label>
+          <label class="form-field"><span>${esc(s("f.comp"))}</span>${sel("dComp", [["false", s("no")], ["true", s("yes")], ["null", s("unsure")]], f.compensationUsedBefore === undefined ? "null" : String(f.compensationUsedBefore))}</label>
+        </div>
+      </section>
+      <section class="ws-block" aria-labelledby="chgTitle">
+        <div class="ws-block-head"><h2 id="chgTitle">${esc(s("ov.changes"))}</h2></div>
+        ${historyView(d)}
+      </section>
+    </div>`;
+  wireActions(panel);
+  $$("[data-detail]", panel).forEach((el) => el.addEventListener("change", () => {
+    const map = { dFault: "fault", dBank: "bankCategory", dAccount: "accountType", dHolder: "holderType", dComp: "compensationUsedBefore" };
+    const key = map[el.id];
+    const value = key === "compensationUsedBefore" ? (el.value === "null" ? null : el.value === "true") : el.value;
+    commit({ ...model.facts, [key]: value }, "details_changed", key);
+  }));
+  $$("[data-version]", panel).forEach((b) => b.addEventListener("click", () => { selectedVersion = Number(b.dataset.version); render(); }));
+}
+const ACCOUNT_OPTS = () => (lang() === "hi"
+  ? [["savings", "बचत खाता"], ["bsbd", "BSBD / जन धन"], ["current_msme", "चालू — MSME"], ["current_individual_le25l", "चालू — व्यक्ति ≤ ₹25 लाख"], ["credit_card_le5l", "क्रेडिट कार्ड ≤ ₹5 लाख"], ["credit_card_gt5l", "क्रेडिट कार्ड > ₹5 लाख"], ["current_other", "चालू — अन्य"], ["ppi", "प्रीपेड / वॉलेट"], ["unknown", s("unsure")]]
+  : [["savings", "Savings account"], ["bsbd", "BSBD / Jan Dhan"], ["current_msme", "Current — MSME"], ["current_individual_le25l", "Current — individual ≤ ₹25 lakh"], ["credit_card_le5l", "Credit card ≤ ₹5 lakh"], ["credit_card_gt5l", "Credit card > ₹5 lakh"], ["current_other", "Current — other"], ["ppi", "Prepaid / wallet"], ["unknown", s("unsure")]]);
+function readyLabel(id) {
+  return ({
+    transactions: ["Transactions with amount and time", "राशि और समय सहित लेनदेन"], references: ["Reference numbers", "संदर्भ संख्याएँ"],
+    reported_1930: ["Reported to 1930", "1930 को रिपोर्ट"], ack_number: ["14-digit acknowledgement", "14 अंकों की पावती"],
+    reported_bank: ["Reported to the bank", "बैंक को रिपोर्ट"], circumstances: ["Fault and bank type", "गलती और बैंक प्रकार"],
+    account_details: ["Account and holder type", "खाता और धारक प्रकार"], no_contradictions: ["No disputed or conflicting facts", "कोई विवादित तथ्य नहीं"],
+  })[id]?.[lang() === "hi" ? 1 : 0] ?? id;
+}
+function pathRow(p, disputed) {
+  const conds = p.conditions.map((c) => `<li class="c-${c.met === true ? "yes" : c.met === false ? "no" : "unk"}"><span aria-hidden="true">${condMark(c.met)}</span> ${esc(ctx.trCondition(c.text))}</li>`).join("");
+  return `<details class="ws-path"><summary><span class="ws-path-name">${esc(pathName(p))}</span><span class="ws-path-meta">${regimeChip(p.regime)}${statusChip(p.status)}${p.amountPaise !== undefined ? `<b>${esc(money(p.amountPaise))}</b>` : ""}${disputed ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span></summary>
+    <div class="ws-path-body"><p class="ws-kicker">${esc(s("ov.conditions"))}</p><ul class="ws-conds">${conds}</ul>${p.note ? `<p class="hint">${esc(p.note)}</p>` : ""}<p class="ws-cite">${esc(p.cite)}${p.citeVerified ? "" : lang() === "hi" ? " · पैराग्राफ संख्या आपके बैंक प्रकार हेतु सत्यापित नहीं" : " · paragraph numbering not verified for your bank type"}</p></div></details>`;
+}
+
+/* Case Change Intelligence: compares consecutive confirmed versions with the same as-of date. */
+function versionDiff(i, asOf) {
+  const h = model.history;
+  if (i <= 0 || i >= h.length) return null;
+  const before = assess(h[i - 1].facts, asOf);
+  const after = assess(h[i].facts, asOf);
+  const diff = W.compareAssessments(before, after);
+  const sb = W.nextAction(W.buildStrategy({ ...model, facts: h[i - 1].facts }, before, { asOf }));
+  const sa = W.nextAction(W.buildStrategy({ ...model, facts: h[i].facts }, after, { asOf }));
+  return { diff, nextBefore: sb, nextAfter: sa, gaps: new Map([...before.gaps, ...after.gaps].map((g) => [g.id, g])) };
+}
+function diffList(diff, nextBefore, nextAfter, gapsById = new Map()) {
+  const items = [];
+  for (const p of diff.pathways) {
+    const name = esc(pathName(p));
+    if (p.change === "added") items.push(`<li class="chg-add"><b>${name}</b> · ${esc(s("chg.added"))} ${statusChip(p.toStatus)}</li>`);
+    else if (p.change === "removed") items.push(`<li class="chg-rem"><b>${name}</b> · ${esc(s("chg.removed"))}</li>`);
+    else {
+      const why = p.conditions.map((c) => `<span class="ws-why">${condMark(c.from)}→${condMark(c.to)} ${esc(ctx.trCondition(c.text))}</span>`).join("");
+      const st = p.fromStatus !== p.toStatus ? `${statusChip(p.fromStatus)}<span class="ws-arrow" aria-hidden="true">→</span>${statusChip(p.toStatus)}` : "";
+      const amt = p.fromAmount !== p.toAmount ? `<span class="ws-money">${esc(money(p.fromAmount))} → ${esc(money(p.toAmount))}</span>` : "";
+      items.push(`<li class="chg-mod"><b>${name}</b> ${regimeChip(p.regime)}<div class="ws-chg-row">${st}${amt}</div>${why}<small class="ws-cite">${esc(p.cite)}</small></li>`);
+    }
+  }
+  for (const x of diff.deadlines) items.push(`<li class="chg-dl"><b>${esc(ctx.trDeadline({ id: x.id, label: x.label }))}</b><div class="ws-chg-row">${esc(x.fromDate ? fmtDate(x.fromDate) : "—")} → ${esc(x.toDate ? fmtDate(x.toDate) : "—")}${x.toState ? ` ${dlChip(x.toState)}` : ""}</div></li>`);
+  const gapText = (id) => ctx.trGap(gapsById.get(id) ?? { id, message: id });
+  for (const g of diff.gapsAdded) items.push(`<li class="chg-gap"><b>${esc(s("chg.gapAdded"))}</b> · ${esc(gapText(g))}</li>`);
+  for (const g of diff.gapsRemoved) items.push(`<li class="chg-ok"><b>${esc(s("chg.gapRemoved"))}</b> · ${esc(gapText(g))}</li>`);
+  if (nextBefore?.id !== nextAfter?.id) items.push(`<li class="chg-next"><b>${esc(s("chg.next"))}</b><div class="ws-chg-row">${esc(nextBefore ? actionTitle(nextBefore) : "—")} → ${esc(nextAfter ? actionTitle(nextAfter) : "—")}</div></li>`);
+  return items.length ? `<ul class="ws-changes">${items.join("")}</ul>` : `<p class="hint">${esc(s("chg.none"))}</p>`;
+}
+function historyView(d) {
+  const h = model.history;
+  if (h.length < 2) return `<p class="hint">${esc(s("ov.noChanges"))}</p>`;
+  const idx = selectedVersion ?? h.length - 1;
+  const v = versionDiff(idx, d.asOf);
+  const list = h.map((e, i) => ({ e, i })).reverse().map(({ e, i }) =>
+    `<li><button type="button" class="ws-version${i === idx ? " active" : ""}" data-version="${i}" ${i === 0 ? "disabled" : ""}><span>${esc(s(`reason.${e.reason}`))}${e.detail ? ` · ${esc(e.detail)}` : ""}</span><time>${esc(fmtWhen(e.at))}</time></button></li>`).join("");
+  return `<div class="ws-history"><div class="ws-history-diff"><p class="ws-kicker">${esc(s(`reason.${h[idx].reason}`))} · ${esc(fmtWhen(h[idx].at))}</p>${v ? diffList(v.diff, v.nextBefore, v.nextAfter, v.gaps) : ""}</div><ol class="ws-versions">${list}</ol></div>`;
+}
+
+/* ───────────── digital twin ───────────── */
+function twinDefaults() {
+  const f = model.facts;
+  return {
+    bankReportDay: W.dayOffset(f, f.reportedToBankAt), ncrpReportDay: W.dayOffset(f, f.reportedToNcrpAt),
+    alertAvailable: f.transactions.some((t) => t.bankAlertAt), fault: f.fault, accountType: f.accountType, holderType: f.holderType,
+    recoveredPaise: f.recoveredPaise ?? 0, compensationUsedBefore: f.compensationUsedBefore ?? null, future2027: false,
+  };
+}
+function renderTwin(panel, d) {
+  const base = twinDefaults();
+  const c = { ...base, ...twin };
+  const sim = W.twinFacts(model.facts, c, d.asOf);
+  const hypo = assess(sim.facts, sim.asOf);
+  const baseA = sim.shiftedYears ? assess(W.twinFacts(model.facts, { future2027: true }, d.asOf).facts, sim.asOf) : d.a;
+  const diff = W.compareAssessments(d.a, hypo);
+  const replyCls = { none: d.reply?.cls ?? null, rejected: "REJECTED_NO_REASON", partial: "PARTIAL" }[twinReply];
+  const simModel = { ...model, facts: sim.facts };
+  const nextBase = W.nextAction(d.strategy);
+  const nextHypo = W.nextAction(W.buildStrategy(simModel, hypo, { asOf: sim.asOf, contradictions: d.contradictions, bankReplyClass: replyCls }));
+  const pBase = primaryPathway(d.a), pHypo = primaryPathway(hypo);
+  const all2027 = W.yearsTo2027(model.facts) === 0;
+  const span = 15;
+  const first = W.earliestInstant(sim.facts);
+  const off = (iso) => W.dayOffset(sim.facts, iso);
+  const todayOff = first ? daysBetween(istDate(first), istDate(sim.asOf)) : 0;
+  const alertDay = sim.facts.transactions.find((t) => t.bankAlertAt) ? off(sim.facts.transactions.find((t) => t.bankAlertAt).bankAlertAt) : null;
+  const marks = [
+    { day: 0, cls: "txn", label: s("twin.txn") },
+    alertDay !== null ? { day: alertDay, cls: "alert", label: s("twin.alertMark") } : null,
+    c.ncrpReportDay !== null && c.ncrpReportDay !== undefined ? { day: c.ncrpReportDay, cls: "ncrp", label: s("twin.ncrpMark") } : null,
+    c.bankReportDay !== null && c.bankReportDay !== undefined ? { day: c.bankReportDay, cls: "bank", label: s("twin.bankMark") } : null,
+  ].filter(Boolean);
+  const windows = hypo.deadlines.filter((x) => x.dueDate && /report|limited/.test(x.id)).map((x) => ({ id: x.id, day: daysBetween(istDate(first), x.dueDate), label: ctx.trDeadline(x), state: x.state }));
+  const dayBtns = Array.from({ length: span + 1 }, (_, i) => {
+    const here = marks.filter((m) => m.day === i);
+    const win = windows.filter((w) => w.day === i);
+    return `<button type="button" class="tw-day${i === todayOff ? " is-today" : ""}${here.length ? " has-mark" : ""}" data-day="${i}" aria-label="${esc(s("twin.day", { d: i }))}${here.length ? ` · ${here.map((m) => m.label).join(", ")}` : ""}${win.length ? ` · ${win.map((w) => w.label).join(", ")}` : ""}">
+      <span class="tw-tick">${i}</span>${here.map((m) => `<span class="tw-mark m-${m.cls}">${esc(m.label)}</span>`).join("")}${win.map((w) => `<span class="tw-win w-${w.state}" title="${esc(w.label)}">◆</span>`).join("")}${i === todayOff ? `<span class="tw-today">${esc(s("twin.today"))}</span>` : ""}</button>`;
+  }).join("");
+  const sel = (key, opts, value) => `<select data-twin-field="${key}">${opts.map(([v, label]) => `<option value="${v}"${String(value) === v ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+  const dayControl = (key, label) => {
+    const v = c[key];
+    return `<div class="tw-control"><span class="tw-label">${esc(label)}</span><div class="tw-stepper">
+      <button type="button" class="stepper" data-twin-step="${key}" data-delta="-1" aria-label="${esc(label)} −" ${v === null || v <= 0 ? "disabled" : ""}>−</button>
+      <output>${v === null || v === undefined ? esc(s("twin.notReported")) : esc(s("twin.day", { d: v }))}</output>
+      <button type="button" class="stepper" data-twin-step="${key}" data-delta="1" aria-label="${esc(label)} +" ${v !== null && v >= span ? "disabled" : ""}>+</button></div>
+      <label class="tw-check"><input type="checkbox" data-twin-none="${key}" ${v === null || v === undefined ? "checked" : ""}> ${esc(s("twin.notReported"))}</label></div>`;
+  };
+  const headline = (p, a, label, hypothetical) => `<div class="tw-outcome${hypothetical ? " hypo" : ""}"><span class="ws-kicker">${esc(label)}</span><strong>${esc(p ? pathName(p) : "—")}</strong>
+    <span class="ws-verdict-meta">${p ? statusChip(p.status) : ""}${p?.amountPaise !== undefined ? `<b class="ws-amount">${esc(money(p.amountPaise))}</b>` : ""}${p ? regimeChip(p.regime) : ""}</span>
+    <ul class="tw-dl">${a.deadlines.filter((x) => x.dueDate).slice(0, 4).map((x) => `<li><span>${esc(ctx.trDeadline(x))}</span><b>${esc(fmtDate(x.dueDate))}</b>${dlChip(x.state)}</li>`).join("")}</ul></div>`;
+  panel.innerHTML = moduleHead(s("twin.title"), s("twin.lede"), `<span class="chip chip-amber" id="twinChip">${esc(s("twin.chip"))}</span>`) + `
+    <div class="tw-layout" data-twin>
+      <aside class="tw-controls">
+        ${dayControl("bankReportDay", s("twin.bankDay"))}
+        ${dayControl("ncrpReportDay", s("twin.ncrpDay"))}
+        <div class="tw-control"><span class="tw-label">${esc(s("twin.alert"))}</span>${sel("alertAvailable", [["true", s("twin.alertYes")], ["false", s("twin.alertNo")]], c.alertAvailable)}</div>
+        <div class="tw-control"><span class="tw-label">${esc(s("f.fault"))}</span>${sel("fault", ["customer", "third_party", "bank", "unknown"].map((v) => [v, s(`fault.${v}`)]), c.fault)}</div>
+        <div class="tw-control"><span class="tw-label">${esc(s("f.accountType"))}</span>${sel("accountType", ACCOUNT_OPTS(), c.accountType)}</div>
+        <div class="tw-control"><span class="tw-label">${esc(s("f.holderType"))}</span>${sel("holderType", [["individual", lang() === "hi" ? "व्यक्ति" : "Individual"], ["sole_proprietor", lang() === "hi" ? "एकल स्वामी" : "Sole proprietor"], ["other", lang() === "hi" ? "अन्य" : "Other"], ["unknown", s("unsure")]], c.holderType)}</div>
+        <div class="tw-control"><span class="tw-label">${esc(s("f.comp"))}</span>${sel("compensationUsedBefore", [["false", s("no")], ["true", s("yes")], ["null", s("unsure")]], c.compensationUsedBefore === null ? "null" : String(c.compensationUsedBefore))}</div>
+        <label class="tw-control"><span class="tw-label">${esc(s("twin.recovered"))}</span><input type="number" min="0" step="1" inputmode="numeric" data-twin-field="recoveredPaise" value="${Math.round((c.recoveredPaise || 0) / 100)}"></label>
+        <div class="tw-control"><span class="tw-label">${esc(s("twin.reply"))}</span>${sel("reply", [["none", s("reply.none")], ["rejected", s("reply.rejected")], ["partial", s("reply.partial")]], twinReply)}<small>${esc(s("twin.replyNote"))}</small></div>
+        <label class="tw-switch${all2027 ? " is-disabled" : ""}"><input type="checkbox" data-twin-field="future2027" ${c.future2027 ? "checked" : ""} ${all2027 ? "disabled" : ""}><span><b>${esc(s("twin.futureLabel"))}</b><small>${esc(s("twin.future"))}</small></span></label>
+        <button type="button" class="btn btn-secondary wide" id="twinReset">${esc(s("twin.reset"))}</button>
+      </aside>
+      <div class="tw-stage">
+        ${sim.shiftedYears ? `<p class="notice notice-amber tw-future">${esc(s("twin.futureNote", { y: sim.shiftedYears }))}</p>` : ""}
+        <div class="tw-axis-head"><span class="ws-kicker">${esc(s("twin.move"))}:</span>
+          <div class="mode-tabs tw-move" role="group"><button type="button" data-move="bank" class="${twinMove === "bank" ? "active" : ""}" aria-pressed="${twinMove === "bank"}">${esc(s("twin.moveBank"))}</button><button type="button" data-move="ncrp" class="${twinMove === "ncrp" ? "active" : ""}" aria-pressed="${twinMove === "ncrp"}">${esc(s("twin.moveNcrp"))}</button></div></div>
+        <div class="tw-axis" role="group" aria-label="${esc(s("twin.move"))}">${dayBtns}</div>
+        <div class="tw-compare">${headline(primaryPathway(baseA), baseA, s("twin.current"), false)}${headline(pHypo, hypo, s("twin.hypo"), true)}</div>
+        <section class="tw-changes" aria-live="polite"><h3>${esc(s("twin.changes"))}</h3>${diffList(sim.shiftedYears ? W.compareAssessments(baseA, hypo) : diff, nextBase, nextHypo, new Map([...baseA.gaps, ...hypo.gaps].map((g) => [g.id, g])))}</section>
+      </div>
+    </div>`;
+  void pBase;
+  const set = (patch) => { twin = { ...twin, ...patch }; render(); $("#wsPanel .tw-changes")?.classList.add("tw-pulse"); };
+  $$("[data-twin-step]", panel).forEach((b) => b.addEventListener("click", () => {
+    const key = b.dataset.twinStep; const v = c[key] ?? 0;
+    set({ [key]: Math.max(0, Math.min(span, v + Number(b.dataset.delta))) });
+  }));
+  $$("[data-twin-none]", panel).forEach((b) => b.addEventListener("change", () => set({ [b.dataset.twinNone]: b.checked ? null : 0 })));
+  $$("[data-twin-field]", panel).forEach((el) => el.addEventListener("change", () => {
+    const k = el.dataset.twinField;
+    if (k === "reply") { twinReply = el.value; render(); return; }
+    if (k === "future2027") return set({ future2027: el.checked });
+    if (k === "alertAvailable") return set({ alertAvailable: el.value === "true" });
+    if (k === "compensationUsedBefore") return set({ compensationUsedBefore: el.value === "null" ? null : el.value === "true" });
+    if (k === "recoveredPaise") return set({ recoveredPaise: Math.max(0, Math.round(Number(el.value || 0))) * 100 });
+    set({ [k]: el.value });
+  }));
+  $$("[data-move]", panel).forEach((b) => b.addEventListener("click", () => { twinMove = b.dataset.move; render(); }));
+  $$(".tw-day", panel).forEach((b) => b.addEventListener("click", () => set({ [twinMove === "bank" ? "bankReportDay" : "ncrpReportDay"]: Number(b.dataset.day) })));
+  $("#twinReset").addEventListener("click", () => { twin = {}; twinReply = "none"; render(); });
+}
+
+/* ───────────── evidence ───────────── */
+function renderEvidence(panel, d) {
+  const issues = W.sanityIssues(model.facts, d.asOf);
+  const conflicts = d.a.gaps.filter((g) => g.id.startsWith("conflict.") || g.id.startsWith("invalid."));
+  const missing = d.a.gaps.filter((g) => g.id.startsWith("missing."));
+  const contra = d.contradictions;
+  const txnOptions = model.facts.transactions.map((t) => `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(money(t.amountPaise))}</option>`).join("");
+  const pending = pendingEvidence ? pendingView(pendingEvidence, txnOptions) : "";
+  const rows = [];
+  for (const t of model.facts.transactions) for (const f of W.TXN_FIELDS) rows.push({ txnId: t.id, field: f });
+  for (const f of ["reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt", "bankRespondedAt", "recoveredPaise"]) rows.push({ txnId: null, field: f });
+  const provRows = rows.map(({ txnId, field }) => {
+    const value = W.getField(model.facts, field, txnId);
+    const key = W.provKey(field, txnId);
+    const cands = model.candidates.filter((c) => W.provKey(c.field, c.txnId) === key && c.status !== "rejected");
+    if ((value === undefined || value === null || value === "" || (field === "recoveredPaise" && !value)) && !cands.length) return "";
+    const agree = cands.filter((c) => W.sameValue(field, c.value, value));
+    const disputed = contra.some((c) => c.key === key);
+    const sources = [model.provenance[key], ...agree.map((c) => c.source)].filter(Boolean);
+    const uniq = [...new Set(sources)];
+    const state = disputed ? "disputed" : uniq.length > 1 ? "corroborated" : "single";
+    return `<tr><th scope="row">${esc(fieldName(field))}${txnId ? `<small>${esc(txnId)}</small>` : ""}</th><td class="num">${esc(value === undefined || value === null ? "—" : fmtValue(field, value))}</td><td>${uniq.map((x) => `<span class="ws-src src-${x}">${esc(srcLabel(x))}</span>`).join("") || `<span class="ws-src">${esc(srcLabel("manual"))}</span>`}</td><td><span class="ws-status ev-${state}">${esc(s(`ev.${state}`))}</span></td></tr>`;
+  }).join("");
+  panel.innerHTML = moduleHead(s("ev.title"), s("ev.lede")) + `
+    <section class="ws-block" aria-labelledby="contraTitle">
+      <div class="ws-block-head"><h2 id="contraTitle">${esc(s("ev.contradictions"))}</h2></div>
+      ${contra.length ? `<div class="ev-contra">${contra.map((c) => contraCard(c, d)).join("")}</div>` : `<p class="ws-okline">✓ ${esc(s("ev.noContradictions"))}</p>`}
+    </section>
+    <div class="ws-split">
+      <section class="ws-block" aria-labelledby="addEvTitle">
+        <div class="ws-block-head"><h2 id="addEvTitle">${esc(s("ev.add"))}</h2></div>
+        <div class="ws-form one">
+          <label class="form-field"><span>${esc(s("ev.source"))}</span><select id="evSource"><option value="text">${esc(s("src.text"))}</option><option value="bank_reply">${esc(s("src.bank_reply"))}</option><option value="ack">${esc(s("src.ack"))}</option></select></label>
+          <label class="form-field"><span>${esc(s("ev.paste"))}</span><textarea id="evText" rows="4" placeholder="Rs 18,400 debited on 26-11-2026 19:10 · UPI Ref No 634100218893"></textarea></label>
+          <button type="button" class="btn btn-secondary" id="evRead">${esc(s("ev.read"))}</button>
+        </div>
+        <div id="evPending" aria-live="polite">${pending}</div>
+      </section>
+      <section class="ws-block" aria-labelledby="checksTitle">
+        <div class="ws-block-head"><h2 id="checksTitle">${esc(s("ev.checks"))}</h2></div>
+        <ul class="checklist" id="gapList">${[
+          ...conflicts.map((g) => `<li><b>${esc(ctx.trGap(g))}</b><span>${esc(lang() === "hi" ? "विरोधाभास" : "Conflict")}</span></li>`),
+          ...issues.map((i) => `<li><b>${esc(s(`issue.${i.id}`))}</b><span>${esc(i.txnId ?? "")}</span></li>`),
+          ...missing.map((g) => `<li class="warn"><b>${esc(ctx.trGap(g))}</b><span>${esc(g.severity === "blocker" ? (lang() === "hi" ? "ज़रूरी" : "Required") : (lang() === "hi" ? "महत्वपूर्ण" : "Important"))}</span></li>`),
+        ].join("") || `<li class="ok"><b>${esc(s("ev.allSet"))}</b></li>`}</ul>
+      </section>
+    </div>
+    <section class="ws-block" aria-labelledby="provTitle">
+      <div class="ws-block-head"><h2 id="provTitle">${esc(s("ev.provenance"))}</h2></div>
+      <div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>${esc(lang() === "hi" ? "तथ्य" : "Fact")}</th><th>${esc(lang() === "hi" ? "पुष्टि मान" : "Confirmed value")}</th><th>${esc(lang() === "hi" ? "स्रोत" : "Sources")}</th><th>${esc(lang() === "hi" ? "स्थिति" : "Status")}</th></tr></thead><tbody>${provRows}</tbody></table></div>
+    </section>
+    <section class="ws-block" aria-labelledby="filesTitle">
+      <div class="ws-block-head"><h2 id="filesTitle">${esc(s("ev.files"))}</h2></div>
+      ${model.files.length ? `<ul class="ws-files">${model.files.map((f) => `<li><b>${esc(f.name)}</b><span class="mono">SHA-256 ${esc(f.sha256.slice(0, 24))}…</span><small>${esc(fmtWhen(f.at))}</small></li>`).join("")}</ul>` : `<p class="hint">${esc(s("ev.noFiles"))}</p>`}
+    </section>`;
+  $("#evRead").addEventListener("click", () => {
+    const text = $("#evText").value;
+    const source = $("#evSource").value;
+    const parsed = W.parseEvidenceText(text);
+    pendingEvidence = { source, parsed, text, txnId: W.matchTransaction(model.facts, parsed) };
+    $("#evPending").innerHTML = pendingView(pendingEvidence, txnOptions);
+    wirePending(panel);
+  });
+  wirePending(panel);
+  $$("[data-resolve]", panel).forEach((b) => b.addEventListener("click", () => {
+    const c = d.contradictions.find((x) => x.key === b.dataset.resolve);
+    const v = c?.values[Number(b.dataset.value)];
+    if (!c || !v) return;
+    model = W.resolveContradiction(model, c, v, nowIso());
+    selectedVersion = null;
+    render(); persist();
+  }));
+}
+function contraCard(c, d) {
+  const impacts = c.impacts.map((i) => `<span class="ws-impact imp-${i}">${esc(s(`impact.${i}`))}</span>`).join("");
+  const affected = [...c.affectedPathways.map((id) => { const p = d.a.pathways.find((x) => x.id === id) ?? { id, kind: id.split(".")[1] ?? id }; return pathName(p); }),
+    ...c.affectedDeadlines.map((id) => ctx.trDeadline(d.a.deadlines.find((x) => x.id === id) ?? { id, label: id }))];
+  return `<article class="ev-card imp-${c.impacts[0]}"><header><b>${esc(fieldName(c.field))}</b>${c.txnId ? `<span class="mono">${esc(c.txnId)}</span>` : ""}<div class="ws-impacts">${impacts}</div></header>
+    <ul class="ev-values">${c.values.map((v, i) => `<li><span class="ev-val num">${esc(fmtValue(c.field, v.value))}</span><span class="ev-srcs">${v.sources.map((x) => `<span class="ws-src src-${x}">${esc(srcLabel(x))}</span>`).join("")}${v.confirmed ? `<em>${esc(s("ev.confirmed"))}</em>` : ""}</span><button type="button" class="btn ${v.confirmed ? "btn-secondary" : "btn-primary"} ws-mini" data-resolve="${esc(c.key)}" data-value="${i}">${esc(s("ev.use", { v: fmtValue(c.field, v.value) }))}</button></li>`).join("")}</ul>
+    ${affected.length ? `<p class="ev-affects"><b>${esc(s("ev.affects"))}:</b> ${affected.map(esc).join(" · ")}</p>` : ""}</article>`;
+}
+function pendingView(p, txnOptions) {
+  const items = [];
+  const map = {
+    text: [["amountPaise", "amountPaise", true], ["when", "occurredAt", true]],
+    bank_reply: [["amountPaise", "amountPaise", true], ["when", "bankRespondedAt", false]],
+    ack: [["ackNumber", "ncrpAckNumber", false], ["when", "reportedToNcrpAt", false]],
+  }[p.source];
+  for (const [key, field, txnScoped] of map) {
+    const v = p.parsed[key];
+    if (v === undefined) continue;
+    items.push(`<li><label><input type="checkbox" checked data-pending="${key}" data-field="${field}" data-scoped="${txnScoped ? 1 : 0}"> <b>${esc(fieldName(field))}</b> <span class="num">${esc(fmtValue(field, v))}</span></label></li>`);
+  }
+  const scoped = items.length && map.some(([k, , sc]) => sc && p.parsed[k] !== undefined);
+  const refNote = p.parsed.reference && !model.facts.transactions.some((t) => W.normRef(t.id) === W.normRef(p.parsed.reference))
+    ? `<p class="notice">${esc(s("ev.newRef", { r: p.parsed.reference }))}</p>` : "";
+  if (!items.length) return `<p class="notice notice-amber">${esc(s("ev.nothing"))}</p>${refNote}`;
+  return `<div class="ev-pending"><p class="ws-kicker">${esc(s("ev.found"))} · ${esc(srcLabel(p.source))}</p><ul>${items.join("")}</ul>
+    ${scoped ? `<label class="form-field"><span>${esc(s("ev.forTxn"))}</span><select id="evTxn">${txnOptions}</select></label>` : ""}${refNote}
+    <button type="button" class="btn btn-primary" id="evAdd">${esc(s("ev.addSelected"))}</button></div>`;
+}
+function wirePending(panel) {
+  const sel = $("#evTxn", panel);
+  if (sel && pendingEvidence?.txnId) sel.value = pendingEvidence.txnId;
+  $("#evAdd", panel)?.addEventListener("click", () => {
+    const p = pendingEvidence;
+    const txnId = $("#evTxn", panel)?.value ?? null;
+    const add = [];
+    $$("[data-pending]", panel).forEach((cb) => {
+      if (!cb.checked) return;
+      const scoped = cb.dataset.scoped === "1";
+      add.push({ id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, field: cb.dataset.field, txnId: scoped ? txnId : null, value: p.parsed[cb.dataset.pending], source: p.source, status: "open" });
+    });
+    pendingEvidence = null;
+    update({ ...model, candidates: [...model.candidates, ...add] });
+  });
+}
+
+/* ───────────── transactions ───────────── */
+let editing = null;
+let txError = null;
+function renderTransactions(panel, d) {
+  const inv = d.inv;
+  const rows = inv.rows.map((r, i) => {
+    const t = r.txn;
+    const edit = editing === t.id && !readOnly();
+    return `<li class="tx-row${r.possibleDuplicateOf ? " dupe" : ""}">
+      <span class="tx-idx">${i + 1}</span>
+      <div class="tx-main"><div class="tx-top"><b class="mono">${esc(t.id)}</b>${regimeChip(r.regime)}<span class="chip">${esc(s("tx.group"))} ${esc(r.group)}</span>${r.payee ? `<span class="tx-payee">${esc(r.payee)}</span>` : ""}</div>
+        <div class="tx-facts"><span>${esc(fmtWhen(t.occurredAt))}</span><b class="num">${esc(money(t.amountPaise))}</b>${r.gapMinutes !== null ? `<small>${esc(s("tx.after", { m: r.gapMinutes }))}</small>` : ""}</div>
+        <div class="tx-paths">${r.pathways.map((p) => `<span class="tx-path">${esc(s(`kind.${p.kind}`))} ${statusChip(p.status)}${p.amountPaise !== undefined ? ` <b>${esc(money(p.amountPaise))}</b>` : ""}</span>`).join("")}</div>
+        ${r.possibleDuplicateOf ? `<p class="notice notice-amber">${esc(s("tx.dupe", { r: r.possibleDuplicateOf }))}</p>` : ""}
+        ${edit ? `<div class="ws-form tx-edit"><label class="form-field"><span>${esc(s("tx.when"))}</span><input type="datetime-local" step="60" id="eWhen" value="${esc(isoToLocal(t.occurredAt))}"></label>
+          <label class="form-field"><span>${esc(s("tx.amount"))}</span><input inputmode="decimal" id="eAmount" value="${esc((t.amountPaise / 100).toString())}"></label>
+          <label class="form-field"><span>${esc(fieldName("bankAlertAt"))}</span><input type="datetime-local" step="60" id="eAlert" value="${esc(isoToLocal(t.bankAlertAt))}"></label>
+          <p class="hint">${esc(s("tx.refNote"))}</p><div class="buttons"><button type="button" class="btn btn-primary ws-mini" data-save-edit="${esc(t.id)}">${esc(s("tx.saveEdit"))}</button><button type="button" class="btn btn-quiet ws-mini" data-cancel-edit>${esc(s("tx.cancel"))}</button></div></div>` : ""}
+      </div>
+      <div class="tx-actions">${edit ? "" : `<button type="button" class="btn btn-quiet ws-mini" data-edit="${esc(t.id)}">${esc(s("tx.edit"))}</button>`}${model.facts.transactions.length > 1 ? `<button type="button" class="btn btn-quiet ws-mini danger" data-remove="${esc(t.id)}">${esc(s("tx.remove"))}</button>` : ""}</div></li>`;
+  }).join("");
+  panel.innerHTML = moduleHead(s("tx.title"), s("tx.lede")) + `
+    <dl class="ws-ledger wide-ledger"><div><dt>${esc(s("money.total"))}</dt><dd>${esc(money(inv.totalPaise))}</dd></div><div><dt>${esc(s("money.recovered"))}</dt><dd>${esc(money(inv.recoveredPaise))}</dd></div><div><dt>${esc(s("money.outstanding"))}</dt><dd>${esc(money(inv.outstandingPaise))}</dd></div><div><dt>${esc(s("tx.groups"))}</dt><dd>${inv.groups.map((g) => `${esc(g.name)} · ${esc(money(g.totalPaise))}`).join("<br>")}</dd></div></dl>
+    ${inv.regimes.length > 1 ? `<p class="notice notice-amber">${esc(s("tx.mixed"))}</p>` : ""}
+    <section class="ws-block"><div class="ws-block-head"><h2>${esc(s("tx.sequence"))}</h2></div><ol class="tx-list">${rows}</ol></section>
+    <div class="ws-split">
+      <section class="ws-block"><div class="ws-block-head"><h2>${esc(s("tx.add"))}</h2></div>
+        <div class="ws-form"><label class="form-field"><span>${esc(s("tx.ref"))}</span><input id="nRef" autocomplete="off"></label>
+        <label class="form-field"><span>${esc(s("tx.when"))}</span><input id="nWhen" type="datetime-local" step="60" max="${isoToLocal(nowIso())}"></label>
+        <label class="form-field"><span>${esc(s("tx.amount"))}</span><input id="nAmount" inputmode="decimal"></label>
+        <label class="form-field"><span>${esc(s("tx.payee"))}</span><input id="nPayee" autocomplete="off"></label>
+        <label class="form-field"><span>${esc(s("tx.group"))}</span><input id="nGroup" value="A" maxlength="12"></label></div>
+        ${txError ? `<p class="notice notice-red" role="alert">${esc(s(txError))}</p>` : ""}
+        <button type="button" class="btn btn-primary" id="nAdd">${esc(s("tx.addBtn"))}</button></section>
+      <section class="ws-block"><div class="ws-block-head"><h2>${esc(s("tx.refund"))}</h2></div>
+        <div class="ws-form one"><label class="form-field"><span>${esc(s("tx.amount"))}</span><input id="rAmount" inputmode="decimal" value="${model.facts.recoveredPaise ? esc(String(model.facts.recoveredPaise / 100)) : ""}"></label></div>
+        <button type="button" class="btn btn-secondary" id="rSave">${esc(s("tx.refundBtn"))}</button></section>
+    </div>`;
+  const rupeesToPaise = (v) => Math.round(Number(String(v).replace(/[^\d.]/g, "")) * 100);
+  $$("[data-edit]", panel).forEach((b) => b.addEventListener("click", () => { editing = b.dataset.edit; render(); }));
+  $$("[data-cancel-edit]", panel).forEach((b) => b.addEventListener("click", () => { editing = null; render(); }));
+  $$("[data-save-edit]", panel).forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.saveEdit;
+    const amount = rupeesToPaise($("#eAmount").value);
+    const when = $("#eWhen").value;
+    if (!(amount > 0) || !when) return;
+    let facts = W.setField(model.facts, "amountPaise", id, amount);
+    facts = W.setField(facts, "occurredAt", id, localToIso(when));
+    facts = W.setField(facts, "bankAlertAt", id, localToIso($("#eAlert").value));
+    const prov = { ...model.provenance };
+    const old = model.facts.transactions.find((t) => t.id === id);
+    if (old.amountPaise !== amount) prov[W.provKey("amountPaise", id)] = "manual";
+    if (!W.sameValue("occurredAt", old.occurredAt, localToIso(when))) prov[W.provKey("occurredAt", id)] = "manual";
+    model = { ...model, provenance: prov };
+    editing = null;
+    commit(facts, "txn_edited", id);
+  }));
+  $$("[data-remove]", panel).forEach((b) => b.addEventListener("click", () => { model = W.removeTransaction(model, b.dataset.remove, nowIso()); render(); persist(); }));
+  $("#nAdd").addEventListener("click", () => {
+    const txn = { id: $("#nRef").value.trim().toUpperCase(), occurredAt: localToIso($("#nWhen").value) ?? "", amountPaise: rupeesToPaise($("#nAmount").value), bankAlertAt: null };
+    const out = W.addTransaction(model, txn, { group: ($("#nGroup").value || "A").trim().slice(0, 12), payee: $("#nPayee").value.trim() || null }, "manual", nowIso());
+    txError = out.error === "duplicate_reference" ? "tx.errDup" : out.error ? "tx.errInvalid" : null;
+    if (!out.error) { model = out.model; persist(); }
+    render();
+  });
+  $("#rSave").addEventListener("click", () => {
+    const v = $("#rAmount").value.trim();
+    const paise = v ? rupeesToPaise(v) : 0;
+    if (!(paise >= 0)) return;
+    model = { ...model, provenance: { ...model.provenance, "case:recoveredPaise": "manual" } };
+    commit({ ...model.facts, recoveredPaise: paise }, "refund_recorded");
+  });
+}
+
+/* ───────────── strategy ───────────── */
+function renderStrategy(panel, d) {
+  const lanes = W.ACTION_ORDER.map((cls) => ({ cls, items: d.strategy.filter((a) => a.cls === cls) })).filter((l) => l.items.length);
+  panel.innerHTML = moduleHead(s("st.title"), s("st.lede")) +
+    `<div class="st-lanes">${lanes.map((l) => `<section class="st-lane lane-${l.cls}" aria-label="${esc(s(`cls.${l.cls}`))}"><h3><span class="st-dot" aria-hidden="true"></span>${esc(s(`cls.${l.cls}`))}<small>${l.items.length}</small></h3>${l.items.map((a) => actionCard(a)).join("")}</section>`).join("")}</div>`;
+  wireActions(panel);
+}
+
+/* ───────────── bank replies ───────────── */
+function renderBank(panel, d) {
+  const last = d.reply;
+  const result = last ? classifyBankReply(last.text, model.facts, d.asOf) : null;
+  const partialAmt = last && last.cls === "PARTIAL" ? W.parseEvidenceText(last.text).amountPaise : undefined;
+  panel.innerHTML = moduleHead(s("bk.title"), s("bk.lede")) + `
+    <div class="ws-split">
+      <section class="ws-block"><div class="ws-form one">
+        <label class="form-field"><span>${esc(s("bk.text"))}</span><textarea id="bankReplyText" rows="5" placeholder="We reject the claim because the OTP was shared."></textarea></label>
+        <label class="form-field"><span>${esc(s("bk.received"))}</span><input type="date" id="bankReplyDate" value="${today()}" max="${today()}"></label></div>
+        <div class="buttons"><button type="button" class="btn btn-secondary" id="bankSample">${esc(s("bk.sample"))}</button><button type="button" class="btn btn-primary" id="analyseReply">${esc(s("bk.analyse"))}</button></div>
+      </section>
+      <section class="ws-block"><div class="card panel bank-result" id="bankReplyOut" aria-live="polite">${result ? `
+        <div class="class" data-class="${esc(result.class)}">${esc(ctx.trBankClass(result.class))}</div>
+        <p>${esc(s("bk.decides"))} ${result.deadline ? `${esc(s("bk.deadline"))}: ${esc(fmtDate(result.deadline))}` : esc(s("bk.noDeadline"))} · ${esc(result.cite)}</p>
+        <ol>${result.next_steps.map((x) => `<li>${esc(ctx.trBankStep(x))}</li>`).join("")}</ol>
+        ${partialAmt ? `<p class="notice">${esc(s("bk.partialAmount", { a: money(partialAmt) }))}</p><button type="button" class="btn btn-secondary ws-mini" id="bankRefund" data-amount="${partialAmt}">${esc(s("bk.recordRefund", { a: money(partialAmt) }))}</button>` : ""}` : `<p class="hint">${esc(s("bk.empty"))}</p>`}</div></section>
+    </div>
+    ${model.bankReplies.length ? `<section class="ws-block"><div class="ws-block-head"><h2>${esc(s("bk.history"))}</h2></div><ul class="bk-history">${model.bankReplies.map((r) => `<li><span class="ws-status bk-${esc(r.cls)}">${esc(ctx.trBankClass(r.cls))}</span><time>${esc(fmtDate(r.receivedOn))}</time><q>${esc(r.text.slice(0, 160))}</q></li>`).reverse().join("")}</ul></section>` : ""}`;
+  $("#bankSample").addEventListener("click", () => { $("#bankReplyText").value = "We reject the claim because the OTP was shared."; });
+  $("#analyseReply").addEventListener("click", () => {
+    const text = $("#bankReplyText").value.trim();
+    if (!text) { $("#bankReplyOut").innerHTML = `<p class="hint">${esc(s("bk.empty"))}</p>`; return; }
+    const received = $("#bankReplyDate").value || today();
+    const cls = classifyBankReply(text, model.facts, d.asOf).class;
+    const parsed = W.parseEvidenceText(text);
+    const cands = parsed.amountPaise !== undefined && cls !== "PARTIAL" && model.facts.transactions.length
+      ? [{ id: `c${Date.now().toString(36)}`, field: "amountPaise", txnId: W.matchTransaction(model.facts, parsed) ?? model.facts.transactions[0].id, value: parsed.amountPaise, source: "bank_reply", status: "open" }] : [];
+    model = { ...model, bankReplies: [...model.bankReplies, { receivedOn: received, text: text.slice(0, 2000), cls }], candidates: [...model.candidates, ...cands] };
+    const responded = cls !== "NO_REPLY_YET" && cls !== "SILENT_PAST_DEADLINE" && cls !== "UNCLASSIFIED_RULE_ONLY";
+    if (responded) {
+      model = { ...model, provenance: { ...model.provenance, "case:bankRespondedAt": "bank_reply" } };
+      commit({ ...model.facts, bankRespondedAt: `${received}T12:00:00+05:30` }, "bank_reply", cls);
+    } else { render(); persist(); }
+  });
+  $("#bankRefund")?.addEventListener("click", (e) => {
+    const amt = Number(e.currentTarget.dataset.amount);
+    model = { ...model, provenance: { ...model.provenance, "case:recoveredPaise": "bank_reply" } };
+    commit({ ...model.facts, recoveredPaise: (model.facts.recoveredPaise ?? 0) + amt }, "refund_recorded");
+  });
+}
+
+/* ───────────── appeal studio ───────────── */
+function renderAppeals(panel, d) {
+  const draft = W.buildDraft(draftKind, { model, assessment: d.a, contradictions: d.contradictions, lang: lang(), today: today(), bankReply: d.reply });
+  const edited = model.drafts[draftKind];
+  const text = edited ?? draft.text;
+  const kinds = ["complaint", "reasons", "rejection", "ombudsman"];
+  panel.innerHTML = moduleHead(s("ap.title"), s("ap.lede")) + `
+    <div class="mode-tabs ap-tabs" role="tablist">${kinds.map((k) => `<button type="button" role="tab" data-kind="${k}" class="${k === draftKind ? "active" : ""}" aria-selected="${k === draftKind}">${esc(s(`ap.${k}`))}</button>`).join("")}</div>
+    <div class="ap-layout">
+      <div class="ap-doc"><div class="ap-status ${draft.appropriate ? "ok" : "wait"}">${esc(draft.appropriate ? s("ap.ready") : s(`ap.reason.${draft.reason}`))}${edited !== undefined ? ` · <em>${esc(s("ap.edited"))}</em>` : ""}</div>
+        ${d.contradictions.length ? `<p class="notice notice-amber">${esc(s("ap.disputedWarn"))}</p>` : ""}
+        <label class="sr-only" for="draftText">${esc(s(`ap.${draftKind}`))}</label>
+        <textarea id="draftText" class="ap-text" rows="24" spellcheck="true">${esc(text)}</textarea></div>
+      <aside class="ap-side"><div class="buttons stack">
+        <button type="button" class="btn btn-primary" id="apCopy" data-safe="1">${esc(s("ap.copy"))}</button>
+        <button type="button" class="btn btn-secondary" id="apDownload" data-safe="1">${esc(s("ap.download"))}</button>
+        <button type="button" class="btn btn-secondary" id="apPrint" data-safe="1">${esc(s("ap.print"))}</button>
+        <button type="button" class="btn btn-quiet" id="apRegen">${esc(s("ap.regenerate"))}</button>
+        <button type="button" class="btn btn-quiet" id="apSent">${esc(s("ap.sent"))}</button></div>
+        <p class="ws-kicker">${esc(s("ap.cites"))}</p><ul class="ap-cites">${draft.citations.map((c) => `<li>${esc(c)}</li>`).join("") || "<li>—</li>"}</ul></aside>
+    </div>`;
+  $$("[data-kind]", panel).forEach((b) => b.addEventListener("click", () => { draftKind = b.dataset.kind; render(); }));
+  let timer = null;
+  $("#draftText").addEventListener("input", (e) => {
+    clearTimeout(timer);
+    const v = e.target.value.slice(0, 8000);
+    timer = setTimeout(() => { model = { ...model, drafts: { ...model.drafts, [draftKind]: v } }; persist(); }, 600);
+  });
+  $("#apCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#draftText").value); flash(s("ap.copied")); } catch { $("#draftText").select(); } });
+  $("#apDownload").addEventListener("click", () => download(`wapas-${draftKind}.txt`, $("#draftText").value, "text/plain"));
+  $("#apPrint").addEventListener("click", () => printText($("#draftText").value));
+  $("#apRegen").addEventListener("click", () => { const drafts = { ...model.drafts }; delete drafts[draftKind]; update({ ...model, drafts }); });
+  const doneId = { complaint: "written_complaint", reasons: "request_reasons", rejection: "respond_rejection", ombudsman: "ombudsman" }[draftKind];
+  $("#apSent").addEventListener("click", () => { update({ ...model, done: { ...model.done, [doneId]: today() } }); flash(s("ap.sentDone")); });
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function printText(text) {
+  const box = $("#printArea");
+  box.textContent = text;
+  document.body.classList.add("printing-doc");
+  const done = () => { document.body.classList.remove("printing-doc"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 1500);
+}
+
+/* ───────────── deadlines ───────────── */
+function renderDeadlines(panel, d) {
+  const dated = d.a.deadlines.filter((x) => x.dueDate).sort((x, y) => x.dueDate.localeCompare(y.dueDate));
+  const pendingEv = d.a.deadlines.filter((x) => !x.dueDate);
+  panel.innerHTML = moduleHead(s("dlm.title"), s("dlm.lede"), `<button type="button" class="btn btn-secondary" id="downloadIcs" data-safe="1" ${dated.length ? "" : "disabled"}>${esc(s("dlm.ics"))}</button>`) + `
+    ${dated.length ? `<ol class="dl-list">${dated.map((x) => { const n = daysBetween(today(), x.dueDate); return `<li class="dl-${x.state}"><div class="dl-date"><b>${esc(fmtDate(x.dueDate))}</b><small>${esc(n >= 0 ? s("st.left", { n }) : s("st.overdue", { n: -n }))}</small></div><div class="dl-body"><b>${esc(ctx.trDeadline(x))}</b>${regimeChip(x.regime)}${x.approximate ? `<span class="chip">${esc(s("st.approx"))}</span>` : ""}<small class="ws-cite">${esc(x.cite)}</small></div>${dlChip(x.state)}</li>`; }).join("")}</ol>` : `<p class="hint">${esc(s("dlm.none"))}</p>`}
+    ${pendingEv.length ? `<ul class="dl-pending">${pendingEv.map((x) => `<li>${dlChip(x.state)} ${esc(ctx.trDeadline(x))}</li>`).join("")}</ul>` : ""}
+    <p class="ws-fine">${esc(s("dlm.email"))}</p>`;
+  $("#downloadIcs").addEventListener("click", () => {
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wapas//Case//EN"];
+    dated.forEach((x, i) => lines.push("BEGIN:VEVENT", `UID:wapas-${i}-${x.id}@local`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+      `DTSTART;VALUE=DATE:${x.dueDate.replace(/-/g, "")}`, `SUMMARY:${ctx.trDeadline(x).replace(/[,;]/g, "\\$&")}`, "END:VEVENT"));
+    lines.push("END:VCALENDAR");
+    download("wapas-reminders.ics", lines.join("\r\n"), "text/calendar");
+  });
+}
+
+/* ───────────── family assist ───────────── */
+function renderFamily(panel) {
+  let body;
+  if (readOnly()) body = `<p class="notice">${esc(s("fm.helperView"))}</p>`;
+  else if (!saved) body = `<p class="notice notice-amber">${esc(s("fm.needSave"))}</p><button type="button" class="btn btn-primary" id="fmSave">${esc(s("save.button"))}</button><p class="ws-fine">${esc(s("save.hint"))}</p>`;
+  else body = `<p>${esc(s("fm.scope"))}</p><div class="buttons"><button type="button" class="btn btn-primary" id="fmCreate">${esc(s("fm.create"))}</button><button type="button" class="btn btn-secondary" id="fmRevoke">${esc(s("fm.revoke"))}</button></div>
+    ${lastHelperUrl ? `<div class="fm-link"><label class="form-field"><span>${esc(s("fm.link"))}</span><input id="fmUrl" readonly value="${esc(lastHelperUrl)}"></label><button type="button" class="btn btn-secondary ws-mini" id="fmCopy">${esc(s("ap.copy"))}</button></div>` : ""}
+    <p class="ws-fine" id="fmMsg" role="status"></p>`;
+  panel.innerHTML = moduleHead(s("fm.title"), s("fm.lede")) + `<section class="ws-block fm-block">${body}</section>`;
+  $("#fmSave")?.addEventListener("click", () => void saveCase());
+  $("#fmCreate")?.addEventListener("click", async () => {
+    try {
+      const out = await api(`cases/${encodeURIComponent(saved.caseId)}/helpers`, "POST", { scope: "read" });
+      const hash = out.helper_url.slice(out.helper_url.indexOf("#"));
+      lastHelperUrl = `${location.origin}${location.pathname}${hash}`;
+      render();
+    } catch { $("#fmMsg").textContent = s("fm.error"); }
+  });
+  $("#fmRevoke")?.addEventListener("click", async () => {
+    try { await api(`cases/${encodeURIComponent(saved.caseId)}/helpers`, "DELETE"); lastHelperUrl = null; render(); flash(s("fm.revoked")); }
+    catch { $("#fmMsg").textContent = s("fm.error"); }
+  });
+  $("#fmCopy")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#fmUrl").value); flash(s("ap.copied")); } catch { $("#fmUrl").select(); } });
+}
+
+/* ───────────── packet ───────────── */
+async function sha256(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function packetText(d) {
+  const L = (en, hi) => (lang() === "hi" ? hi : en);
+  const f = model.facts;
+  const line = "─".repeat(48);
+  const out = [];
+  out.push(L("WAPAS CASE PACKET", "वापस केस पैकेट"), line);
+  if (model.synthetic) out.push(L("SYNTHETIC DEMO CASE — NOT REAL DATA", "सिंथेटिक डेमो केस — असली डेटा नहीं"), "");
+  out.push(`${L("Prepared", "तैयार")}: ${fmtWhen(nowIso())}`, "");
+  out.push(L("1. TRANSACTIONS", "1. लेनदेन"));
+  d.inv.rows.forEach((r, i) => out.push(`  ${i + 1}. ${r.txn.id} · ${fmtWhen(r.txn.occurredAt)} · ${money(r.txn.amountPaise)} · ${s(`regime.${r.regime}`)}${r.payee ? ` · ${r.payee}` : ""}`));
+  out.push(`  ${s("money.total")}: ${money(d.inv.totalPaise)} · ${s("money.recovered")}: ${money(d.inv.recoveredPaise)} · ${s("money.outstanding")}: ${money(d.inv.outstandingPaise)}`, "");
+  out.push(L("2. REPORTS", "2. रिपोर्ट"));
+  out.push(`  ${fieldName("reportedToNcrpAt")}: ${fmtWhen(f.reportedToNcrpAt)}${f.ncrpAckNumber ? ` · ${f.ncrpAckNumber}` : ""}`);
+  out.push(`  ${fieldName("reportedToBankAt")}: ${fmtWhen(f.reportedToBankAt)}`);
+  if (f.bankRespondedAt) out.push(`  ${fieldName("bankRespondedAt")}: ${fmtWhen(f.bankRespondedAt)}`);
+  out.push("", L("3. ASSESSMENT (rules engine; the bank decides)", "3. आकलन (नियम इंजन; निर्णय बैंक का)"));
+  d.a.pathways.forEach((p) => out.push(`  • ${pathName(p)} — ${s(`status.${p.status}`)}${p.amountPaise !== undefined ? ` — ${money(p.amountPaise)}` : ""}${d.disputedPaths.has(p.id) ? ` — ${s("ov.disputed")}` : ""}`, `    ${p.cite}`));
+  out.push("", L("4. DEADLINES", "4. समय सीमाएँ"));
+  d.a.deadlines.filter((x) => x.dueDate).forEach((x) => out.push(`  • ${x.dueDate} — ${ctx.trDeadline(x)} (${s(`dl.${x.state}`)}${x.approximate ? `, ${s("st.approx")}` : ""})`));
+  out.push("", L("5. EVIDENCE AND SOURCES", "5. सबूत और स्रोत"));
+  Object.entries(model.provenance).forEach(([k, v]) => out.push(`  • ${k} ← ${srcLabel(v)}`));
+  model.files.forEach((x) => out.push(`  • ${x.name} · SHA-256 ${x.sha256}`));
+  if (d.contradictions.length) {
+    out.push("", L("6. UNRESOLVED DISAGREEMENTS", "6. अनसुलझी असहमतियाँ"));
+    d.contradictions.forEach((c) => out.push(`  • ${fieldName(c.field)}${c.txnId ? ` (${c.txnId})` : ""}: ${c.values.map((v) => `${fmtValue(c.field, v.value)} [${v.sources.map(srcLabel).join(", ")}]`).join(" vs ")}`));
+  }
+  out.push("", L("7. CHANGE HISTORY", "7. बदलाव का इतिहास"));
+  model.history.forEach((h) => out.push(`  • ${fmtWhen(h.at)} — ${s(`reason.${h.reason}`)}${h.detail ? ` (${h.detail})` : ""}`));
+  out.push("", line, L("Prepared with Wapas from facts the user confirmed. Not legal advice; no refund is guaranteed.", "उपयोगकर्ता द्वारा पुष्टि किए तथ्यों से Wapas के साथ तैयार। यह कानूनी सलाह नहीं है; वापसी की गारंटी नहीं।"));
+  return out.join("\n");
+}
+function renderPacket(panel, d) {
+  const text = packetText(d);
+  panel.innerHTML = moduleHead(s("pk.title"), s("pk.lede")) + `
+    <div class="packet-layout"><div class="card panel packet-sheet generating" id="packetPreview"><pre class="packet" id="packetText"></pre></div>
+    <aside class="packet-side card panel panel-pad"><p class="margin-note">${esc(s("pk.notice"))}</p>
+      <div class="buttons stack"><button class="btn btn-primary" id="printPacket" type="button" data-safe="1">${esc(s("pk.print"))}</button><button class="btn btn-secondary" id="downloadPacket" type="button" data-safe="1">${esc(s("pk.download"))}</button></div>
+      <p class="stamp" id="hashInfo"></p></aside></div>`;
+  $("#packetText").textContent = text;
+  setTimeout(() => $("#packetPreview")?.classList.remove("generating"), 340);
+  void sha256(JSON.stringify(model.facts)).then((hex) => { const el = $("#hashInfo"); if (el) el.textContent = `SHA-256 (facts): ${hex.slice(0, 32)}…`; });
+  $("#printPacket").addEventListener("click", () => printText(text));
+  $("#downloadPacket").addEventListener("click", () => download("wapas-case-packet.txt", text, "text/plain"));
+}

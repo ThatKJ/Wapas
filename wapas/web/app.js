@@ -1,5 +1,6 @@
-import { assess, simulate, packs } from "./engine/index.js";
-import { classifyBankReply } from "./engine/bank_reply.js";
+import { initWorkspace, openCase, openDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
+  render as renderWorkspace, isOpen as workspaceOpen } from "./workspace.js";
+import * as W from "./engine/workspace.js";
 
 /* English first. The language choice is persisted in this browser only.
    Engine outputs stay canonical; only their presentation is translated. */
@@ -16,7 +17,7 @@ const I18N = {
 
     "nav.how": "How it works",
     "nav.why": "Why Wapas",
-    "nav.rights": "Your rights",
+    "nav.rights": "Your case",
     "nav.tests": "Rule tests",
     "nav.start": "Start recovery",
     "nav.act": "Start",
@@ -147,7 +148,19 @@ const I18N = {
     "q.used": "Claimed 76T compensation before?",
     "q.no": "No",
     "q.yes": "Yes",
-    "q.next": "See my rights",
+    "q.next": "Open my recovery workspace",
+    "q.reports": "4 / what you have already done",
+    "q.reportsHint": "Leave a field empty if you have not done it yet — Wapas will put it first in your plan.",
+    "q.ncrpAt": "Reported to 1930 / cybercrime.gov.in at",
+    "q.ack": "14-digit acknowledgement number",
+    "q.bankAt": "First told the bank at",
+    "q.err.ack": "The acknowledgement number must have exactly 14 digits, or leave it empty.",
+    "q.err.future": "A report time cannot be in the future.",
+    "intake.err.missing": "Add the amount, the transaction date and time, and the reference number to continue.",
+    "intake.err.future": "The transaction time cannot be in the future.",
+    "resume.text": "You have a saved recovery case on this device.",
+    "resume.button": "Resume my case",
+    "resume.fail": "The saved case could not be opened. It may have expired.",
     "bank.commercial": "Commercial bank",
     "bank.small_finance": "Small Finance Bank",
     "bank.payments": "Payments Bank",
@@ -238,7 +251,7 @@ const I18N = {
     "pr.1": "Screenshot images are never uploaded. Browser OCR loads Tesseract.js from a CDN and reads the image on your device.",
     "pr.2": "Typed Hindi/English text is sent to the public API only to propose fields. No AI model makes the decision; you confirm each field.",
     "pr.3": "A helper link may create a short-lived server session so a trusted person can read the case. Facts stay read-only for them.",
-    "pr.4": "The public API can store cases in DynamoDB when configured. This app does not send your screenshot there.",
+    "pr.4": "Only if you choose “Save case”, your confirmed facts (never screenshots) are stored in Amazon DynamoDB for 30 days, protected by a key kept on your device. Delete them at any time.",
     "pr.reset": "Delete case / reset",
     "pr.tests": "View rule tests",
     "pr.helper": "Helper view (read-only)",
@@ -273,7 +286,7 @@ const I18N = {
 
     "nav.how": "कैसे काम करता है",
     "nav.why": "वापस क्यों",
-    "nav.rights": "आपके अधिकार",
+    "nav.rights": "आपका केस",
     "nav.tests": "नियम-परीक्षण",
     "nav.start": "रिकवरी शुरू करें",
     "nav.act": "शुरू",
@@ -404,7 +417,19 @@ const I18N = {
     "q.used": "क्या 76T की मुआवजा पहले ले चुके हैं?",
     "q.no": "नहीं",
     "q.yes": "हाँ",
-    "q.next": "अधिकार देखें",
+    "q.next": "मेरा रिकवरी वर्कस्पेस खोलें",
+    "q.reports": "4 / आप क्या कर चुके हैं",
+    "q.reportsHint": "जो अभी नहीं किया है उसे खाली छोड़ें — Wapas उसे आपकी योजना में सबसे पहले रखेगा।",
+    "q.ncrpAt": "1930 / cybercrime.gov.in पर रिपोर्ट का समय",
+    "q.ack": "14 अंकों की पावती संख्या",
+    "q.bankAt": "बैंक को पहली बार बताने का समय",
+    "q.err.ack": "पावती संख्या ठीक 14 अंकों की होनी चाहिए, या खाली छोड़ें।",
+    "q.err.future": "रिपोर्ट का समय भविष्य का नहीं हो सकता।",
+    "intake.err.missing": "आगे बढ़ने के लिए राशि, लेनदेन की तारीख़ व समय और संदर्भ संख्या जोड़ें।",
+    "intake.err.future": "लेनदेन का समय भविष्य का नहीं हो सकता।",
+    "resume.text": "इस डिवाइस पर आपका एक सहेजा रिकवरी केस है।",
+    "resume.button": "मेरा केस फिर खोलें",
+    "resume.fail": "सहेजा केस नहीं खुल सका। शायद उसकी अवधि समाप्त हो गई।",
     "bank.commercial": "व्यावसायिक बैंक",
     "bank.small_finance": "स्मॉल फाइनेंस बैंक",
     "bank.payments": "पेमेंट्स बैंक",
@@ -495,7 +520,7 @@ const I18N = {
     "pr.1": "स्क्रीनशॉट छवियाँ कभी अपलोड नहीं होतीं। ब्राउज़र OCR CDN से Tesseract.js लोड करता है और छवि आपके डिवाइस पर पढ़ता है।",
     "pr.2": "टाइप किया हिंदी/अंग्रेज़ी पाठ केवल क्षेत्र सुझावने के लिए सार्वजनिक API पर जाता है। निर्णय कोई AI मॉडल नहीं करता; हर क्षेत्र आप पुष्टि करते हैं।",
     "pr.3": "सहायक लिंक से विश्वसनीय व्यक्ति के केस को पढ़ने के लिए छोटे समय का सर्वर सत्र बन सकता है। उनके लिए तथ्य केवल-पढ़ने रहते हैं।",
-    "pr.4": "सार्वजनिक API कॉन्फ़िगर होने पर केस DynamoDB में सहेज सकती है। यह ऐप आपका स्क्रीनशॉट वहाँ नहीं भेजता।",
+    "pr.4": "केवल “केस सहेजें” चुनने पर आपके पुष्टि किए तथ्य (स्क्रीनशॉट कभी नहीं) Amazon DynamoDB में 30 दिन रहते हैं, आपके डिवाइस पर रखी कुंजी से सुरक्षित। कभी भी हटाएँ।",
     "pr.reset": "केस हटाएँ / रीसेट करें",
     "pr.tests": "नियम-परीक्षण देखें",
     "pr.helper": "सहायक दृश्य (केवल पढ़ें)",
@@ -521,11 +546,6 @@ const I18N = {
   },
 };
 
-const STATUS_HI = {
-  likely: "संभवतः लागू", conditional: "शर्त-आधारित", window_closed: "अवधि समाप्त",
-  not_applicable: "लागू नहीं", guidance: "मार्गदर्शन", unsupported: "असमर्थित",
-  upcoming: "आने वाली", met: "पूरी", missed: "चूकी", pending_event: "घटना की प्रतीक्षा",
-};
 const GAP_HI = {
   "missing.bankCategory": "बैंक का प्रकार पता नहीं; पैराग्राफ क्रमांक केवल व्यावसायिक बैंकों के लिए सत्यापित है।",
   "missing.accountType": "खाते के प्रकार से ₹5,000/₹10,000/₹25,000 की सीमा तय होती है।",
@@ -608,15 +628,10 @@ const BANK_STEP_HI = {
 };
 
 const state = {
-  lang: "en", regime: "R2027", day: 2, baseDay: 2, timelineView: "current",
-  selectedMilestone: "report", intakeMode: "upload", bankResult: null,
+  lang: "en", intakeMode: "upload",
   helper: false, helperToken: null, helperScope: null,
-  amountPaise: 1850000, utr: "UPIREF123456789",
-  txnDate: "2027-01-10T10:00", alertDate: "",
-  bankCategory: "commercial", accountType: "savings", fault: "customer",
-  holderType: "individual", usedBefore: false,
-  events: { ncrp: null, bank: null },
-  upload: null, extraction: null, extractionConfirmed: false,
+  amountPaise: 0, utr: "", txnDate: "", alertDate: "",
+  upload: null, extraction: null, extractionConfirmed: false, extractionSource: null, sampleUsed: false,
 };
 
 const $ = (s) => document.querySelector(s);
@@ -624,22 +639,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const localIso = (date, time) => `${date}T${time}:00+05:30`;
-function addDays(dateStr, n) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-}
-const txnIso = (d = state.day) => localIso(addDays(state.txnDate.slice(0, 10), d), state.txnDate.slice(11));
-const asOf = () => localIso(addDays(state.txnDate.slice(0, 10), 12), "09:00");
-const rupees = (p) => p === undefined || p === null ? "—" :
-  `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const shortDate = (iso) => {
-  const [y, m, d] = iso.slice(0, 10).split("-");
-  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1];
-  return `${Number(d)} ${month}${state.lang === "hi" ? "" : ` ${y}`}`;
-};
 const hi = () => state.lang === "hi";
-const trStatus = (s) => hi() ? (STATUS_HI[s] || String(s).replace(/_/g, " ")) : String(s).replace(/_/g, " ");
 const trGap = (g) => hi() ? (GAP_HI[g.id] || g.message) : g.message;
 const trDeadline = (d) => hi() ? (DEADLINE_HI[d.id] || d.label) : d.label;
 const trBankClass = (c) => (BANK_CLASS_I18N[c] ?? [c, c])[hi() ? 1 : 0];
@@ -652,32 +652,6 @@ function trCondition(text) {
   out = out.replace(/Reported to 1930 \/ NCRP within (\d+) calendar days/, (_, n) => `1930 / NCRP को ${n} कैलेंडर दिनों के भीतर रिपोर्ट किया गया`);
   out = out.replace(/Reported within (\d+) working days of the bank's alert/, (_, n) => `बैंक अलर्ट से ${n} कार्यदिवसों के भीतर रिपोर्ट किया गया`);
   return out;
-}
-function trTrace(text) {
-  if (!hi()) return text;
-  return text
-    .replace(/working days/g, "कार्यदिवस")
-    .replace(/within=/g, "अंदर=")
-    .replace(/uncertain=/g, "अनिश्चित=")
-    .replace(/zero-liability window/g, "शून्य-देयता अवधि")
-    .replace(/no report or alert recorded/g, "कोई रिपोर्ट या अलर्ट दर्ज नहीं")
-    .replace(/no amount/g, "कोई राशि नहीं")
-    .replace(/regimes:/g, "नियम-व्यवस्थाएँ:")
-    .replace(/; true/g, "; हाँ").replace(/; false/g, "; नहीं")
-    .replace(/true/g, "हाँ").replace(/false/g, "नहीं");
-}
-
-function factsFor(day) {
-  const occurredAt = localIso(state.txnDate.slice(0, 10), state.txnDate.slice(11));
-  const alertBase = state.alertDate || (state.regime === "R2017" ? addDays(state.txnDate.slice(0, 10), 1) : "");
-  const alertIso = alertBase ? localIso(alertBase.slice(0, 10), alertBase.slice(11) || "10:00") : null;
-  const report = txnIso(day);
-  return {
-    transactions: [{ id: state.utr || "TXN1", occurredAt, amountPaise: state.amountPaise, bankAlertAt: alertIso }],
-    bankCategory: state.bankCategory, accountType: state.accountType, holderType: state.holderType,
-    fault: state.fault, reportedToBankAt: report, reportedToNcrpAt: report,
-    ncrpAckNumber: "12345678901234", compensationUsedBefore: state.usedBefore,
-  };
 }
 function makeEl(tag, className, text) {
   const node = document.createElement(tag);
@@ -695,12 +669,8 @@ function renderI18n() {
   $("#langToggle").setAttribute("aria-label", t("lang.aria"));
   $("#uploadPreview").alt = t("intake.previewAlt");
   renderIntakeProgress();
-  renderEventStamps();
-  renderTimeline();
-  renderGaps();
   if (state.extraction) renderProposal(state.extraction, true);
-  if (state.bankResult) renderBankResult(state.bankResult);
-  if (!$("#screen-packet").hidden) void renderPacket();
+  if (workspaceOpen()) renderWorkspace();
 }
 function setLang(next) {
   state.lang = next === "hi" ? "hi" : "en";
@@ -719,13 +689,14 @@ function applyHelperMode() {
   $$('input[name="fault"], .tick, [data-timeline-view], [data-intake-mode]').forEach((el) => { el.disabled = true; });
 }
 
-const CHAPTER_FOR = {
-  act: "act", intake: "intake", questions: "intake", timeline: "timeline",
-  bank: "bank", gaps: "bank", packet: "packet", privacy: "packet",
-};
+const CHAPTER_FOR = { act: "act", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
 function show(name) {
+  if (name === "demo") { openDemo(); return; }
+  if (name === "workspace" && !hasCase()) {
+    if (savedCaseRef()) { void resumeOrIntake(); return; }
+    name = "intake";
+  }
   $$(".screen").forEach((s) => { s.hidden = s.id !== `screen-${name}`; });
-  $$(".bottomnav button").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
   $$("[data-chapter]").forEach((c) => {
     c.classList.toggle("current", c.dataset.chapter === CHAPTER_FOR[name]);
     c.classList.toggle("passed", Boolean(CHAPTER_FOR[name]) &&
@@ -734,232 +705,31 @@ function show(name) {
   document.body.dataset.screen = name;
   document.body.dataset.view = name === "act" ? "landing" : "workspace";
   window.scrollTo(0, 0);
-  if (name === "timeline") renderTimeline();
-  if (name === "gaps") renderGaps();
-  if (name === "packet") void renderPacket();
 }
-
-function primaryPathway(result) {
-  const ids = ["R2027.compensation", "R2017.limited_liability", "R2027.zero_liability.third_party",
-    "R2017.zero_liability.third_party", "R2027.zero_liability.bank", "R2017.zero_liability.bank",
-    "R2027.bank_policy", "R2017.bank_policy", "R2027.customer_liable", "R2017.customer_liable"];
-  for (const id of ids) {
-    const p = result.pathways.find((x) => x.id === id);
-    if (p && p.status !== "not_applicable") return p;
+async function resumeOrIntake() {
+  if (!(await resumeSaved())) {
+    $("#resumeBanner").hidden = true;
+    show("intake");
+    setStatus(t("resume.fail"));
   }
-  return result.pathways.find((x) => x.status !== "guidance");
-}
-function verdictText(p) {
-  const eligible = p.status === "likely" || p.status === "conditional";
-  if (p.kind === "compensation" && !eligible) return [hi() ? "पात्र नहीं" : "Not eligible", "76T(1) — दोनों 5-दिन की रिपोर्टें ज़रूरी / both 5-day reports required"];
-  if (p.kind === "limited_liability") return [eligible
-    ? (hi() ? `सीमा लागू हो सकती है: ${rupees(p.amountPaise)}` : `Cap may apply: ${rupees(p.amountPaise)}`)
-    : (hi() ? "स्थिति अनिश्चित" : "Uncertain"), p.cite];
-  if (p.kind === "customer_liable") return [hi() ? "ग्राहक-देयता रास्ता" : "Customer-liability route", p.cite];
-  if (eligible) return [hi() ? `लागू हो सकता है: ${rupees(p.amountPaise)}` : `May apply: ${rupees(p.amountPaise)}`, p.cite];
-  return [hi() ? "अवधि बंद हो सकती है" : "Window may be closed", p.cite];
-}
-
-let renderedDay = state.day;
-let renderedRegime = state.regime;
-function renderTimeline() {
-  const base = factsFor(state.baseDay);
-  const moved = factsFor(state.day);
-  const asOfNow = asOf();
-  const baseResult = assess(base, asOfNow);
-  const simResult = simulate(base, { reportedToBankAt: txnIso(state.day), reportedToNcrpAt: txnIso(state.day) }, asOfNow);
-  const primary = state.timelineView === "sim" ? simResult : baseResult;
-  const alternate = state.timelineView === "sim" ? baseResult : simResult;
-  const p = primaryPathway(primary);
-  if (!p) return;
-  const [headline, sub] = verdictText(p);
-  const prefix = state.timelineView === "sim" ? `${t("t.hypotheticalChip")} · ` : "";
-  const v = $("#verdict");
-  v.className = `verdict${["window_closed", "not_applicable", "unsupported"].includes(p.status) ? " closed" : ""}`;
-  v.innerHTML = `<span class="amount">${esc(prefix + headline)}</span><span class="state">${esc(sub)} · ${esc(trStatus(p.status))}</span>`;
-  if (state.day !== renderedDay || state.regime !== renderedRegime) {
-    v.classList.add("updating");
-    setTimeout(() => v.classList.remove("updating"), 240);
-  }
-  renderedDay = state.day;
-  renderedRegime = state.regime;
-
-  const diff = $("#diff");
-  if (state.day !== state.baseDay) {
-    const changes = (simResult.changes || []).map((c) =>
-      `${c.id}: ${esc(trStatus(c.from))} → ${esc(trStatus(c.to))}`).join(" · ");
-    diff.innerHTML = `${t("t.dayPrefix")} ${state.baseDay} → ${t("t.dayPrefix")} ${state.day}: ${changes || esc(t("t.sim.none"))}`;
-  } else diff.textContent = "";
-
-  $("#dayLabel").textContent = state.day;
-  $("#regimePill").textContent = state.regime === "R2027"
-    ? (hi() ? "2027 नियम" : "2027 rules") : (hi() ? "2017 नियम" : "2017 rules");
-  $("#regimeToggle").textContent = state.regime === "R2027" ? t("t.switch") : t("t.switchBack");
-  $("#daySlider").value = String(state.day);
-  $("#dayReadout").textContent = `${t("t.dayPrefix")} ${state.day} / 10`;
-  $("#dayEarlier").disabled = state.helper || state.day <= 0;
-  $("#dayLater").disabled = state.helper || state.day >= 10;
-
-  const span = 10;
-  const pos = (day) => `${Math.max(0, Math.min(100, (day / span) * 100))}%`;
-  $("#timelineMap").style.setProperty("--day-progress", pos(state.day));
-  const windows = primary.deadlines.filter((d) => /report|limited/.test(d.id) && d.dueDate);
-  $("#band").innerHTML = windows.map((d) => {
-    const offset = (Date.parse(`${d.dueDate}T00:00:00Z`) - Date.parse(`${state.txnDate.slice(0, 10)}T00:00:00Z`)) / 86400000;
-    return `<span class="window ${d.id.includes("limited") ? "amber" : ""}" style="left:${pos(0)};width:${Math.max(4, Math.min(100, (offset / span) * 100))}%" title="${esc(trDeadline(d))}">${esc(d.id.split(".")[1])} → ${d.dueDate}</span>`;
-  }).join("");
-  const pins = [
-    { day: 0, label: hi() ? "लेनदेन" : "Fraud" },
-    { day: state.day, label: hi() ? "1930 + बैंक" : "1930 + bank" },
-    { day: 12, label: hi() ? "आज" : "Today" },
-  ];
-  $("#events").innerHTML = pins.map((pin) =>
-    `<span class="pin ${pin.day <= 0 ? "edge-left" : pin.day >= 12 ? "edge-right" : ""}" style="left:${pos(pin.day)}" data-day="${pin.day}" role="button" tabindex="0"><b>${addDays(state.txnDate.slice(0, 10), pin.day)}</b>${esc(pin.label)}</span>`).join("");
-  $$("#events .pin").forEach((pin) => {
-    const jump = () => { if (!state.helper) { state.day = Number(pin.dataset.day); renderTimeline(); } };
-    pin.onclick = jump;
-    pin.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(); } };
-  });
-
-  renderMilestones(primary);
-  renderOutcome(primary, p, headline, sub);
-  renderComparison(simResult, baseResult, alternate);
-  renderDeadlines(primary);
-  renderNextActions(primary);
-
-  $("#trace").innerHTML = primary.trace.map((x) =>
-    `<div class="trace-row"><code>${esc(x.ruleId)} · ${esc(x.cite)}</code><br>${esc(trTrace(x.result))}</div>`).join("") +
-    p.conditions.map((c) => `<div class="trace-row">${c.met === true ? "✓" : c.met === false ? "✗" : "?"} ${esc(trCondition(c.text))}${c.cite ? ` <code>${esc(c.cite)}</code>` : ""}</div>`).join("");
-  $("#allPaths").innerHTML = `<div class="card all-paths-card"><h2>${t("t.paths")}</h2>` +
-    primary.pathways.map((x) => `<div class="path-row"><span><b>${esc(x.id)}</b><br><small>${esc(x.cite)}</small></span><span class="status ${x.status}">${esc(trStatus(x.status))}${x.amountPaise !== undefined ? ` · ${rupees(x.amountPaise)}` : ""}</span></div>`).join("") + "</div>";
-  // `moved` is kept in scope for future engine-driven comparisons of the scrubbed case.
-  void moved;
-}
-
-function renderMilestones(result) {
-  const alertDate = state.alertDate || (state.regime === "R2017" ? addDays(state.txnDate.slice(0, 10), 1) : "");
-  const items = [
-    { id: "txn", day: 0, label: t("milestone.txn"), note: `${rupees(state.amountPaise)} · ${esc(result.regimes[0]?.regime === "R2017" ? "2017" : "2027")}` },
-    { id: "alert", day: alertDate ? 1 : null, label: t("milestone.alert"), note: alertDate ? shortDate(alertDate) : (hi() ? "नहीं मिला" : "not found") },
-    { id: "report", day: state.day, label: t("milestone.report"), note: shortDate(txnIso(state.day)) },
-    { id: "reply", day: null, label: t("milestone.reply"), note: state.bankResult ? trBankClass(state.bankResult.class) : (hi() ? "अभी नहीं" : "not yet") },
-    { id: "plan", day: 12, label: t("milestone.plan"), note: hi() ? "तैयार" : "ready" },
-  ];
-  $("#milestoneGrid").innerHTML = items.map((item, i) =>
-    `<button type="button" class="milestone ${state.selectedMilestone === item.id ? "active" : ""}" data-milestone="${item.id}" aria-pressed="${state.selectedMilestone === item.id}"><span class="milestone-dot">${i + 1}</span><strong>${esc(item.label)}</strong><span>${esc(item.note)}</span></button>`).join("");
-  $$("#milestoneGrid .milestone").forEach((button) => {
-    button.onclick = () => { state.selectedMilestone = button.dataset.milestone; renderMilestones(result); };
-  });
-  const selected = items.find((x) => x.id === state.selectedMilestone) || items[2];
-  let detail = selected.note;
-  if (selected.id === "report") {
-    const d = result.deadlines.find((x) => /report/.test(x.id));
-    detail = `${t("t.reportDay")} ${state.day} · ${addDays(state.txnDate.slice(0, 10), state.day)}` +
-      (d ? ` · ${trDeadline(d)}: ${d.dueDate}` : "");
-  } else if (selected.id === "alert") {
-    detail = alertDate ? `${shortDate(alertDate)} · ${hi() ? "बैंक अलर्ट दर्ज" : "bank alert recorded"}` :
-      (hi() ? "बैंक अलर्ट नहीं मिला। 2017 नियमों में यह समय महत्वपूर्ण है।" : "No bank alert time entered. It matters under the 2017 rules.");
-  } else if (selected.id === "reply") {
-    detail = state.bankResult ? `${trBankClass(state.bankResult.class)} · ${state.bankResult.cite}` :
-      (hi() ? "अभी कोई बैंक जवाब वर्गीकृत नहीं किया गया।" : "No bank reply has been classified yet.");
-  } else if (selected.id === "plan") {
-    detail = hi() ? "केस पैकेट डेडलाइन और उद्धरणों के साथ तैयार है।" : "The case packet is ready with deadlines and citations.";
-  }
-  $("#milestoneDetail").innerHTML = `<strong>${esc(selected.label)}</strong> · ${esc(detail)}`;
-}
-
-function renderOutcome(result, p, headline, sub) {
-  const conditions = p.conditions.slice(0, 4).map((c) =>
-    `<li>${c.met === true ? "✓" : c.met === false ? "✗" : "?"} ${esc(trCondition(c.text))}</li>`).join("");
-  const firstAction = result.gaps.find((g) => g.severity === "blocker");
-  const next = firstAction ? trGap(firstAction) :
-    (hi() ? "सबूत जाँचें और रिपोर्ट की पावती रखें।" : "Review the evidence and keep your report acknowledgement.");
-  $("#outcomeCard").innerHTML =
-    `<span class="chip ${state.timelineView === "sim" ? "chip-amber" : "chip-mint"}">${state.timelineView === "sim" ? t("t.hypotheticalChip") : t("t.currentChip")}</span>` +
-    `<h3>${esc(headline)}</h3><p>${esc(sub)}</p>` +
-    `<ul class="next-actions">${conditions}</ul>` +
-    `<p class="next"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg><span>${esc(next)}</span></p>` +
-    `<p class="guarantee margin-note">${esc(t("t.guarantee"))}</p>`;
-}
-
-function renderComparison(simResult, baseResult, alternate) {
-  const changes = simResult.changes || [];
-  const rows = changes.length ? changes.map((c) =>
-    `<li><b>${esc(c.id)}</b> · ${esc(c.field === "status" ? (hi() ? "स्थिति" : "status") : (hi() ? "राशि" : "amount"))}: ${esc(c.field === "amountPaise" ? rupees(c.from) : trStatus(c.from))} → ${esc(c.field === "amountPaise" ? rupees(c.to) : trStatus(c.to))}</li>`).join("") :
-    `<li>${esc(t("t.sim.none"))}</li>`;
-  const altHead = verdictText(primaryPathway(alternate) || primaryPathway(baseResult))[0];
-  $("#simBox").innerHTML = `<h3>${t("t.sim.title")}</h3><p class="hint">${t("t.sim.desc")}</p>` +
-    `<ul class="next-actions">${rows}</ul>` +
-    `<p class="margin-note">${hi() ? "तुलना:" : "Comparison:"} ${esc(altHead)}</p>`;
-}
-
-function renderDeadlines(result) {
-  $("#deadlineList").innerHTML = result.deadlines.filter((d) => d.dueDate).map((d) =>
-    `<li><span><b>${esc(trDeadline(d))}</b><br><small>${d.dueDate}${d.approximate ? (hi() ? " · अनुमानित" : " · approximate") : ""}</small></span>` +
-    `<span class="chip ${d.state === "met" ? "chip-mint" : d.state === "missed" ? "chip-red" : "chip-amber"}">${esc(trStatus(d.state))}</span></li>`).join("");
-}
-function renderNextActions(result) {
-  const actions = result.gaps.filter((g) => g.severity === "blocker" || g.severity === "important").map((g) => trGap(g));
-  const p = primaryPathway(result);
-  if (p) p.conditions.filter((c) => c.met !== true).slice(0, 3).forEach((c) => actions.push(trCondition(c.text)));
-  $("#nextActions").innerHTML = (actions.length ? actions : [t("t.noActions")])
-    .map((a) => `<li>${esc(a)}</li>`).join("");
-}
-function renderGaps() {
-  const result = assess(factsFor(state.baseDay), asOf());
-  $("#gapList").innerHTML = result.gaps.map((g) =>
-    `<li class="${g.severity === "blocker" ? "" : "ok"}"><b>${esc(trGap(g))}</b><span>${esc(g.id)} · ${esc(g.severity === "blocker" ? t("g.blocker") : g.severity === "important" ? t("g.important") : t("g.info"))}</span></li>`).join("") ||
-    `<li class="ok"><b>${t("g.allSet")}</b></li>`;
-}
-
-async function renderPacket() {
-  const facts = factsFor(state.baseDay);
-  const result = assess(facts, asOf());
-  const p = primaryPathway(result);
-  const [headline, sub] = verdictText(p);
-  const deadlines = result.deadlines.filter((d) => d.dueDate).map((d) => `- ${trDeadline(d)}: ${d.dueDate} (${d.cite})`).join("\n");
-  const text = `${hi() ? "बैंक शिकायत" : "BANK COMPLAINT"}\n${"=".repeat(40)}\n` +
-    `${hi() ? "प्राप्तकर्ता" : "To"}: ${hi() ? "बैंक ग्राहक सेवा / शिकायत अधिकारी" : "Bank customer service / grievance officer"}\n` +
-    `${hi() ? "विषय" : "Subject"}: ${hi() ? "अनधिकृत लेनदेन — क्षतिपूर्ति / शून्य देयता के लिए आवेदन" : "Unauthorised transaction — claim under RBI rules"}\n\n` +
-    `${hi() ? "मेरी स्थिति" : "My position under the applicable RBI rules"}: ${headline}\n${sub}\n\n` +
-    `${hi() ? "तथ्य" : "Facts"}: ${facts.transactions[0].occurredAt} · ${rupees(facts.transactions[0].amountPaise)} · UTR ${facts.utr || facts.transactions[0].id}\n` +
-    `${hi() ? "फ़ील्ड स्रोत" : "Field source"}: ${state.extractionConfirmed ? (hi() ? "उपयोगकर्ता ने सुझाव पुष्टि किए" : "user-confirmed suggestions") : (hi() ? "मैन्युअल प्रविष्टि" : "manual entry")}\n` +
-    `${hi() ? "बैंक को सूचना" : "Reported to bank"}: ${facts.reportedToBankAt}\n1930 / NCRP: ${facts.reportedToNcrpAt} · ACK ${facts.ncrpAckNumber}\n\n` +
-    `${hi() ? "समय सीमा" : "Deadlines"}:\n${deadlines}\n\n` +
-    `${hi() ? "अनुरोध" : "Request"}: ${hi() ? "उपरोक्त RBI पैराग्राफ के अनुसार निर्णय दें; अस्वीकार का कारण लिखें।" : "Decide under the cited RBI paragraphs and give written reasons for any rejection."}\n\n` +
-    `${hi() ? "यह दस्तावेज़ वापस ऐप ने बनाया है; यह कानूनी सलाह नहीं है और वापसी की गारंटी नहीं देता।" : "Prepared with Wapas; not legal advice and not a refund guarantee."}\n`;
-  $("#packetPreview").innerHTML = `<pre class="packet" id="packetText"></pre>`;
-  $("#packetText").textContent = text;
-  $("#packetPreview").classList.add("generating");
-  setTimeout(() => $("#packetPreview")?.classList.remove("generating"), 340);
-  const bytes = new TextEncoder().encode(JSON.stringify(facts));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  $("#hashInfo").textContent = `SHA-256 (evidence index): ${hex.slice(0, 32)}…`;
-  $("#printPacket").onclick = () => window.print();
-  $("#downloadIcs").onclick = () => {
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wapas//Case//EN"];
-    result.deadlines.filter((d) => d.dueDate).forEach((d, i) => {
-      lines.push("BEGIN:VEVENT", `UID:wapas-${i}@local`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-        `DTSTART;VALUE=DATE:${d.dueDate.replace(/-/g, "")}`, `SUMMARY:${trDeadline(d).replace(/,/g, "\\,")}`, "END:VEVENT");
-    });
-    lines.push("END:VCALENDAR");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
-    a.download = "wapas-reminders.ics";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
 }
 
 /* Intake: on-device files, explicit proposals and honest feedback. */
 const EXTRACT_FIELDS = ["utr", "amount_paise", "txn_at", "payee_vpa", "bank", "app"];
-const SYNTHETIC_PROPOSALS = {
-  fields: { utr: "UPIREF123456789", amount_paise: 1850000, txn_at: "2027-01-10T10:00",
-    payee_vpa: "synthetic-payee@upi", bank: "commercial", app: "UPI" },
-  confidence: { utr: 0.95, amount_paise: 0.92, txn_at: 0.9, payee_vpa: 0.75, bank: 0.7, app: 0.8 },
-  warnings: ["synthetic.fixture", "check.payee_vpa", "check.bank"],
-};
+/* Synthetic sample: a labelled, current-law case dated three days before today (IST). */
+function sampleWhen() {
+  const ist = new Date(Date.now() + 5.5 * 3600000 - 3 * 86400000).toISOString().slice(0, 10);
+  return `${ist}T19:10`;
+}
+const SAMPLE = { utr: "UPI634100218893", rupees: 18400, payee: "kyc.update@ybl" };
+function syntheticProposals() {
+  return {
+    fields: { utr: SAMPLE.utr, amount_paise: SAMPLE.rupees * 100, txn_at: sampleWhen(),
+      payee_vpa: SAMPLE.payee, bank: "commercial", app: "UPI" },
+    confidence: { utr: 0.95, amount_paise: 0.92, txn_at: 0.9, payee_vpa: 0.75, bank: 0.7, app: 0.8 },
+    warnings: ["synthetic.fixture", "check.payee_vpa", "check.bank"],
+  };
+}
 const FIELD_LABEL_HI = {
   utr: "UTR / संदर्भ", amount_paise: "राशि (पैसे)", txn_at: "लेनदेन का समय",
   payee_vpa: "प्राप्तकर्ता VPA", bank: "बैंक", app: "ऐप",
@@ -971,7 +741,7 @@ function setStatus(message, busy = false) {
 }
 function renderIntakeProgress() {
   const checks = [
-    Number(String($("#inAmount").value).replace(/[^\d]/g, "")) > 0,
+    rupeesToPaise($("#inAmount").value) > 0,
     Boolean($("#inDate").value),
     Boolean($("#inUtr").value.trim()),
     $("#factsConfirmed").checked,
@@ -1012,10 +782,10 @@ function loadSyntheticSample() {
   ctx.fillStyle = "#05603E"; ctx.font = "bold 26px sans-serif";
   ctx.fillText("SYNTHETIC SAMPLE — NOT A REAL PAYMENT", 20, 38);
   ctx.fillStyle = "#101828"; ctx.font = "22px sans-serif";
-  ctx.fillText("UTR: UPIREF123456789", 20, 90);
-  ctx.fillText("Amount: Rs 18,500", 20, 130);
-  ctx.fillText("Date: 2027-01-10 10:00", 20, 170);
-  ctx.fillText("Payee: synthetic-payee@upi", 20, 210);
+  ctx.fillText(`UTR: ${SAMPLE.utr}`, 20, 90);
+  ctx.fillText(`Amount: Rs ${SAMPLE.rupees.toLocaleString("en-IN")}`, 20, 130);
+  ctx.fillText(`Date: ${sampleWhen().replace("T", " ")}`, 20, 170);
+  ctx.fillText(`Payee: ${SAMPLE.payee}`, 20, 210);
   canvas.toBlob((blob) => {
     const file = new File([blob], "synthetic-sample.png", { type: "image/png" });
     try {
@@ -1129,6 +899,7 @@ async function suggestFields(useOcr = false) {
     setStatus(t("intake.ocrWorking"), true);
     try {
       renderProposal(proposalsFromOcr(await browserOcr(state.upload.file)));
+      state.extractionSource = "ocr";
       setStatus(t("intake.ocrDone"));
     } catch {
       renderProposal(emptyProposal());
@@ -1138,8 +909,9 @@ async function suggestFields(useOcr = false) {
   }
   setStatus(t("intake.working"), true);
   await new Promise((resolve) => setTimeout(resolve, 30));
-  const proposal = state.upload.synthetic ? SYNTHETIC_PROPOSALS : emptyProposal();
+  const proposal = state.upload.synthetic ? syntheticProposals() : emptyProposal();
   renderProposal(proposal);
+  state.extractionSource = state.upload.synthetic ? "sample" : null;
   setStatus(state.upload.synthetic ? t("intake.syntheticResult") : t("intake.noModel"));
 }
 async function parseHindiText() {
@@ -1153,6 +925,7 @@ async function parseHindiText() {
     });
     if (!res.ok) throw new Error(`intake ${res.status}`);
     renderProposal(await res.json());
+    state.extractionSource = "text";
     setStatus(t("intake.read"));
   } catch {
     renderProposal(emptyProposal());
@@ -1163,7 +936,7 @@ function confirmFields() {
   const values = Object.fromEntries(EXTRACT_FIELDS.map((key) =>
     [key, $(`[data-extract-field="${key}"]`)?.value?.trim() ?? ""]));
   const amount = Number(values.amount_paise);
-  if (Number.isFinite(amount) && amount > 0) $("#inAmount").value = String(Math.round(amount / 100));
+  if (Number.isFinite(amount) && amount > 0) $("#inAmount").value = String(amount / 100);
   if (values.txn_at) $("#inDate").value = values.txn_at;
   if (values.utr) $("#inUtr").value = values.utr;
   const bankSelect = $("#inBank");
@@ -1184,39 +957,6 @@ function setIntakeMode(mode) {
   $$("[data-intake-panel]").forEach((p) => { p.hidden = p.dataset.intakePanel !== mode; });
 }
 
-/* Bank reply: classification stays canonical; presentation follows language. */
-function renderBankResult(result) {
-  state.bankResult = result;
-  const out = $("#bankReplyOut");
-  out.replaceChildren();
-  const card = makeEl("div", "bank-result");
-  const label = makeEl("div", "class", trBankClass(result.class));
-  label.dataset.class = result.class;
-  card.append(label);
-  card.append(makeEl("p", "", `${t("b.bankDecides")} ${result.deadline ? `${t("b.deadline")} ${result.deadline}` : t("b.noDeadline")} · ${result.cite}`));
-  const steps = makeEl("ol");
-  for (const step of result.next_steps) steps.append(makeEl("li", "", trBankStep(step)));
-  card.append(steps);
-  out.append(card);
-}
-function analyseReply() {
-  const text = $("#bankReplyText").value;
-  if (!text.trim()) {
-    state.bankResult = null;
-    $("#bankReplyOut").replaceChildren(makeEl("p", "hint", t("b.empty")));
-    renderMilestones(assess(factsFor(state.baseDay), asOf()));
-    return;
-  }
-  renderBankResult(classifyBankReply(text, factsFor(state.baseDay), asOf()));
-  renderMilestones(assess(factsFor(state.baseDay), asOf()));
-}
-function renderEventStamps() {
-  const el = $("#eventStamps");
-  if (!el) return;
-  el.textContent = Object.entries(state.events).filter(([, v]) => v)
-    .map(([k, v]) => `${k}: ${String(v).slice(11, 19)} UTC`).join(" · ");
-}
-
 async function initHelper() {
   const inviteParams = new URLSearchParams(location.hash.slice(1));
   const invite = inviteParams.get("helper");
@@ -1225,6 +965,9 @@ async function initHelper() {
   if (invite === "demo-read") {
     state.helper = true;
     state.helperScope = "read";
+    history.replaceState(null, "", location.pathname + location.search);
+    openDemo({ readOnly: true });
+    return;
   } else if (caseId) {
     try {
       const res = await fetch(`cases/${encodeURIComponent(caseId)}/helper-exchange`, {
@@ -1236,6 +979,9 @@ async function initHelper() {
       state.helper = true;
       state.helperToken = session.token;
       state.helperScope = session.scope;
+      history.replaceState(null, "", location.pathname + location.search);
+      await openShared(caseId, session.token, session.scope);
+      return;
     } catch {
       const banner = $("#helperBanner");
       banner.textContent = hi()
@@ -1248,6 +994,17 @@ async function initHelper() {
 }
 
 /* Wiring */
+function rupeesToPaise(value) {
+  const n = Number(String(value ?? "").replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+}
+const nowLocal = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 16);
+const toIso = (local) => (local ? `${local.slice(0, 16)}:00+05:30` : null);
+function fail(id, key) {
+  const el = $(id);
+  el.textContent = t(key);
+  el.hidden = false;
+}
 $$("[data-go]").forEach((b) => {
   b.onclick = (e) => { e.preventDefault(); show(b.dataset.go); };
 });
@@ -1259,74 +1016,82 @@ $("#inUtr").oninput = renderIntakeProgress;
 $("#inAlert").oninput = renderIntakeProgress;
 $("#factsConfirmed").onchange = renderIntakeProgress;
 $("#toQuestions").onclick = () => {
-  const amt = Number(String($("#inAmount").value).replace(/[^\d]/g, ""));
-  if (Number.isFinite(amt) && amt > 0) state.amountPaise = amt * 100;
+  const amount = rupeesToPaise($("#inAmount").value);
   const dt = $("#inDate").value;
-  if (dt) state.txnDate = dt;
-  const alert = $("#inAlert").value;
-  state.alertDate = alert;
-  state.utr = $("#inUtr").value || state.utr;
+  const utr = $("#inUtr").value.trim();
+  if (!amount || !dt || !utr) { setIntakeMode("manual"); setStatus(t("intake.err.missing")); $("#inAmount").focus(); return; }
+  if (dt > nowLocal()) { setIntakeMode("manual"); setStatus(t("intake.err.future")); $("#inDate").focus(); return; }
+  state.amountPaise = amount;
+  state.txnDate = dt.slice(0, 16);
+  state.alertDate = $("#inAlert").value;
+  state.utr = utr;
   show("questions");
 };
 $("#useSample").onclick = () => {
-  $("#inAmount").value = "18500";
-  $("#inDate").value = "2027-01-10T10:00";
-  $("#inUtr").value = "UPIREF123456789";
-  $("#inAlert").value = "";
+  $("#inAmount").value = String(SAMPLE.rupees);
+  $("#inDate").value = sampleWhen();
+  $("#inUtr").value = SAMPLE.utr;
+  $("#inAlert").value = sampleWhen();
+  state.sampleUsed = true;
   renderIntakeProgress();
 };
-$("#toTimeline").onclick = () => {
-  state.bankCategory = $("#inBank").value;
-  state.accountType = $("#inAccount").value;
-  state.holderType = $("#inHolder").value;
+/* Build the confirmed case. Extracted values that the user changed stay as open candidates
+   with their source, so the workspace can show the disagreement instead of hiding it. */
+function buildCase() {
+  const ack = $("#inAck").value.replace(/\D/g, "");
+  if ($("#inAck").value.trim() && ack.length !== 14) return { error: "q.err.ack" };
+  const ncrp = $("#inNcrpAt").value, bank = $("#inBankAt").value;
+  if ((ncrp && ncrp > nowLocal()) || (bank && bank > nowLocal())) return { error: "q.err.future" };
   const used = $("#inUsed").value;
-  state.usedBefore = used === "null" ? null : used === "true";
-  state.fault = $("input[name=fault]:checked")?.value ?? "unknown";
-  show("timeline");
-};
-$$("[data-timeline-view]").forEach((b) => {
-  b.onclick = () => {
-    state.timelineView = b.dataset.timelineView;
-    $$("[data-timeline-view]").forEach((x) => {
-      const active = x === b;
-      x.classList.toggle("active", active);
-      x.setAttribute("aria-pressed", String(active));
-    });
-    renderTimeline();
+  const ref = state.utr.trim().toUpperCase();
+  const occurredAt = toIso(state.txnDate);
+  const facts = {
+    transactions: [{ id: ref, occurredAt, amountPaise: state.amountPaise, bankAlertAt: toIso(state.alertDate) }],
+    bankCategory: $("#inBank").value, accountType: $("#inAccount").value, holderType: $("#inHolder").value,
+    fault: $("input[name=fault]:checked")?.value ?? "unknown",
+    compensationUsedBefore: used === "null" ? null : used === "true",
+    reportedToNcrpAt: toIso(ncrp), ncrpAckNumber: ack || null, reportedToBankAt: toIso(bank),
   };
-});
-const setDay = (day) => { if (!state.helper) { state.day = Math.max(0, Math.min(10, day)); renderTimeline(); } };
-$("#daySlider").oninput = (e) => setDay(Number(e.target.value));
-$("#dayEarlier").onclick = () => setDay(state.day - 1);
-$("#dayLater").onclick = () => setDay(state.day + 1);
-$("#regimeToggle").onclick = () => {
-  state.regime = state.regime === "R2027" ? "R2017" : "R2027";
-  state.txnDate = state.regime === "R2027" ? "2027-01-10T10:00" : "2026-12-31T10:00";
-  state.alertDate = state.regime === "R2017" ? "2027-01-01T10:00" : "";
-  renderTimeline();
+  const at = toIso(nowLocal());
+  const synthetic = Boolean(state.upload?.synthetic || state.sampleUsed);
+  const model = W.newModel(facts, at, synthetic);
+  const ex = state.extractionConfirmed ? state.extraction?.fields ?? {} : {};
+  const src = state.extractionSource;
+  const prov = {};
+  const candidates = [];
+  const exAmount = Number(ex.amount_paise);
+  if (src && Number.isFinite(exAmount) && exAmount > 0 && exAmount !== state.amountPaise) {
+    candidates.push({ id: "x-amount", field: "amountPaise", txnId: ref, value: Math.round(exAmount), source: src, status: "open" });
+  }
+  prov[W.provKey("amountPaise", ref)] = src && exAmount === state.amountPaise ? src : "manual";
+  const exWhen = ex.txn_at ? toIso(String(ex.txn_at)) : null;
+  if (src && exWhen && !W.sameValue("occurredAt", exWhen, occurredAt)) {
+    candidates.push({ id: "x-when", field: "occurredAt", txnId: ref, value: exWhen, source: src, status: "open" });
+  }
+  prov[W.provKey("occurredAt", ref)] = src && exWhen && W.sameValue("occurredAt", exWhen, occurredAt) ? src : "manual";
+  if (facts.transactions[0].bankAlertAt) prov[W.provKey("bankAlertAt", ref)] = "manual";
+  for (const k of ["reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt"]) if (facts[k]) prov[W.provKey(k, null)] = "manual";
+  model.provenance = prov;
+  model.candidates = candidates;
+  model.txnMeta = { [ref]: { group: "A", payee: ex.payee_vpa || null } };
+  if (state.upload) model.files = [{ name: state.upload.name, sha256: state.upload.sha256, kind: "screenshot", at }];
+  return { model };
+}
+$("#toWorkspace").onclick = () => {
+  const out = buildCase();
+  $("#questionsError").hidden = true;
+  if (out.error) { fail("#questionsError", out.error); return; }
+  openCase(out.model);
 };
-$("#showTrace").onclick = () => { $("#traceBox").open = !$("#traceBox").open; };
-$("#toBank").onclick = () => show("bank");
-$("#bankSample").onclick = () => { $("#bankReplyText").value = "We reject the claim because the OTP was shared."; };
-$("#analyseReply").onclick = analyseReply;
-$("#bankToGaps").onclick = () => show("gaps");
-$("#toGaps").onclick = () => show("gaps");
-$("#toPacket").onclick = () => show("packet");
 $("#loadSynthetic").onclick = loadSyntheticSample;
 $("#extractFields").onclick = () => { void suggestFields(); };
 $("#ocrFields").onclick = () => { void suggestFields(true); };
 $("#parseHindi").onclick = () => { void parseHindiText(); };
 $("#screenshotFile").onchange = (e) => { void setUpload(e.target.files?.[0]); };
-$("#resetCase").onclick = () => location.reload();
+$("#resetCase").onclick = async () => { await forgetCase(); location.reload(); };
+$("#resumeCase").onclick = () => { void resumeOrIntake(); };
+
 $("#langToggle").onclick = () => setLang(hi() ? "en" : "hi");
-$$(".tick").forEach((b) => {
-  b.onclick = () => {
-    const key = b.dataset.event;
-    state.events[key] = new Date().toISOString();
-    b.classList.add("done");
-    renderEventStamps();
-  };
-});
 const drop = $("#uploadDrop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("dragging"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("dragging"));
@@ -1343,14 +1108,16 @@ drop.addEventListener("drop", (e) => {
   void setUpload(file);
 });
 
+try {
+  const savedLang = localStorage.getItem(STORAGE_KEY);
+  if (savedLang === "hi" || savedLang === "en") state.lang = savedLang;
+} catch { /* storage may be unavailable */ }
+initWorkspace({ lang: () => state.lang, show, trGap, trDeadline, trCondition, trBankClass, trBankStep });
+renderI18n();
+show("act");
 void initHelper().finally(() => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "hi" || saved === "en") state.lang = saved;
-  } catch { /* storage may be unavailable */ }
   applyHelperMode();
-  renderI18n();
-  show(state.helper ? "timeline" : "act");
+  if (!state.helper && savedCaseRef()) $("#resumeBanner").hidden = false;
   const revealables = $$(".reveal-on-scroll");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
     revealables.forEach((el) => el.classList.add("in-view"));
