@@ -31,6 +31,10 @@ HELPER_INVITE_TTL_SECONDS = 15 * 60
 HELPER_SESSION_TTL_SECONDS = 30 * 60
 # Base64 in JSON is ~4/3 of the binary size, plus field overhead.
 MAX_BODY = 3 * 1024 * 1024
+# Optimistic concurrency: every save is a compare-and-set on this counter.
+# Records written before versioning have no field and are treated as version 0.
+CASE_VERSION = "version"
+PATCH_RETRIES = 5
 UPLOAD_TYPES = {
     "image/png": "screenshot", "image/jpeg": "screenshot", "image/webp": "screenshot",
     "audio/mp4": "voice", "audio/webm": "voice",
@@ -39,8 +43,7 @@ EVIDENCE_KINDS = {"screenshot", "sms", "bank_reply", "voice"}
 _CASES: dict[str, dict] = {}
 _LOCAL_EVIDENCE: dict[str, dict] = {}
 _TABLE = os.environ.get("CASES_TABLE")
-_case_locks: dict[str, threading.Lock] = {}
-_case_locks_guard = threading.Lock()
+_cases_guard = threading.Lock()
 
 
 class ApiError(Exception):
@@ -81,22 +84,57 @@ def _load_case(case_id: str) -> dict:
     return _plain(_CASES[case_id])
 
 
-def _save_case(case: dict) -> None:
+class CaseConflict(ApiError):
+    def __init__(self):
+        super().__init__(409, "case changed concurrently; reload and retry")
+
+
+def _save_case(case: dict, *, create: bool = False) -> None:
+    """Compare-and-set write: succeeds only if the stored version is the one loaded.
+
+    DynamoDB enforces this atomically with a ConditionExpression, so it holds
+    across Lambda execution environments; locally a process lock does the same.
+    A write that loses the race raises CaseConflict (HTTP 409) instead of
+    silently overwriting the other writer.
+    """
+    expected = int(case.get(CASE_VERSION, 0))
+    case[CASE_VERSION] = 1 if create else expected + 1
     table = _dynamo()
     if table is not None:
-        table.put_item(Item=case)
-    else:
-        _CASES[case["case_id"]] = case
-
-
-def _case_lock(case_id: str) -> threading.Lock:
-    """Process-local per-case lock; DynamoDB cross-process atomicity is not solved."""
-    with _case_locks_guard:
-        lock = _case_locks.get(case_id)
-        if lock is None:
-            lock = threading.Lock()
-            _case_locks[case_id] = lock
-        return lock
+        names = {"#id": "case_id"}
+        values: dict[str, Any] = {}
+        if create:
+            cond = "attribute_not_exists(#id)"
+        elif expected == 0:
+            cond = "attribute_exists(#id) AND attribute_not_exists(#v)"
+            names["#v"] = CASE_VERSION
+        else:
+            cond = "#v = :expected"
+            names["#v"] = CASE_VERSION
+            values[":expected"] = expected
+        kwargs: dict[str, Any] = {"Item": case, "ConditionExpression": cond,
+                                  "ExpressionAttributeNames": names}
+        if values:
+            kwargs["ExpressionAttributeValues"] = values
+        try:
+            table.put_item(**kwargs)
+        except Exception as exc:  # botocore ClientError in Lambda
+            code = (getattr(exc, "response", {}) or {}).get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                case[CASE_VERSION] = expected
+                raise CaseConflict() from exc
+            raise
+        return
+    with _cases_guard:
+        current = _CASES.get(case["case_id"])
+        if create:
+            ok = current is None
+        else:
+            ok = current is not None and int(current.get(CASE_VERSION, 0)) == expected
+        if not ok:
+            case[CASE_VERSION] = expected
+            raise CaseConflict()
+        _CASES[case["case_id"]] = _plain(case)
 
 
 def _check_case_expiry(case: dict) -> None:
@@ -353,7 +391,7 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
                 "facts": facts, "lang": lang,
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "expires_at": int(time.time()) + 30 * 24 * 60 * 60}
-        _save_case(case)
+        _save_case(case, create=True)
         return 201, {"case_id": case_id, "case_token": token}
     match = re.fullmatch(
         r"/cases/([A-Za-z0-9_-]+)"
@@ -386,14 +424,18 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         _save_case(case)
         return 200, {"token": token, "scope": scope, "expires_in": HELPER_SESSION_TTL_SECONDS}
     if action is None and method == "PATCH":
-        # Hold the per-case lock across the load (inside _authorize), mutate and
-        # save so two concurrent whole-case PATCHes cannot lose each other's updates.
-        with _case_lock(case_id):
+        # PATCH is a field merge, so on a version conflict it is safe to reload
+        # the latest case and re-apply the same fields. Other writers get a 409.
+        for _ in range(PATCH_RETRIES):
             case = _authorize(case_id, headers, write=True, query=query)
             case["facts"].update(body)
             case["updated_at"] = datetime.now(timezone.utc).isoformat()
-            _save_case(case)
+            try:
+                _save_case(case)
+            except CaseConflict:
+                continue
             return 200, case["facts"]
+        raise CaseConflict()
     case = _authorize(case_id, headers, write=method in ("PATCH", "POST", "DELETE"), query=query)
     if action is None and method == "GET":
         return 200, {k: case[k] for k in ("case_id", "facts", "created_at") if k in case}

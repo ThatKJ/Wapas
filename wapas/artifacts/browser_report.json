@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:61920",
+  "base": "http://127.0.0.1:51303",
   "desktop": [
     {
       "step": "act",
@@ -170,7 +170,7 @@
       "A:Call 1930",
       "A:File online report",
       "BUTTON:toIntake",
-      "BUTTON:Explore a syntheti"
+      "BUTTON:See a conflict cha"
     ]
   },
   "error_state": {

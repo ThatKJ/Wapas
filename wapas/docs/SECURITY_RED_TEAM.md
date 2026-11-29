@@ -68,3 +68,10 @@ No other path was touched. In particular, `research/RUN_STATE.md`, `package.json
 - No CSP is set; the Tesseract CDN dependency was left untouched to avoid breaking OCR.
 - DynamoDB write atomicity for concurrent PATCHes is not addressed; the local in-process case store is the only state exercised here.
 - Browser coverage depends on route interception; the staged `backend/public` assets still contain the pre-red-team frontend.
+
+## Update 2026-11-29: concurrency
+
+- Every case save goes through `_save_case` as a compare-and-set on a `version` counter. In DynamoDB this is a `put_item` with a `ConditionExpression` (`#v = :expected`; for records written before versioning, `attribute_exists(case_id) AND attribute_not_exists(#v)`; on create, `attribute_not_exists(case_id)`). Locally a process lock gives the same check.
+- PATCH is a field merge. On a conflict it reloads and re-applies, up to 5 times, then returns 409. Other writers (helpers, uploads, extract, transcripts) return 409 instead of overwriting.
+- Verified: `security_redteam.py fixed` 19/19, with no process lock around PATCH, so the concurrency check exercises the conflict-and-retry path. `test_api.py` covers stale writes, legacy records, deleted-case resurrection and retry exhaustion, using a fake table that evaluates the exact condition strings.
+- **Not verified:** behaviour against real DynamoDB or across separate Lambda execution environments. The conditional-write semantics are DynamoDB's documented behaviour, but no deployed concurrency test has been run. AI usage counters are separate atomic `ADD` updates and do not bump `version`.

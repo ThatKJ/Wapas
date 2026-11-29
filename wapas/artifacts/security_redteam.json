@@ -1,8 +1,8 @@
 {
   "checkpoint": "7311f94",
   "mode": "fixed",
-  "generated_at": "2026-11-29T12:05:58.896820+00:00",
-  "preview_url": "http://127.0.0.1:8765/",
+  "generated_at": "2026-11-29T14:59:42.969386+00:00",
+  "preview_url": "http://127.0.0.1:8766/",
   "summary": {
     "total": 19,
     "passed": 19,
@@ -68,7 +68,7 @@
     {
       "id": "browser.preview_reachable",
       "pass": true,
-      "detail": "http://127.0.0.1:8765/"
+      "detail": "http://127.0.0.1:8766/"
     },
     {
       "id": "browser.helper_readonly_and_fragment_cleared",

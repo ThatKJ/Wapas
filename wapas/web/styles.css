@@ -1921,10 +1921,12 @@ body[data-view="workspace"] #screen-workspace { padding-top: 36px; }
 }
 @media (max-width: 900px) {
   .ws-layout { grid-template-columns: minmax(0, 1fr); }
-  /* One mobile navigation model: the fixed five-item bottom nav is the only
-     workspace navigation here. Hiding the 11-item strip removes duplicate and
-     off-screen tab stops; it stays keyboard-accessible on desktop. */
-  .ws-nav { display: none; }
+  /* The bottom nav holds only five modules; this strip is the only mobile
+     route to the rest (What if?, bank reply, deadlines, Privacy Shield). */
+  .ws-nav { position: static; display: flex; gap: 4px; padding: 6px; overflow-x: auto; scrollbar-width: none; }
+  .ws-nav::-webkit-scrollbar { display: none; }
+  .ws-nav-item { flex: 0 0 auto; padding: 0 12px; }
+  .ws-nav-num { display: none; }
   .ws-split, .ws-hero, .tw-compare { grid-template-columns: minmax(0, 1fr); }
   .ws-atlas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .ws-atlas .leg, .ws-atlas .leg + .leg { border: 1px solid var(--line); border-radius: var(--r-md); }

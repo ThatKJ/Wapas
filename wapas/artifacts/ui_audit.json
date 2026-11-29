@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:62041",
+  "base": "http://127.0.0.1:51466",
   "viewports": {
     "375": {
       "steps": [
@@ -68,7 +68,7 @@
         "bodyPx": 16,
         "lineHeight": 1.55,
         "h1Px": 38.4,
-        "minPx": 11.2,
+        "minPx": 12,
         "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
@@ -151,7 +151,7 @@
         "bodyPx": 16,
         "lineHeight": 1.55,
         "h1Px": 38.4,
-        "minPx": 11.2,
+        "minPx": 11.52,
         "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
@@ -234,7 +234,7 @@
         "bodyPx": 16,
         "lineHeight": 1.55,
         "h1Px": 62.4,
-        "minPx": 11.2,
+        "minPx": 11.52,
         "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],

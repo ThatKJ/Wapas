@@ -1116,5 +1116,104 @@ class PublicAssetTest(unittest.TestCase):
             self.assertEqual(base64.b64decode(res["body"]), (root / "pixel.png").read_bytes())
 
 
+
+class _ConditionFailed(Exception):
+    response = {"Error": {"Code": "ConditionalCheckFailedException"}}
+
+
+class _FakeTable:
+    """Evaluates exactly the three ConditionExpressions _save_case emits, atomically."""
+
+    def __init__(self):
+        self.items = {}
+
+    def get_item(self, Key):
+        item = self.items.get(Key["case_id"])
+        return {"Item": json.loads(json.dumps(item))} if item else {}
+
+    def put_item(self, Item, ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues=None):
+        cur = self.items.get(Item["case_id"])
+        if ConditionExpression == "attribute_not_exists(#id)":
+            ok = cur is None
+        elif ConditionExpression == "attribute_exists(#id) AND attribute_not_exists(#v)":
+            ok = cur is not None and "version" not in cur
+        elif ConditionExpression == "#v = :expected":
+            ok = cur is not None and cur.get("version") == ExpressionAttributeValues[":expected"]
+        else:
+            raise AssertionError(ConditionExpression)
+        if not ok:
+            raise _ConditionFailed()
+        self.items[Item["case_id"]] = json.loads(json.dumps(Item))
+
+    def delete_item(self, Key):
+        self.items.pop(Key["case_id"], None)
+
+
+class OptimisticConcurrencyTest(unittest.TestCase):
+    def setUp(self):
+        _reset_state()
+
+    def test_local_stale_write_is_rejected(self):
+        case_id, token = _make_case()
+        stale = app._load_case(case_id)
+        app.route("PATCH", f"/cases/{case_id}", {"fault": "bank"}, _auth(token))
+        stale["facts"]["fault"] = "customer"
+        with self.assertRaises(app.ApiError) as cm:
+            app._save_case(stale)
+        self.assertEqual(cm.exception.status, 409)
+        self.assertEqual(app._CASES[case_id]["facts"]["fault"], "bank")
+
+    def test_local_legacy_record_without_version(self):
+        case_id, token = _make_case()
+        app._CASES[case_id].pop("version")
+        status, facts = app.route("PATCH", f"/cases/{case_id}", {"fault": "bank"}, _auth(token))
+        self.assertEqual((status, facts["fault"], app._CASES[case_id]["version"]), (200, "bank", 1))
+
+    def test_dynamo_conditional_writes(self):
+        table = _FakeTable()
+        with patch.object(app, "_dynamo", return_value=table):
+            case_id, token = app.route("POST", "/cases", {"facts": dict(FACTS)}, {})[1].values()
+            self.assertEqual(table.items[case_id]["version"], 1)
+            # Two writers load the same version; the slower PATCH conflicts once,
+            # reloads and re-applies, so neither update is lost.
+            real_load, loads = app._load_case, []
+
+            def racing_load(cid):
+                case = real_load(cid)
+                if not loads:
+                    loads.append(1)
+                    app.route("PATCH", f"/cases/{cid}", {"flags": {"B": 1}}, _auth(token))
+                return case
+
+            with patch.object(app, "_load_case", racing_load):
+                status, facts = app.route("PATCH", f"/cases/{case_id}", {"ws": {"scratchpad": "A"}}, _auth(token))
+            stored = table.items[case_id]
+            self.assertEqual(status, 200)
+            self.assertEqual((stored["facts"]["ws"], stored["facts"]["flags"], stored["version"]),
+                             ({"scratchpad": "A"}, {"B": 1}, 3))
+            # A stale non-PATCH write is refused instead of clobbering.
+            stale = real_load(case_id)
+            app.route("PATCH", f"/cases/{case_id}", {"fault": "bank"}, _auth(token))
+            with self.assertRaises(app.ApiError) as cm:
+                app._save_case(stale)
+            self.assertEqual(cm.exception.status, 409)
+            # Legacy item without a version field is still writable.
+            table.items[case_id].pop("version")
+            self.assertEqual(app.route("PATCH", f"/cases/{case_id}", {"fault": "customer"}, _auth(token))[0], 200)
+            self.assertEqual(table.items[case_id]["version"], 1)
+            # A PATCH can never resurrect a deleted case.
+            app.route("DELETE", f"/cases/{case_id}", {}, _auth(token))
+            with self.assertRaises(app.ApiError) as cm:
+                app.route("PATCH", f"/cases/{case_id}", {"fault": "bank"}, _auth(token))
+            self.assertEqual(cm.exception.status, 404)
+            self.assertNotIn(case_id, table.items)
+
+    def test_patch_gives_up_with_409_under_persistent_contention(self):
+        case_id, token = _make_case()
+        with patch.object(app, "_save_case", side_effect=app.CaseConflict()):
+            with self.assertRaises(app.ApiError) as cm:
+                app.route("PATCH", f"/cases/{case_id}", {"fault": "bank"}, _auth(token))
+        self.assertEqual(cm.exception.status, 409)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
