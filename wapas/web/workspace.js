@@ -225,6 +225,19 @@ const S = {
   "sh.saved": ["Masked copy downloaded. Its fingerprint was added to the evidence index; metadata was removed.", "छिपाई गई प्रति डाउनलोड हुई। उसका फ़िंगरप्रिंट सबूत सूची में जुड़ा; मेटाडेटा हटाया गया।"],
   "sh.masks": ["{n} mask(s)", "{n} मास्क"],
 };
+/* Hindi for the engine's explanatory notes; the engine text stays canonical in English. */
+const NOTE_HI = {
+  "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides.": "आपकी दर्ज तारीख़ों से गणना। RBI गोलाई का नियम नहीं बताता; हम पैसे में नीचे की ओर गोल करते हैं। निर्णय बैंक का है।",
+  "Cap depends on your account type.": "सीमा आपके खाते के प्रकार पर निर्भर है।",
+  "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done.": "रिपोर्टिंग अवधि बीतने के बाद भी बैंक से उसकी नीति के अंतर्गत छूट या सद्भावना क्रेडिट पर विचार करने को कहें। अवधि चूकने का अर्थ यह नहीं कि कुछ नहीं हो सकता।",
+  "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme.": "यदि बैंक शिकायत अस्वीकार करे या समय सीमा तक जवाब न दे, तो RBI एकीकृत लोकपाल से शिकायत करें। प्रतीक्षा अवधि यहाँ दर्ज नहीं है; वर्तमान योजना जाँचें।",
+  "Liable only to the extent not eligible for compensation, until reported.": "रिपोर्ट करने तक, केवल उतनी राशि के लिए देयता जो मुआवज़े के योग्य नहीं है।",
+  "Outcome depends on the bank's board-approved policy.": "परिणाम बैंक की बोर्ड-स्वीकृत नीति पर निर्भर है।",
+  "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it.": "तुरंत 1930 या cybercrime.gov.in पर रिपोर्ट करें और बैंक से प्राप्तकर्ता खाता फ्रीज़ करने को कहें। फ्रीज़ राशि 14 अंकों की पावती से I4C धन वापसी मॉड्यूल के ज़रिए लौट सकती है। समाचारों के अनुसार छोटी राशि बिना कोर्ट आदेश के लौटाई गई है; भरोसा करने से पहले वर्तमान MHA SOP जाँचें।",
+  "Reporting time does not affect this pathway.": "रिपोर्ट का समय इस रास्ते को प्रभावित नहीं करता।",
+  "The customer bears the loss until the bank is notified.": "बैंक को सूचना देने तक नुकसान ग्राहक का है।",
+};
+const trNote = (n) => (lang() === "hi" ? NOTE_HI[n] ?? n : n);
 const lang = () => (ctx?.lang() === "hi" ? "hi" : "en");
 function s(key, params = {}) {
   const row = S[key];
@@ -684,7 +697,7 @@ function readyLabel(id) {
 function pathRow(p, disputed) {
   const conds = p.conditions.map((c) => `<li class="c-${c.met === true ? "yes" : c.met === false ? "no" : "unk"}"><span aria-hidden="true">${condMark(c.met)}</span> ${esc(ctx.trCondition(c.text))}</li>`).join("");
   return `<details class="ws-path"><summary><span class="ws-path-name">${esc(pathName(p))}</span><span class="ws-path-meta">${regimeChip(p.regime)}${statusChip(p.status)}${p.amountPaise !== undefined ? `<b>${esc(money(p.amountPaise))}</b>` : ""}${disputed ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span></summary>
-    <div class="ws-path-body"><p class="ws-kicker">${esc(s("ov.conditions"))}</p><ul class="ws-conds">${conds}</ul>${p.note ? `<p class="hint">${esc(p.note)}</p>` : ""}<p class="ws-cite">${esc(p.cite)}${p.citeVerified ? "" : lang() === "hi" ? " · पैराग्राफ संख्या आपके बैंक प्रकार हेतु सत्यापित नहीं" : " · paragraph numbering not verified for your bank type"}</p></div></details>`;
+    <div class="ws-path-body"><p class="ws-kicker">${esc(s("ov.conditions"))}</p><ul class="ws-conds">${conds}</ul>${p.note ? `<p class="hint">${esc(trNote(p.note))}</p>` : ""}<p class="ws-cite">${esc(p.cite)}${p.citeVerified ? "" : lang() === "hi" ? " · पैराग्राफ संख्या आपके बैंक प्रकार हेतु सत्यापित नहीं" : " · paragraph numbering not verified for your bank type"}</p></div></details>`;
 }
 
 /* Case Change Intelligence: compares consecutive confirmed versions with the same as-of date. */
@@ -1289,7 +1302,7 @@ function packetText(d) {
   out.push("", L("4. DEADLINES", "4. समय सीमाएँ"));
   d.a.deadlines.filter((x) => x.dueDate).forEach((x) => out.push(`  • ${x.dueDate} — ${ctx.trDeadline(x)} (${s(`dl.${x.state}`)}${x.approximate ? `, ${s("st.approx")}` : ""})`));
   out.push("", L("5. EVIDENCE AND SOURCES", "5. सबूत और स्रोत"));
-  Object.entries(model.provenance).forEach(([k, v]) => out.push(`  • ${k} ← ${srcLabel(v)}`));
+  Object.entries(model.provenance).forEach(([k, v]) => { const [scope, field] = k.split(":"); out.push(`  • ${fieldName(field)}${scope === "case" ? "" : ` (${scope})`} ← ${srcLabel(v)}`); });
   model.files.forEach((x) => out.push(`  • ${x.name} · SHA-256 ${x.sha256}`));
   if (d.contradictions.length) {
     out.push("", L("6. UNRESOLVED DISAGREEMENTS", "6. अनसुलझी असहमतियाँ"));

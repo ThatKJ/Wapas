@@ -85,6 +85,26 @@ def main() -> int:
         check(card.count() == 1, "contradiction detected between sample and manual amount")
         check("No rule outcome changes" in card.inner_text(), "impact classified as no rule change (2017 customer fault)")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-evidence.png"), full_page=True)
+        # Privacy Shield: local masking, downloaded copy, fingerprint added to the evidence index.
+        from PIL import Image, ImageDraw
+        shot_png = ART / "shield-input.png"
+        img = Image.new("RGB", (480, 200), "white")
+        ImageDraw.Draw(img).text((16, 20), "SYNTHETIC  Phone 9876543210  Ref UPI634100218893", fill="black")
+        img.save(shot_png)
+        page.set_input_files("#shFile", str(shot_png))
+        page.wait_for_selector("#shCanvas")
+        page.locator("#shCanvas").scroll_into_view_if_needed()
+        box = page.locator("#shCanvas").bounding_box()
+        page.mouse.move(box["x"] + 20, box["y"] + 15)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.3, steps=4)
+        page.mouse.up()
+        check("1 mask" in page.inner_text("#shCount"), "drag creates a mask")
+        with page.expect_download() as dl:
+            page.click("#shDownload")
+        check(dl.value.suggested_filename.startswith("masked-"), "masked copy downloaded")
+        page.wait_for_timeout(300)
+        check("masked-shield-input.png" in page.inner_text("#wsPanel .ws-files"), "masked copy fingerprint in the evidence index")
         page.click('#wsNav [data-module="strategy"]')
         check("Resolve disputed facts first" in page.inner_text("#wsPanel"), "documents blocked by disputed facts")
         check("Do now" in page.inner_text("#wsPanel"), "emergency action still available")

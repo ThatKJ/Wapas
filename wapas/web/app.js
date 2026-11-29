@@ -566,9 +566,10 @@ const GAP_HI = {
   "missing.ncrpAckNumber": "14 अंकों की पावती के बिना I4C बहाली मॉड्यूल इस्तेमाल नहीं हो सकता।",
 };
 const DEADLINE_HI = {
+  "R2027.cc_shadow_reversal": "क्रेडिट कार्ड शैडो रिवर्सल (5 कैलेंडर दिन)",
   "R2017.report_bank": "बैंक को रिपोर्ट (उसके अलर्ट से 3 कार्यदिवस)",
   "R2017.limited_window": "4–7 कार्यदिवस की सीमित-देयता अवधि का अंतिम दिन",
-  "R2017.shadow_reversal": "बैंक को shadow रिवर्सल पूरा करना चाहिए (10 कार्यदिवस)",
+  "R2017.shadow_reversal": "बैंक को शैडो रिवर्सल (अस्थायी क्रेडिट) 10 कार्यदिवस में पूरा करना चाहिए",
   "R2017.resolution": "बैंक को अंतिम निपटान देना चाहिए",
   "R2017.ombudsman": "RBI लोकपाल के पास जाने की प्रतीक्षा अवधि",
   "R2027.report_bank": "बैंक को रिपोर्ट (5 कैलेंडर दिन)",
@@ -577,6 +578,7 @@ const DEADLINE_HI = {
   "R2027.ombudsman": "RBI लोकपाल के पास जाने की प्रतीक्षा अवधि",
 };
 const CONDITION_HI = {
+  "Still inside the 4-7 working day window if you report now": "अभी रिपोर्ट करें तो 4–7 कार्यदिवस की अवधि के भीतर",
   "Unauthorised electronic transaction": "अनधिकृत इलेक्ट्रॉनिक लेनदेन",
   "Bank confirms third-party deficiency": "बैंक तीसरे पक्ष की कमी की पुष्टि करता है",
   "Bank deficiency": "बैंक की कमी",
