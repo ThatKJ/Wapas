@@ -18,6 +18,7 @@ PUBLIC_FILES: dict[str, tuple[str, str]] = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/workspace.js": ("workspace.js", "text/javascript; charset=utf-8"),
+    "/guide.js": ("guide.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/tests.html": ("tests.html", "text/html; charset=utf-8"),
     "/tests.js": ("tests.js", "text/javascript; charset=utf-8"),
@@ -25,6 +26,7 @@ PUBLIC_FILES: dict[str, tuple[str, str]] = {
     "/engine/bank_reply.js": ("engine/bank_reply.js", "text/javascript; charset=utf-8"),
     "/engine/types.js": ("engine/types.js", "text/javascript; charset=utf-8"),
     "/engine/workspace.js": ("engine/workspace.js", "text/javascript; charset=utf-8"),
+    "/engine/guide.js": ("engine/guide.js", "text/javascript; charset=utf-8"),
     "/rules/packs.json": ("rules/packs.json", "application/json; charset=utf-8"),
     "/fixtures/cases.json": ("fixtures/cases.json", "application/json; charset=utf-8"),
 }

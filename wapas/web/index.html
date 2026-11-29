@@ -76,9 +76,10 @@
           <h1 id="hero-title" data-i18n="landing.h1">Scammed online? Take back control.</h1>
           <p class="lede" data-i18n="landing.lede">Know what to do next, understand your rights and build your recovery case with confidence.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary button primary" id="toIntake" type="button"><span data-i18n="landing.cta.primary">Start recovery</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button class="btn btn-primary button primary" id="toGuide" type="button"><span data-i18n="landing.cta.guide">Tell us what happened</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             <button class="btn btn-secondary button secondary" type="button" data-go="demo-contradiction"><span data-i18n="landing.cta.contradiction">See a conflict change the plan</span></button>
           </div>
+          <button class="btn btn-quiet hero-form-link" id="toIntake" type="button" data-i18n="landing.cta.form">Prefer a form? Enter the details yourself</button>
           <p class="hero-micro">
             <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
             <span data-i18n="landing.micro">Rule-based guidance. No refund promises. No legal advice.</span>
@@ -181,6 +182,15 @@
     </section>
 
     <!-- 02 · Intake / evidence -->
+    <section class="screen" id="screen-guide" hidden aria-labelledby="guideTitle">
+      <div class="page-head">
+        <span class="eyebrow" data-i18n="guide.badge">Guided recovery</span>
+        <h1 id="guideTitle" data-i18n="intake.h1">Tell us what happened</h1>
+        <p class="lede" data-i18n="guide.lede">Write it the way you would tell a friend. Wapas reads a few things from it and asks the rest one question at a time.</p>
+      </div>
+      <div id="guideRoot"></div>
+    </section>
+
     <section class="screen" id="screen-intake" hidden data-references="18,19,20,24,25">
       <div class="page-head">
         <span class="eyebrow" data-i18n="intake.badge">Step 2 · Evidence</span>

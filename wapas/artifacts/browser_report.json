@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:51303",
+  "base": "http://127.0.0.1:58595",
   "desktop": [
     {
       "step": "act",
@@ -169,7 +169,7 @@
       "A:Start recovery",
       "A:Call 1930",
       "A:File online report",
-      "BUTTON:toIntake",
+      "BUTTON:toGuide",
       "BUTTON:See a conflict cha"
     ]
   },

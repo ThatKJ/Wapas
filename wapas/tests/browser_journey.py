@@ -75,8 +75,10 @@ def main(argv: list[str] | None = None) -> int:
                     note(label, "Act Now screen is not visible on load")
                 if page.locator("html").get_attribute("lang") != "en":
                     note(label, "English-first default was not applied")
-                if "Start recovery" not in page.locator("#toIntake").inner_text():
+                if "Tell us what happened" not in page.locator("#toGuide").inner_text():
                     note(label, "English primary action copy is missing")
+                if "Enter the details yourself" not in page.locator("#toIntake").inner_text():
+                    note(label, "Form fallback route is missing")
                 if "Five steps from panic to a plan" not in page.locator("#how").inner_text():
                     note(label, "Five-step landing section is missing")
             page.locator("#toIntake").click()

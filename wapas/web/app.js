@@ -1,6 +1,7 @@
 import { initWorkspace, openCase, openDemo, openContradictionDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
   render as renderWorkspace, isOpen as workspaceOpen, draftAvailable, resumeDraft } from "./workspace.js";
 import * as W from "./engine/workspace.js";
+import { initGuide, renderGuide } from "./guide.js";
 
 /* English first. The language choice is persisted in this browser only.
    Engine outputs stay canonical; only their presentation is translated. */
@@ -42,6 +43,10 @@ const I18N = {
     "landing.h1": "Scammed online? Take back control.",
     "landing.lede": "Know what to do next, understand your rights and build your recovery case with confidence.",
     "landing.cta.primary": "Start recovery",
+    "landing.cta.guide": "Tell us what happened",
+    "landing.cta.form": "Prefer a form? Enter the details yourself",
+    "guide.badge": "Guided recovery",
+    "guide.lede": "Write it the way you would tell a friend. Wapas reads a few things from it and asks the rest one question at a time.",
     "landing.cta.secondary": "Explore a synthetic demo",
     "landing.cta.contradiction": "See a conflict change the plan",
     "landing.micro": "Rule-based guidance. No refund promises. No legal advice.",
@@ -314,6 +319,10 @@ const I18N = {
     "landing.h1": "ऑनलाइन ठगा गए? नियंत्रण वापस लें।",
     "landing.lede": "आगे क्या करना है जानें, अपने अधिकार समझें और आत्मविश्वास के साथ रिकवरी केस तैयार करें।",
     "landing.cta.primary": "रिकवरी शुरू करें",
+    "landing.cta.guide": "बताइए क्या हुआ",
+    "landing.cta.form": "फ़ॉर्म पसंद है? ख़ुद विवरण भरें",
+    "guide.badge": "मार्गदर्शित रिकवरी",
+    "guide.lede": "जैसे किसी दोस्त को बताते, वैसे लिखें। Wapas इसमें से कुछ बातें पढ़ता है और बाकी एक-एक सवाल करके पूछता है।",
     "landing.cta.secondary": "नकली डेमो देखें",
     "landing.cta.contradiction": "देखें कि मतभेद योजना कैसे बदलता है",
     "landing.micro": "नियम-आधारित मार्गदर्शन। पैसे वापसी का वादा नहीं। कानूनी सलाह नहीं।",
@@ -765,6 +774,7 @@ function setLang(next) {
   state.lang = next === "hi" ? "hi" : "en";
   try { localStorage.setItem(STORAGE_KEY, state.lang); } catch { /* storage may be unavailable */ }
   renderI18n();
+  if (!$("#screen-guide").hidden) renderGuide();
 }
 
 function applyHelperMode() {
@@ -778,7 +788,7 @@ function applyHelperMode() {
   $$('input[name="fault"], .tick, [data-timeline-view], [data-intake-mode]').forEach((el) => { el.disabled = true; });
 }
 
-const CHAPTER_FOR = { act: "act", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
+const CHAPTER_FOR = { act: "act", guide: "intake", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
 function show(name) {
   if (name === "demo") { openDemo(); return; }
   if (name === "demo-contradiction") { openContradictionDemo(); return; }
@@ -796,6 +806,7 @@ function show(name) {
   document.body.dataset.view = name === "act" ? "landing" : "workspace";
   window.scrollTo(0, 0);
   if (name === "workspace") renderWorkspace();
+  if (name === "guide") renderGuide();
 }
 async function resumeOrIntake() {
   if (!(await resumeSaved())) {
@@ -1185,6 +1196,7 @@ $$("[data-go]").forEach((b) => {
   b.onclick = (e) => { e.preventDefault(); show(b.dataset.go); };
 });
 $("#toIntake").onclick = () => show("intake");
+$("#toGuide").onclick = () => show("guide");
 $$("[data-intake-mode]").forEach((b) => { b.onclick = () => setIntakeMode(b.dataset.intakeMode); });
 $("#inAmount").oninput = renderIntakeProgress;
 $("#inDate").oninput = renderIntakeProgress;
@@ -1308,6 +1320,7 @@ try {
   if (savedLang === "hi" || savedLang === "en") state.lang = savedLang;
 } catch { /* storage may be unavailable */ }
 initWorkspace({ lang: () => state.lang, show, trGap, trDeadline, trCondition, trBankClass, trBankStep });
+initGuide({ lang: () => state.lang, show, t });
 renderI18n();
 show("act");
 void initHelper().finally(() => {

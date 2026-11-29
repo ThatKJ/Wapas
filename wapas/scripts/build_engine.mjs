@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "web", "engine");
 mkdirSync(outDir, { recursive: true });
-for (const name of ["types", "index", "bank_reply", "workspace"]) {
+for (const name of ["types", "index", "bank_reply", "workspace", "guide"]) {
   const source = readFileSync(join(root, "engine", "src", `${name}.ts`), "utf8");
   const js = stripTypeScriptTypes(source, { mode: "strip" })
     .replaceAll(/(from\s+["']\.\/[\w-]+)\.ts(["'])/g, "$1.js$2");

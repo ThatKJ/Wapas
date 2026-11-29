@@ -271,6 +271,7 @@ const NOTE_HI = {
 };
 const trNote = (n) => (lang() === "hi" ? NOTE_HI[n] ?? n : n);
 const lang = () => (ctx?.lang() === "hi" ? "hi" : "en");
+export { s as wsText };
 function s(key, params = {}) {
   const row = S[key];
   let text = row ? row[lang() === "hi" ? 1 : 0] : key;
@@ -637,12 +638,12 @@ const REASON_TEXT = {
   disputed_facts: ["Resolve disputed facts first", "पहले विवादित तथ्य हल करें"], after_bank_reply: ["After the bank replies or its deadline passes", "बैंक के जवाब या समय सीमा के बाद"],
   needs_bank_report: ["Report to the bank first", "पहले बैंक को रिपोर्ट करें"], bank_overdue: ["The bank's deadline has passed", "बैंक की समय सीमा बीत गई"],
 };
-function actionTitle(a) {
+export function actionTitle(a) {
   if (a.id.startsWith("resolve:")) return lang() === "hi" ? `विवादित ${fieldName(a.params.field)} हल करें` : `Resolve the disputed ${fieldName(a.params.field).toLowerCase()}`;
   const row = ACTION_TEXT[a.id];
   return row ? row[0][lang() === "hi" ? 1 : 0] : a.id;
 }
-function actionDesc(a) {
+export function actionDesc(a) {
   if (a.id.startsWith("resolve:")) return s(`impact.${a.params.impact}`);
   const row = ACTION_TEXT[a.id];
   return row ? row[1][lang() === "hi" ? 1 : 0] : "";
