@@ -205,10 +205,10 @@
           <h2 data-i18n="intake.manual.title">Enter the facts yourself</h2>
           <p class="hint" data-i18n="intake.manual.desc">Use the SMS or bank message as your source. You can switch methods at any time.</p>
           <div class="manual-grid">
-            <label class="form-field"><span data-i18n="field.amount">Amount (₹)</span><input id="inAmount" inputmode="decimal" autocomplete="off"></label>
-            <label class="form-field"><span data-i18n="field.date">Transaction date and time</span><input id="inDate" type="datetime-local" step="60"></label>
-            <label class="form-field"><span data-i18n="field.utr">UTR / reference number</span><input id="inUtr" autocomplete="off"></label>
-            <label class="form-field"><span data-i18n="field.alert">Bank alert time</span><input id="inAlert" type="datetime-local" step="60"></label>
+            <label class="form-field"><span><span data-i18n="field.amount">Amount lost (₹)</span> <span class="req" data-i18n="common.required">Required</span></span><input id="inAmount" inputmode="decimal" autocomplete="off" placeholder="18400"></label>
+            <label class="form-field"><span><span data-i18n="field.date">When was the money taken?</span> <span class="req" data-i18n="common.required">Required</span></span><input id="inDate" type="datetime-local" step="60"></label>
+            <label class="form-field"><span><span data-i18n="field.utr">Transaction reference (UTR)</span> <span class="opt" data-i18n="common.optional">Optional</span></span><input id="inUtr" autocomplete="off" autocapitalize="characters" aria-describedby="utrHelp"><small class="field-help" id="utrHelp" data-i18n="field.utrHelp">The long number in your bank SMS or UPI app. Add it later if you cannot find it.</small></label>
+            <label class="form-field"><span><span data-i18n="field.alert">When did the bank SMS arrive?</span> <span class="opt" data-i18n="common.optional">Optional</span></span><input id="inAlert" type="datetime-local" step="60"></label>
           </div>
           <button class="btn btn-secondary button secondary" id="useSample" type="button" data-i18n="intake.useSample">Fill a sample case</button>
         </div>
@@ -261,16 +261,50 @@
     <section class="screen" id="screen-questions" hidden data-references="7,14,15,16,17,29">
       <div class="page-head">
         <span class="eyebrow" data-i18n="q.badge">Step 3 · Your situation</span>
-        <h1 data-i18n="q.title">Which rules apply to you?</h1>
-        <p class="lede" data-i18n="q.lede">Three short sections. Choose “not sure” and every route stays visible.</p>
+        <h1 data-i18n="q.title">A few quick questions</h1>
+        <p class="lede" data-i18n="q.lede">Only what matters for your case. If you are not sure, choose “Not sure” — we will still guide you.</p>
       </div>
 
       <div class="questions-grid">
+        <div class="question-column question-column-wide card panel panel-pad">
+          <p class="section-label"><span data-i18n="q.circumstance">1 · What happened?</span> <span class="req" data-i18n="common.required">Required</span></p>
+          <fieldset class="field choice-grid">
+            <legend class="sr-only" data-i18n="q.fault">What happened?</legend>
+            <label><input type="radio" name="fault" value="customer" checked> <span data-i18n="q.customer">I shared an OTP/PIN or approved a request</span></label>
+            <label><input type="radio" name="fault" value="third_party"> <span data-i18n="q.third">Money went without me sharing anything</span></label>
+            <label><input type="radio" name="fault" value="bank"> <span data-i18n="q.bankFault">The bank’s app or system failed</span></label>
+            <label><input type="radio" name="fault" value="unknown"> <span data-i18n="q.unsure2">I’m not sure</span></label>
+          </fieldset>
+        </div>
+
+        <div class="question-column question-column-wide card panel panel-pad">
+          <p class="section-label"><span data-i18n="q.reports">2 · What have you done so far?</span> <span class="req" data-i18n="common.required">Required</span></p>
+          <div class="yesno-row">
+            <fieldset class="yesno"><legend data-i18n="q.didNcrp">Have you reported it to 1930 or cybercrime.gov.in?</legend>
+              <label><input type="radio" name="didNcrp" value="no" checked> <span data-i18n="q.notYet">Not yet</span></label>
+              <label><input type="radio" name="didNcrp" value="yes"> <span data-i18n="q.yes">Yes</span></label>
+            </fieldset>
+            <div class="reveal" id="ncrpDetails" hidden>
+              <label class="form-field"><span data-i18n="q.ncrpAt">When did you report it?</span><input id="inNcrpAt" type="datetime-local" step="60"></label>
+              <label class="form-field"><span><span data-i18n="q.ack">Acknowledgement number</span> <span class="opt" data-i18n="common.optional">Optional</span></span><input id="inAck" inputmode="numeric" maxlength="14" autocomplete="off" aria-describedby="ackHelp"><small class="field-help" id="ackHelp" data-i18n="q.ackHelp">The 14-digit number in the SMS or email you got after reporting. You can add it later.</small></label>
+            </div>
+          </div>
+          <div class="yesno-row">
+            <fieldset class="yesno"><legend data-i18n="q.didBank">Have you told your bank?</legend>
+              <label><input type="radio" name="didBank" value="no" checked> <span data-i18n="q.notYet">Not yet</span></label>
+              <label><input type="radio" name="didBank" value="yes"> <span data-i18n="q.yes">Yes</span></label>
+            </fieldset>
+            <div class="reveal" id="bankDetails" hidden>
+              <label class="form-field"><span data-i18n="q.bankAt">When did you first tell the bank?</span><input id="inBankAt" type="datetime-local" step="60"></label>
+            </div>
+          </div>
+        </div>
+
         <div class="question-column card panel panel-pad">
-          <p class="section-label" data-i18n="q.institution">1 / institution</p>
-          <label class="form-field"><span data-i18n="q.bank">Bank type</span>
+          <p class="section-label"><span data-i18n="q.institution">3 · Your bank</span> <span class="opt" data-i18n="common.optional">Optional</span></p>
+          <label class="form-field"><span data-i18n="q.bank">Which kind of bank?</span>
             <select id="inBank">
-              <option value="commercial" data-i18n="bank.commercial">Commercial bank</option>
+              <option value="commercial" data-i18n="bank.commercial">Commercial bank (SBI, HDFC, ICICI…)</option>
               <option value="small_finance" data-i18n="bank.small_finance">Small Finance Bank</option>
               <option value="payments" data-i18n="bank.payments">Payments Bank</option>
               <option value="regional_rural" data-i18n="bank.regional_rural">Regional Rural Bank</option>
@@ -278,61 +312,46 @@
               <option value="unknown" data-i18n="q.unsure">Not sure</option>
             </select>
           </label>
-          <label class="form-field"><span data-i18n="q.account">Account type</span>
-            <select id="inAccount">
-              <option value="savings" data-i18n="account.savings">Savings account</option>
-              <option value="bsbd" data-i18n="account.bsbd">BSBD / Jan Dhan</option>
-              <option value="current_msme" data-i18n="account.current_msme">Current — MSME</option>
-              <option value="current_individual_le25l" data-i18n="account.current_individual_le25l">Current — individual ≤ ₹25 lakh</option>
-              <option value="credit_card_le5l" data-i18n="account.credit_card_le5l">Credit card ≤ ₹5 lakh</option>
-              <option value="credit_card_gt5l" data-i18n="account.credit_card_gt5l">Credit card &gt; ₹5 lakh</option>
-              <option value="current_other" data-i18n="account.current_other">Current — other</option>
-              <option value="ppi" data-i18n="account.ppi">Prepaid / wallet</option>
+          <div id="qAccount" hidden>
+            <label class="form-field"><span data-i18n="q.account">Which account was it?</span>
+              <select id="inAccount">
+                <option value="unknown" data-i18n="q.unsure">Not sure</option>
+                <option value="savings" data-i18n="account.savings">Savings account</option>
+                <option value="bsbd" data-i18n="account.bsbd">BSBD / Jan Dhan</option>
+                <option value="current_msme" data-i18n="account.current_msme">Current — MSME</option>
+                <option value="current_individual_le25l" data-i18n="account.current_individual_le25l">Current — individual ≤ ₹25 lakh</option>
+                <option value="credit_card_le5l" data-i18n="account.credit_card_le5l">Credit card ≤ ₹5 lakh</option>
+                <option value="credit_card_gt5l" data-i18n="account.credit_card_gt5l">Credit card &gt; ₹5 lakh</option>
+                <option value="current_other" data-i18n="account.current_other">Current — other</option>
+                <option value="ppi" data-i18n="account.ppi">Prepaid / wallet</option>
+              </select>
+            </label>
+            <small class="field-help" data-i18n="q.accountHelp">This sets the most you can be asked to bear.</small>
+          </div>
+        </div>
+
+        <div class="question-column card panel panel-pad" id="qAbout" hidden>
+          <p class="section-label"><span data-i18n="q.history">4 · About the account holder</span> <span class="opt" data-i18n="common.optional">Optional</span></p>
+          <label class="form-field"><span data-i18n="q.holder">Who holds the account?</span>
+            <select id="inHolder">
+              <option value="individual" data-i18n="holder.individual">Individual</option>
+              <option value="sole_proprietor" data-i18n="holder.sole_proprietor">Sole proprietor</option>
+              <option value="other" data-i18n="holder.other">Other</option>
               <option value="unknown" data-i18n="q.unsure">Not sure</option>
             </select>
           </label>
-        </div>
-
-        <div class="question-column card panel panel-pad">
-          <p class="section-label" data-i18n="q.circumstance">2 / circumstance</p>
-          <fieldset class="field">
-            <legend data-i18n="q.fault">Who was at fault?</legend>
-            <label><input type="radio" name="fault" value="customer" checked> <span data-i18n="q.customer">I shared an OTP / PIN</span></label>
-            <label><input type="radio" name="fault" value="third_party"> <span data-i18n="q.third">Third party / bank failure</span></label>
-            <label><input type="radio" name="fault" value="bank"> <span data-i18n="q.bankFault">Bank failure</span></label>
-            <label><input type="radio" name="fault" value="unknown"> <span data-i18n="q.unsure2">Not sure — show all branches</span></label>
-          </fieldset>
-        </div>
-
-        <div class="question-column question-column-wide card panel panel-pad">
-          <p class="section-label" data-i18n="q.history">3 / history and holder</p>
-          <div class="row manual-grid">
-            <label class="form-field"><span data-i18n="q.holder">Account holder</span>
-              <select id="inHolder">
-                <option value="individual" data-i18n="holder.individual">Individual</option>
-                <option value="sole_proprietor" data-i18n="holder.sole_proprietor">Sole proprietor</option>
-                <option value="other" data-i18n="holder.other">Other</option>
-                <option value="unknown" data-i18n="q.unsure">Not sure</option>
-              </select>
-            </label>
-            <label class="form-field"><span data-i18n="q.used">Claimed 76T compensation before?</span>
-              <select id="inUsed"><option value="false" data-i18n="q.no">No</option><option value="true" data-i18n="q.yes">Yes</option><option value="null" data-i18n="q.unsure">Not sure</option></select>
-            </label>
-          </div>
-        </div>
-
-        <div class="question-column question-column-wide card panel panel-pad">
-          <p class="section-label" data-i18n="q.reports">4 / what you have already done</p>
-          <p class="hint" data-i18n="q.reportsHint">Leave a field empty if you have not done it yet — Wapas will put it first in your plan.</p>
-          <div class="row manual-grid">
-            <label class="form-field"><span data-i18n="q.ncrpAt">Reported to 1930 / cybercrime.gov.in at</span><input id="inNcrpAt" type="datetime-local" step="60"></label>
-            <label class="form-field"><span data-i18n="q.ack">14-digit acknowledgement number</span><input id="inAck" inputmode="numeric" maxlength="14" autocomplete="off"></label>
-            <label class="form-field"><span data-i18n="q.bankAt">First told the bank at</span><input id="inBankAt" type="datetime-local" step="60"></label>
-          </div>
+          <label class="form-field"><span data-i18n="q.used">Have you received this fraud compensation from a bank before?</span>
+            <select id="inUsed"><option value="false" data-i18n="q.no">No</option><option value="true" data-i18n="q.yes">Yes</option><option value="null" data-i18n="q.unsure">Not sure</option></select>
+          </label>
+          <small class="field-help" data-i18n="q.aboutHelp">The new 2027 compensation is for individuals, once in a lifetime.</small>
         </div>
       </div>
       <p class="notice notice-red" id="questionsError" role="alert" hidden></p>
-      <button class="btn btn-primary button primary wide" id="toWorkspace" type="button" data-i18n="q.next">Open my recovery workspace</button>
+      <div class="flow-actions">
+        <button class="btn btn-quiet" id="backToIntake" type="button" data-i18n="common.back">← Back</button>
+        <button class="btn btn-primary button primary" id="toWorkspace" type="button" data-i18n="q.next">See my next step</button>
+      </div>
+      <p class="hint flow-next" data-i18n="q.after">Next: your case opens with the one thing to do first.</p>
     </section>
 
     <!-- 04 · Recovery workspace -->

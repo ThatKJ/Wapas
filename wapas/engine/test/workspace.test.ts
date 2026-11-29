@@ -282,6 +282,11 @@ test("readiness measures completeness only and storage round-trips without float
   const r = readiness(m, assess(m.facts, AS_OF_2026), []);
   assert.equal(r.total, 8);
   assert.equal(r.items.find(i => i.id === "reported_bank")!.ok, false);
+  const irrelevant = newModel({ ...meera(), holderType: "unknown", accountType: "unknown", compensationUsedBefore: null }, AS_OF_2026);
+  assert.equal(readiness(irrelevant, assess(irrelevant.facts, AS_OF_2026), []).items.find(i => i.id === "account_details")!.ok, true,
+    "2017 customer-fault case: holder, account type and prior compensation are not needed");
+  const noRef = { ...newModel(meera(), AS_OF_2026), txnMeta: { UPI634100218893: { group: "A", noRef: true } } };
+  assert.equal(readiness(noRef, assess(noRef.facts, AS_OF_2026), []).items.find(i => i.id === "references")!.ok, false);
   assert.equal(storable(m), true);
   const stored = toStored(m);
   assert.equal((stored.ws as Record<string, unknown>).facts, undefined);

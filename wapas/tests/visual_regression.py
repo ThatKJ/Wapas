@@ -35,6 +35,7 @@ CASES = [
     {"name": "tablet-900", "width": 900, "height": 700, "zoom": 1.0},
     {"name": "mobile-390", "width": 390, "height": 844, "zoom": 1.0},
     {"name": "mobile-360", "width": 360, "height": 740, "zoom": 1.0},
+    {"name": "mobile-320", "width": 320, "height": 640, "zoom": 1.0},
     {"name": "desktop-zoom-125", "width": 1152, "height": 720, "zoom": 1.25},
     {"name": "desktop-zoom-150", "width": 960, "height": 600, "zoom": 1.5},
     {"name": "mobile-zoom-125", "width": 312, "height": 675, "zoom": 1.25},
@@ -179,7 +180,11 @@ BOTTOM_JS = r"""() => {
     '.screen:not([hidden]) button, .screen:not([hidden]) a.button, '
     + '.screen:not([hidden]) input:not([type=hidden]), .screen:not([hidden]) select, '
     + '.screen:not([hidden]) textarea')].forEach((e) => {
-      if (!e.getClientRects().length) return;
+      // Closed disclosures are deliberately out of view; their children can still
+      // report a layout rect, so only test controls the person could actually tap.
+      if (!e.getClientRects().length || !e.checkVisibility({
+        visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true,
+      })) return;
       const r = e.getBoundingClientRect();
       const w = Math.min(r.right, nr.right) - Math.max(r.left, nr.left);
       const h = Math.min(r.bottom, nr.bottom) - Math.max(r.top, nr.top);
@@ -234,10 +239,9 @@ def main() -> int:
         elif name == "questions":
             page.locator("#confirmFields").click()
             page.locator("#toQuestions").click()
-            for control, value in (("#inBank", "commercial"), ("#inAccount", "savings"),
-                                   ("#inHolder", "individual"), ("#inUsed", "false")):
-                page.locator(control).select_option(value)
             page.locator('input[name="fault"][value="third_party"]').check()
+            for control, value in (("#inBank", "commercial"), ("#inAccount", "savings")):
+                page.locator(control).select_option(value)
         elif name == "ws-overview":
             page.locator("#toWorkspace").click()
         elif name.startswith("ws-"):

@@ -103,16 +103,16 @@ def main(argv: list[str] | None = None) -> int:
             page.locator("#toQuestions").click()
             page.wait_for_timeout(100)
             report[label].append({"step": "questions", "screenshot": shot(page, f"{label}-03-questions")})
+            page.locator("input[name=fault][value=third_party]").check()
             page.locator("#inBank").select_option("commercial")
             page.locator("#inAccount").select_option("savings")
-            page.locator("#inHolder").select_option("individual")
-            page.locator("#inUsed").select_option("false")
-            page.locator("input[name=fault][value=third_party]").check()
+            if page.locator("#inHolder").is_visible():
+                note(label, "2017-rules case asks an irrelevant account-holder question")
             page.locator("#toWorkspace").click()
             page.wait_for_selector("#wsPanel .ws-hero")
 
             def module(name: str) -> None:
-                nav = "#wsBottomNav" if label == "mobile" and name in ("overview", "twin", "strategy", "evidence", "packet") else "#wsNav"
+                nav = "#wsBottomNav" if label == "mobile" and name in ("overview", "strategy", "evidence", "appeals", "packet") else "#wsNav"
                 page.locator(f'{nav} [data-module="{name}"]').click()
                 page.wait_for_timeout(300)
 
@@ -130,11 +130,12 @@ def main(argv: list[str] | None = None) -> int:
             diff = page.locator(".tw-changes").inner_text()
             if page.locator(".tw-changes .ws-changes li").count() == 0:
                 note(label, "Digital Twin showed no change after moving the bank report to day 6")
-            if "Simulation" not in page.locator("#twinChip").inner_text():
-                note(label, "Digital Twin is not labelled as a simulation")
+            if "Practice mode" not in page.locator("#twinChip").inner_text():
+                note(label, "What-if view is not labelled as practice mode")
             report[label].append({"step": "counterfactual", "diff": diff,
                                   "screenshot": shot(page, f"{label}-05-counterfactual")})
             module("overview")
+            page.locator(".ws-disclose summary").first.click()
             page.locator(".ws-path summary").first.click()
             if page.locator(".ws-path[open] .ws-conds li").count() == 0:
                 note(label, "Pathway explanation did not expand with its conditions")

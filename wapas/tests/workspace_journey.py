@@ -68,6 +68,7 @@ def main() -> int:
         page.click("#toQuestions")
         check(page.locator("#screen-questions").is_visible(), "questions screen")
         page.check('input[name="fault"][value="customer"]')
+        page.check('input[name="didNcrp"][value="yes"]')
         page.fill("#inNcrpAt", when[:11] + "21:05")
         page.fill("#inAck", "123")
         page.click("#toWorkspace")
@@ -75,7 +76,7 @@ def main() -> int:
         page.fill("#inAck", "31511260012345")
         page.click("#toWorkspace")
         page.wait_for_selector("#wsPanel .ws-hero")
-        check("Customer bears loss until reported" in page.inner_text("#verdict"), "2017 customer-fault outcome from the engine")
+        check("You bear the loss until you tell the bank" in page.inner_text("#verdict"), "2017 customer-fault outcome from the engine")
         check(page.locator(".ws-badges").inner_text().find("Synthetic") >= 0, "synthetic case labelled")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-overview.png"), full_page=True)
 
@@ -83,7 +84,7 @@ def main() -> int:
         page.click('#wsNav [data-module="evidence"]')
         card = page.locator(".ev-card").first
         check(card.count() == 1, "contradiction detected between sample and manual amount")
-        check("No rule outcome changes" in card.inner_text(), "impact classified as no rule change (2017 customer fault)")
+        check("Your options stay the same" in card.inner_text(), "impact classified as no rule change (2017 customer fault)")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-evidence.png"), full_page=True)
         # Privacy Shield: local masking, downloaded copy, fingerprint added to the evidence index.
         from PIL import Image, ImageDraw
@@ -107,7 +108,7 @@ def main() -> int:
         check("masked-shield-input.png" in page.inner_text("#wsPanel .ws-files"), "masked copy fingerprint in the evidence index")
         page.click('#wsNav [data-module="strategy"]')
         check("Resolve disputed facts first" in page.inner_text("#wsPanel"), "documents blocked by disputed facts")
-        check("Do now" in page.inner_text("#wsPanel"), "emergency action still available")
+        check("Do this now" in page.inner_text("#wsPanel"), "emergency action still available")
         page.click('#wsNav [data-module="evidence"]')
         page.click('.ev-card [data-value="1"]')  # the screenshot's ₹18,400 over the remembered ₹20,000
         check(page.locator(".ev-card").count() == 0, "contradiction resolved")
@@ -123,30 +124,32 @@ def main() -> int:
 
         # Digital Twin: future 2027 simulation; confirmed facts unchanged.
         page.click('#wsNav [data-module="twin"]')
+        page.select_option('[data-twin-field="holderType"]', "individual")
+        page.select_option('[data-twin-field="compensationUsedBefore"]', "false")
         page.check('[data-twin-field="future2027"]')
         twin = page.inner_text("#wsPanel")
-        check("Small-value compensation" in twin, "2027 simulation shows the compensation pathway")
+        check("Part-compensation" in twin, "2027 simulation shows the compensation pathway")
         check("₹15,640" in twin, "85% of the confirmed ₹18,400 loss computed by the engine")
         check("Not your current legal position" in twin, "future simulation clearly labelled")
         confirmed_col = page.inner_text(".tw-outcome:not(.hypo)")
-        check("Customer bears loss until reported" in confirmed_col and "2017" in confirmed_col, "confirmed column stays the real current-law case during a simulation")
+        check("You bear the loss until you tell the bank" in confirmed_col and "Current RBI rules" in confirmed_col, "confirmed column stays the real current-law case during a simulation")
         check("now shown" in page.inner_text(".tw-changes"), "simulation lists the 2027 pathways as changes")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-twin-2027.png"), full_page=True)
         page.click('[data-move="bank"]')
         page.click('.tw-day[data-day="6"]')
         changes = page.inner_text(".tw-changes")
         hypo_col = page.inner_text(".tw-outcome.hypo")
-        check("Window missed" in page.inner_text("#wsPanel") and "Reported to the bank within 5 calendar days" in changes,
+        check("Time limit passed" in page.inner_text("#wsPanel") and "Reported to the bank within 5 calendar days" in changes,
               "day-6 bank report closes the 2027 compensation window, with the reason shown")
         check("₹15,640" not in hypo_col, "hypothetical no longer shows compensation after the window closes")
         page.click('#wsNav [data-module="overview"]')
-        check("Customer bears loss until reported" in page.inner_text("#verdict"), "twin never modifies confirmed facts")
+        check("You bear the loss until you tell the bank" in page.inner_text("#verdict"), "twin never modifies confirmed facts")
 
         # Bank reply auditor → strategy and appeals.
         page.click('#wsNav [data-module="bank"]')
         page.click("#bankSample")
         page.click("#analyseReply")
-        check("customer-fault" in page.inner_text("#bankReplyOut"), "rejection classified")
+        check("your fault" in page.inner_text("#bankReplyOut"), "rejection classified")
         page.click('#wsNav [data-module="evidence"]')
         check("dated in the future" not in page.inner_text("#gapList"), "a reply received today is not flagged as future-dated")
         page.click('#wsNav [data-module="strategy"]')
@@ -230,8 +233,8 @@ def main() -> int:
         # Hindi.
         page.click('#wsNav [data-module="overview"]')
         page.click("#langToggle")
-        check("डिजिटल ट्विन" in page.inner_text("#wsNav"), "workspace navigation translated")
-        check("रिपोर्ट तक नुकसान ग्राहक का" in page.inner_text("#verdict"), "engine outcome translated")
+        check("अगर ऐसा हो तो?" in page.inner_text("#wsNav"), "workspace navigation translated")
+        check("बैंक को बताने तक नुकसान आपका" in page.inner_text("#verdict"), "engine outcome translated")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-overview-hi.png"), full_page=True)
         page.click("#langToggle")
 
@@ -242,7 +245,7 @@ def main() -> int:
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check(overflow <= 0, f"no horizontal overflow on mobile ({overflow}px)")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "mobile-overview.png"), full_page=True)
-        page.click('#wsBottomNav [data-module="twin"]')
+        page.click('#wsNav [data-module="twin"]')
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check(overflow <= 0, f"no horizontal overflow on mobile twin ({overflow}px)")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "mobile-twin.png"), full_page=True)

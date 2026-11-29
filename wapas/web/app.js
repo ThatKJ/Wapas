@@ -1,5 +1,5 @@
 import { initWorkspace, openCase, openDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
-  render as renderWorkspace, isOpen as workspaceOpen } from "./workspace.js";
+  render as renderWorkspace, isOpen as workspaceOpen, draftAvailable, resumeDraft } from "./workspace.js";
 import * as W from "./engine/workspace.js";
 
 /* English first. The language choice is persisted in this browser only.
@@ -597,10 +597,91 @@ const CONDITION_HI = {
   "Escalate after the bank's response or deadline": "बैंक के जवाब या डेडलाइन के बाद आगे बढ़ें",
   "Report to 1930 / cybercrime.gov.in and ask the bank to freeze the receiving account": "1930 / cybercrime.gov.in पर रिपोर्ट करें और बैंक से प्राप्तकर्ता खाता फ्रीज करने को कहें",
 };
+
+/* Plain-language copy for the guided journey (overrides earlier keys). */
+Object.assign(I18N.en, {
+  "q.title": "A few quick questions",
+  "q.lede": "Only what matters for your case. If you are not sure, choose “Not sure” — we will still guide you.",
+  "q.circumstance": "1 · What happened?", "q.fault": "What happened?",
+  "q.customer": "I shared an OTP/PIN or approved a request", "q.third": "Money went without me sharing anything",
+  "q.bankFault": "The bank’s app or system failed", "q.unsure2": "I’m not sure",
+  "q.reports": "2 · What have you done so far?", "q.didNcrp": "Have you reported it to 1930 or cybercrime.gov.in?",
+  "q.notYet": "Not yet", "q.ncrpAt": "When did you report it?", "q.ack": "Acknowledgement number",
+  "q.ackHelp": "The 14-digit number in the SMS or email you got after reporting. You can add it later.",
+  "q.didBank": "Have you told your bank?", "q.bankAt": "When did you first tell the bank?",
+  "q.institution": "3 · Your bank", "q.bank": "Which kind of bank?", "bank.commercial": "Commercial bank (SBI, HDFC, ICICI…)",
+  "q.account": "Which account was it?", "q.accountHelp": "This sets the most you can be asked to bear.",
+  "q.history": "4 · About the account holder", "q.holder": "Who holds the account?",
+  "q.used": "Have you received this fraud compensation from a bank before?",
+  "q.aboutHelp": "The new 2027 compensation is for individuals, once in a lifetime.",
+  "q.next": "See my next step", "q.after": "Next: your case opens with the one thing to do first.",
+  "q.err.ncrpTime": "Add when you reported to 1930, or choose “Not yet”.",
+  "q.err.bankTime": "Add when you told the bank, or choose “Not yet”.",
+  "common.required": "Required", "common.optional": "Optional", "common.back": "← Back",
+  "field.amount": "Amount lost (₹)", "field.date": "When was the money taken?", "field.utr": "Transaction reference (UTR)",
+  "field.utrHelp": "The long number in your bank SMS or UPI app. Add it later if you cannot find it.",
+  "field.alert": "When did the bank SMS arrive?",
+  "intake.err.missing": "Add the amount and when the money was taken to continue.",
+  "intake.next": "Continue",
+  "intake.extract": "Show fields to check", "intake.ocr": "Read my screenshot (on this device)",
+  "intake.uploadLede": "Your screenshot stays on this phone. We read it here, then you check every detail.",
+  "intake.drop.desc": "Photo or screenshot · up to 2 MB · never uploaded",
+  "intake.typedLede": "Paste the SMS from your bank. We pick out the amount, date and reference for you to check. Nothing is decided automatically.",
+  "intake.footnote": "Your screenshot stays on this phone. Only text you paste is sent, just to pick out the details.",
+  "intake.noModel": "We could not read details automatically — no model is connected here. Type them below, or tap “Read my screenshot”.",
+  "intake.syntheticResult": "These come from a labelled sample payment, not a real one. Check them before continuing.",
+  "intake.ocrWorking": "Reading your screenshot on this device…", "intake.ocrDone": "Done — check every detail below",
+  "intake.ocrFail": "We couldn’t read the screenshot — please type the details",
+  "intake.referenceOnly": "UPI ID, bank and app are for your records only; they don’t change the result.",
+  "intake.imageReady": "Screenshot ready. Tap “Read my screenshot”.", "intake.fingerprint": "fingerprint saved",
+  "intake.ocrProgress": "Reading your screenshot on this device…",
+  "resume.draft": "You have unfinished work in this tab.", "resume.draftButton": "Continue where I left off",
+  "pr.4": "Only if you choose “Save case”, your confirmed facts (never screenshots) are stored in Amazon DynamoDB for 30 days, protected by a key kept on your device. Unsaved work stays only in this browser tab until you close it.",
+});
+Object.assign(I18N.hi, {
+  "q.title": "कुछ छोटे सवाल",
+  "q.lede": "सिर्फ़ वही जो आपके केस के लिए ज़रूरी है। पक्का न हो तो “पता नहीं” चुनें — हम फिर भी मार्गदर्शन करेंगे।",
+  "q.circumstance": "1 · क्या हुआ?", "q.fault": "क्या हुआ?",
+  "q.customer": "मैंने OTP/PIN बताया या अनुरोध स्वीकार किया", "q.third": "मेरे कुछ बताए बिना पैसा गया",
+  "q.bankFault": "बैंक का ऐप या सिस्टम फ़ेल हुआ", "q.unsure2": "पता नहीं",
+  "q.reports": "2 · आपने अब तक क्या किया?", "q.didNcrp": "क्या आपने 1930 या cybercrime.gov.in पर रिपोर्ट की?",
+  "q.notYet": "अभी नहीं", "q.ncrpAt": "रिपोर्ट कब की?", "q.ack": "पावती संख्या",
+  "q.ackHelp": "रिपोर्ट के बाद मिले SMS या ईमेल की 14 अंकों की संख्या। बाद में भी जोड़ सकते हैं।",
+  "q.didBank": "क्या आपने बैंक को बताया?", "q.bankAt": "बैंक को पहली बार कब बताया?",
+  "q.institution": "3 · आपका बैंक", "q.bank": "कौन-सा बैंक?", "bank.commercial": "वाणिज्यिक बैंक (SBI, HDFC, ICICI आदि)",
+  "q.account": "कौन-सा खाता था?", "q.accountHelp": "इससे तय होता है कि आपसे अधिकतम कितना नुकसान उठवाया जा सकता है।",
+  "q.history": "4 · खाताधारक के बारे में", "q.holder": "खाता किसके नाम है?",
+  "q.used": "क्या आपको पहले कभी किसी बैंक से यह धोखाधड़ी मुआवज़ा मिला है?",
+  "q.aboutHelp": "नया 2027 मुआवज़ा व्यक्तियों के लिए है, जीवन में एक बार।",
+  "q.next": "मेरा अगला कदम देखें", "q.after": "आगे: आपका केस सबसे पहले करने वाले काम के साथ खुलेगा।",
+  "q.err.ncrpTime": "1930 पर रिपोर्ट का समय जोड़ें, या “अभी नहीं” चुनें।",
+  "q.err.bankTime": "बैंक को बताने का समय जोड़ें, या “अभी नहीं” चुनें।",
+  "common.required": "ज़रूरी", "common.optional": "वैकल्पिक", "common.back": "← पीछे",
+  "field.amount": "गई राशि (₹)", "field.date": "पैसा कब गया?", "field.utr": "लेनदेन संदर्भ (UTR)",
+  "field.utrHelp": "बैंक SMS या UPI ऐप में लंबी संख्या। न मिले तो बाद में जोड़ें।",
+  "field.alert": "बैंक का SMS कब आया?",
+  "intake.err.missing": "आगे बढ़ने के लिए राशि और पैसा कब गया, यह जोड़ें।",
+  "intake.next": "आगे बढ़ें",
+  "intake.extract": "जाँचने के लिए फ़ील्ड दिखाएँ", "intake.ocr": "मेरा स्क्रीनशॉट पढ़ें (इसी डिवाइस पर)",
+  "intake.uploadLede": "आपका स्क्रीनशॉट इसी फ़ोन पर रहता है। हम इसे यहीं पढ़ते हैं, फिर आप हर जानकारी जाँचते हैं।",
+  "intake.drop.desc": "फ़ोटो या स्क्रीनशॉट · 2 MB तक · कभी अपलोड नहीं होता",
+  "intake.typedLede": "बैंक का SMS चिपकाएँ। हम राशि, तारीख़ और संदर्भ निकालते हैं ताकि आप जाँच सकें। कुछ भी अपने-आप तय नहीं होता।",
+  "intake.footnote": "आपका स्क्रीनशॉट इसी फ़ोन पर रहता है। केवल चिपकाया गया पाठ भेजा जाता है, जानकारी निकालने के लिए।",
+  "intake.noModel": "हम जानकारी अपने-आप नहीं पढ़ सके — यहाँ कोई मॉडल जुड़ा नहीं है। नीचे लिखें, या “मेरा स्क्रीनशॉट पढ़ें” दबाएँ।",
+  "intake.syntheticResult": "ये एक चिह्नित नमूना भुगतान से हैं, असली नहीं। आगे बढ़ने से पहले जाँचें।",
+  "intake.ocrWorking": "इस डिवाइस पर स्क्रीनशॉट पढ़ा जा रहा है…", "intake.ocrDone": "हो गया — नीचे हर जानकारी जाँचें",
+  "intake.ocrFail": "स्क्रीनशॉट नहीं पढ़ा जा सका — कृपया जानकारी लिखें",
+  "intake.referenceOnly": "UPI ID, बैंक और ऐप केवल आपके रिकॉर्ड के लिए हैं; इनसे परिणाम नहीं बदलता।",
+  "intake.imageReady": "स्क्रीनशॉट तैयार। “मेरा स्क्रीनशॉट पढ़ें” दबाएँ।", "intake.fingerprint": "फ़िंगरप्रिंट सहेजा गया",
+  "intake.ocrProgress": "इस डिवाइस पर स्क्रीनशॉट पढ़ा जा रहा है…",
+  "resume.draft": "इस टैब में आपका अधूरा काम है।", "resume.draftButton": "जहाँ छोड़ा था वहीं से जारी रखें",
+  "pr.4": "केवल “केस सहेजें” चुनने पर आपके पुष्टि किए तथ्य (स्क्रीनशॉट कभी नहीं) Amazon DynamoDB में 30 दिन रहते हैं, आपके डिवाइस पर रखी कुंजी से सुरक्षित। बिना सहेजा काम केवल इस ब्राउज़र टैब में रहता है, टैब बंद होने तक।",
+});
+
 const BANK_CLASS_I18N = {
   NO_REPLY_YET: ["No reply yet", "अभी कोई जवाब नहीं"],
   SILENT_PAST_DEADLINE: ["Past deadline — no reply", "निर्धारित समय बीत गया — कोई जवाब नहीं"],
-  REJECTED_NEGLIGENCE: ["Rejected — customer-fault allegation", "खारिज — ग्राहक-दोष का दावा"],
+  REJECTED_NEGLIGENCE: ["Rejected — the bank says it was your fault", "खारिज — बैंक कहता है गलती आपकी थी"],
   REJECTED_NO_REASON: ["Rejected — no reason given", "खारिज — कारण नहीं बताया"],
   REJECTED_WITH_REASON: ["Rejected — reason given", "खारिज — कारण बताया गया"],
   PARTIAL: ["Partial payment", "आंशिक भुगतान"],
@@ -737,8 +818,25 @@ function syntheticProposals() {
     warnings: ["synthetic.fixture", "check.payee_vpa", "check.bank"],
   };
 }
+const FIELD_LABEL_EN = {
+  utr: "Reference (UTR)", amount_paise: "Amount (₹)", txn_at: "Date and time",
+  payee_vpa: "Paid to (UPI ID)", bank: "Bank type", app: "Payment app",
+};
+function warningText(w) {
+  const field = w.replace(/^(ocr\.check\.|check\.|manual\.)/, "");
+  const label = (hi() ? FIELD_LABEL_HI : FIELD_LABEL_EN)[field] || field;
+  if (w === "synthetic.fixture") return hi() ? "यह सिंथेटिक नमूना है, असली भुगतान नहीं।" : "This is a synthetic sample, not a real payment.";
+  if (w === "ocr.untrusted.proposals") return hi() ? "स्क्रीन पढ़ने में गलती हो सकती है — हर मान जाँचें।" : "Reading a screen can make mistakes — check every value.";
+  if (w.startsWith("manual.")) return hi() ? `${label} भरें` : `Fill in: ${label}`;
+  return hi() ? `${label} जाँचें` : `Check: ${label}`;
+}
+const confidenceText = (c) => {
+  const n = Number(c ?? 0);
+  if (n <= 0) return hi() ? "नहीं मिला" : "not found";
+  return n >= 0.85 ? (hi() ? "भरोसा: अधिक" : "confidence: high") : n >= 0.7 ? (hi() ? "भरोसा: मध्यम" : "confidence: medium") : (hi() ? "भरोसा: कम" : "confidence: low");
+};
 const FIELD_LABEL_HI = {
-  utr: "UTR / संदर्भ", amount_paise: "राशि (पैसे)", txn_at: "लेनदेन का समय",
+  utr: "संदर्भ (UTR)", amount_paise: "राशि (₹)", txn_at: "तारीख़ और समय",
   payee_vpa: "प्राप्तकर्ता VPA", bank: "बैंक", app: "ऐप",
 };
 
@@ -773,7 +871,8 @@ async function setUpload(file, synthetic = false) {
   preview.dataset.url = url;
   preview.hidden = false;
   $("#uploadPreviewRow").hidden = false;
-  $("#uploadMeta").textContent = `${file.name} · ${file.size} bytes · SHA-256 ${hex.slice(0, 24)}…`;
+  $("#uploadMeta").textContent = `${file.name} · ${Math.max(1, Math.round(file.size / 1024))} KB · ${t("intake.fingerprint")}`;
+  $("#uploadMeta").title = `SHA-256 ${hex}`;
   state.upload = { name: file.name, type: file.type, size: file.size, sha256: hex, file, synthetic };
   state.extraction = null;
   state.extractionConfirmed = false;
@@ -822,7 +921,11 @@ async function browserOcr(file) {
     });
     await ocrLoad;
   }
-  const result = await window.Tesseract.recognize(file, "eng");
+  const result = await window.Tesseract.recognize(file, "eng", {
+    logger: (m) => {
+      if (m.status === "recognizing text") setStatus(`${t("intake.ocrProgress")} ${Math.round(m.progress * 100)}%`, true);
+    },
+  });
   return result.data.text || "";
 }
 function proposalsFromOcr(text) {
@@ -858,7 +961,7 @@ function renderProposal(proposal, preserve = false) {
   if (preserve) {
     EXTRACT_FIELDS.forEach((key) => {
       const input = $(`[data-extract-field="${key}"]`);
-      if (input) proposal.fields[key] = input.value.trim() || null;
+      if (input) proposal.fields[key] = key === "amount_paise" ? (rupeesToPaise(input.value) || null) : input.value.trim() || null;
     });
   }
   state.extraction = proposal;
@@ -870,24 +973,28 @@ function renderProposal(proposal, preserve = false) {
   for (const key of EXTRACT_FIELDS) {
     const wrap = makeEl("div", "extract-field");
     const head = makeEl("span", "extract-field-head");
-    head.append(makeEl("b", "", hi() ? (FIELD_LABEL_HI[key] || key) : key), document.createTextNode(" "),
-      makeEl("span", "confidence", `confidence ${Number(proposal.confidence[key] ?? 0).toFixed(2)}`));
+    head.append(makeEl("b", "", (hi() ? FIELD_LABEL_HI : FIELD_LABEL_EN)[key] || key), document.createTextNode(" "),
+      makeEl("span", "confidence", confidenceText(proposal.confidence[key])));
     wrap.append(head);
     const label = makeEl("label", "form-field");
-    label.append(makeEl("span", "", hi() ? (FIELD_LABEL_HI[key] || key) : key));
+    label.append(makeEl("span", "sr-only", (hi() ? FIELD_LABEL_HI : FIELD_LABEL_EN)[key] || key));
     const input = makeEl("input");
     input.dataset.extractField = key;
-    input.type = key === "amount_paise" ? "number" : key === "txn_at" ? "datetime-local" : "text";
-    input.value = proposal.fields[key] ?? "";
-    input.min = key === "amount_paise" ? "1" : "";
+    input.type = key === "txn_at" ? "datetime-local" : "text";
+    if (key === "amount_paise") input.inputMode = "decimal";
+    const raw = proposal.fields[key];
+    input.value = key === "amount_paise" && raw !== null && raw !== undefined && raw !== "" ? String(Number(raw) / 100) : raw ?? "";
     if (state.helper) input.disabled = true;
-    input.oninput = () => { proposal.fields[key] = input.value.trim() || null; };
+    input.oninput = () => {
+      const v = input.value.trim();
+      proposal.fields[key] = key === "amount_paise" ? (v ? rupeesToPaise(v) || null : null) : v || null;
+    };
     label.append(input);
     wrap.append(label);
     card.append(wrap);
   }
   const warnings = makeEl("ul", "warning-list");
-  for (const warning of proposal.warnings) warnings.append(makeEl("li", "", warning));
+  for (const warning of proposal.warnings) warnings.append(makeEl("li", "", warningText(warning)));
   card.append(warnings);
   card.append(makeEl("p", "hint", t("intake.referenceOnly")));
   const confirm = makeEl("button", "button primary btn btn-primary", t("intake.confirmFields"));
@@ -904,6 +1011,8 @@ async function suggestFields(useOcr = false) {
   if (!state.upload) { setStatus(t("intake.noFile")); return; }
   if (useOcr) {
     setStatus(t("intake.ocrWorking"), true);
+    $("#uploadPreviewRow").classList.add("scanning");
+    $("#extractResult").innerHTML = '<div class="skeleton-card" aria-hidden="true"><span></span><span></span><span></span></div>';
     try {
       renderProposal(proposalsFromOcr(await browserOcr(state.upload.file)));
       state.extractionSource = "ocr";
@@ -911,6 +1020,8 @@ async function suggestFields(useOcr = false) {
     } catch {
       renderProposal(emptyProposal());
       setStatus(t("intake.ocrFail"));
+    } finally {
+      $("#uploadPreviewRow").classList.remove("scanning");
     }
     return;
   }
@@ -942,13 +1053,14 @@ async function parseHindiText() {
 function confirmFields() {
   const values = Object.fromEntries(EXTRACT_FIELDS.map((key) =>
     [key, $(`[data-extract-field="${key}"]`)?.value?.trim() ?? ""]));
-  const amount = Number(values.amount_paise);
-  if (Number.isFinite(amount) && amount > 0) $("#inAmount").value = String(amount / 100);
+  const amount = rupeesToPaise(values.amount_paise);
+  if (amount > 0) { $("#inAmount").value = String(amount / 100); values.amount_paise = amount; }
   if (values.txn_at) $("#inDate").value = values.txn_at;
   if (values.utr) $("#inUtr").value = values.utr;
   const bankSelect = $("#inBank");
   if (values.bank && [...bankSelect.options].some((o) => o.value === values.bank)) bankSelect.value = values.bank;
   state.extractionConfirmed = true;
+  $("#extractResult .field-card")?.classList.add("confirmed");
   state.extraction = { ...state.extraction, fields: values, user_confirmed: true };
   $("#factsConfirmed").checked = true;
   renderIntakeProgress();
@@ -1027,14 +1139,26 @@ $("#toQuestions").onclick = () => {
   const dt = $("#inDate").value;
   const utr = $("#inUtr").value.trim();
   $("#intakeError").hidden = true;
-  if (!amount || !dt || !utr) { setIntakeMode("manual"); fail("#intakeError", "intake.err.missing"); $(amount ? (dt ? "#inUtr" : "#inDate") : "#inAmount").focus(); return; }
+  if (!amount || !dt) { setIntakeMode("manual"); fail("#intakeError", "intake.err.missing"); $(amount ? "#inDate" : "#inAmount").focus(); return; }
   if (dt > nowLocal()) { setIntakeMode("manual"); fail("#intakeError", "intake.err.future"); $("#inDate").focus(); return; }
   state.amountPaise = amount;
   state.txnDate = dt.slice(0, 16);
   state.alertDate = $("#inAlert").value;
   state.utr = utr;
+  updateQuestions();
   show("questions");
 };
+/* Ask only what the rules need for this case. */
+function updateQuestions() {
+  const fault = $("input[name=fault]:checked")?.value ?? "unknown";
+  const r2027 = state.txnDate >= "2027-01-01";
+  $("#qAccount").hidden = !(fault === "third_party" || fault === "unknown");
+  $("#qAbout").hidden = !(r2027 && (fault === "customer" || fault === "unknown"));
+  $("#ncrpDetails").hidden = $("input[name=didNcrp]:checked")?.value !== "yes";
+  $("#bankDetails").hidden = $("input[name=didBank]:checked")?.value !== "yes";
+}
+$$("input[name=fault], input[name=didNcrp], input[name=didBank]").forEach((el) => el.addEventListener("change", updateQuestions));
+$("#backToIntake").onclick = () => show("intake");
 $("#useSample").onclick = () => {
   $("#inAmount").value = String(SAMPLE.rupees);
   $("#inDate").value = sampleWhen();
@@ -1046,18 +1170,24 @@ $("#useSample").onclick = () => {
 /* Build the confirmed case. Extracted values that the user changed stay as open candidates
    with their source, so the workspace can show the disagreement instead of hiding it. */
 function buildCase() {
-  const ack = $("#inAck").value.replace(/\D/g, "");
-  if ($("#inAck").value.trim() && ack.length !== 14) return { error: "q.err.ack" };
-  const ncrp = $("#inNcrpAt").value, bank = $("#inBankAt").value;
+  const didNcrp = $("input[name=didNcrp]:checked")?.value === "yes";
+  const didBank = $("input[name=didBank]:checked")?.value === "yes";
+  const ack = didNcrp ? $("#inAck").value.replace(/\D/g, "") : "";
+  if (didNcrp && $("#inAck").value.trim() && ack.length !== 14) return { error: "q.err.ack" };
+  const ncrp = didNcrp ? $("#inNcrpAt").value : "", bank = didBank ? $("#inBankAt").value : "";
+  if (didNcrp && !ncrp) return { error: "q.err.ncrpTime" };
+  if (didBank && !bank) return { error: "q.err.bankTime" };
   if ((ncrp && ncrp > nowLocal()) || (bank && bank > nowLocal())) return { error: "q.err.future" };
   const used = $("#inUsed").value;
-  const ref = state.utr.trim().toUpperCase();
+  const ref = state.utr.trim().toUpperCase() || "PAYMENT-1";
   const occurredAt = toIso(state.txnDate);
   const facts = {
     transactions: [{ id: ref, occurredAt, amountPaise: state.amountPaise, bankAlertAt: toIso(state.alertDate) }],
-    bankCategory: $("#inBank").value, accountType: $("#inAccount").value, holderType: $("#inHolder").value,
+    bankCategory: $("#inBank").value,
+    accountType: $("#qAccount").hidden ? "unknown" : $("#inAccount").value,
+    holderType: $("#qAbout").hidden ? "unknown" : $("#inHolder").value,
     fault: $("input[name=fault]:checked")?.value ?? "unknown",
-    compensationUsedBefore: used === "null" ? null : used === "true",
+    compensationUsedBefore: $("#qAbout").hidden || used === "null" ? null : used === "true",
     reportedToNcrpAt: toIso(ncrp), ncrpAckNumber: ack || null, reportedToBankAt: toIso(bank),
   };
   const at = toIso(nowLocal());
@@ -1081,7 +1211,7 @@ function buildCase() {
   for (const k of ["reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt"]) if (facts[k]) prov[W.provKey(k, null)] = "manual";
   model.provenance = prov;
   model.candidates = candidates;
-  model.txnMeta = { [ref]: { group: "A", payee: ex.payee_vpa || null } };
+  model.txnMeta = { [ref]: { group: "A", payee: ex.payee_vpa || null, ...(state.utr.trim() ? {} : { noRef: true }) } };
   if (state.upload) model.files = [{ name: state.upload.name, sha256: state.upload.sha256, kind: "screenshot", at }];
   return { model };
 }
@@ -1097,7 +1227,7 @@ $("#ocrFields").onclick = () => { void suggestFields(true); };
 $("#parseHindi").onclick = () => { void parseHindiText(); };
 $("#screenshotFile").onchange = (e) => { void setUpload(e.target.files?.[0]); };
 $("#resetCase").onclick = async () => { await forgetCase(); location.reload(); };
-$("#resumeCase").onclick = () => { void resumeOrIntake(); };
+$("#resumeCase").onclick = () => { if ($("#resumeCase").dataset.mode === "draft") resumeDraft(); else void resumeOrIntake(); };
 
 $("#langToggle").onclick = () => setLang(hi() ? "en" : "hi");
 const drop = $("#uploadDrop");
@@ -1126,6 +1256,13 @@ show("act");
 void initHelper().finally(() => {
   applyHelperMode();
   if (!state.helper && savedCaseRef()) $("#resumeBanner").hidden = false;
+  else if (!state.helper && draftAvailable()) {
+    $("#resumeBanner").hidden = false;
+    $("#resumeBanner [data-i18n='resume.text']").dataset.i18n = "resume.draft";
+    $("#resumeCase").dataset.i18n = "resume.draftButton";
+    $("#resumeCase").dataset.mode = "draft";
+    renderI18n();
+  }
   const revealables = $$(".reveal-on-scroll");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
     revealables.forEach((el) => el.classList.add("in-view"));

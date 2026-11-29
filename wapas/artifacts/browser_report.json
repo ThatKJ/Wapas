@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:59270",
+  "base": "http://127.0.0.1:61920",
   "desktop": [
     {
       "step": "act",
@@ -19,12 +19,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "PROTECTIONS ON YOUR CONFIRMED FACTS\nFull reversal (zero liability) · third-party breach\nDepends on facts\n₹18,400\n2017 circular\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
+      "verdict": "YOUR SITUATION\nYou bear no loss — full reversal · third-party breach\nDepends on missing details\n₹18,400\nCurrent RBI rules\n\nIf the bank accepts these facts, you should not carry this loss. This still depends on details we don't have yet.\n\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
       "screenshot": "artifacts/screenshots/desktop-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides 2017 circular · now shown Conditions met · bank decides\nCapped liability 2017 circular · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
+      "diff": "What changes, and why\nYou bear no loss — full reversal · third-party breach Current RBI rules\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nThe bank's own policy decides Current RBI rules · now shown Applies to you · bank decides\nYour share of the loss is capped Current RBI rules · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/desktop-05-counterfactual.png"
     },
     {
@@ -34,7 +34,7 @@
     {
       "step": "bank_reply",
       "class": "REJECTED_NEGLIGENCE",
-      "label": "Rejected — customer-fault allegation",
+      "label": "Rejected — the bank says it was your fault",
       "screenshot": "artifacts/screenshots/desktop-06b-bank-reply.png"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "step": "packet",
-      "length": 1811,
+      "length": 1944,
       "screenshot": "artifacts/screenshots/desktop-08-packet.png"
     },
     {
@@ -57,7 +57,7 @@
     },
     {
       "step": "hindi",
-      "label": "खारिज — ग्राहक-दोष का दावा",
+      "label": "खारिज — बैंक कहता है गलती आपकी थी",
       "screenshot": "artifacts/screenshots/desktop-10-hindi.png"
     },
     {
@@ -84,12 +84,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "PROTECTIONS ON YOUR CONFIRMED FACTS\nFull reversal (zero liability) · third-party breach\nDepends on facts\n₹18,400\n2017 circular\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
+      "verdict": "YOUR SITUATION\nYou bear no loss — full reversal · third-party breach\nDepends on missing details\n₹18,400\nCurrent RBI rules\n\nIf the bank accepts these facts, you should not carry this loss. This still depends on details we don't have yet.\n\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
       "screenshot": "artifacts/screenshots/mobile-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides 2017 circular · now shown Conditions met · bank decides\nCapped liability 2017 circular · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
+      "diff": "What changes, and why\nYou bear no loss — full reversal · third-party breach Current RBI rules\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nThe bank's own policy decides Current RBI rules · now shown Applies to you · bank decides\nYour share of the loss is capped Current RBI rules · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/mobile-05-counterfactual.png"
     },
     {
@@ -99,7 +99,7 @@
     {
       "step": "bank_reply",
       "class": "REJECTED_NEGLIGENCE",
-      "label": "Rejected — customer-fault allegation",
+      "label": "Rejected — the bank says it was your fault",
       "screenshot": "artifacts/screenshots/mobile-06b-bank-reply.png"
     },
     {
@@ -108,7 +108,7 @@
     },
     {
       "step": "packet",
-      "length": 1811,
+      "length": 1944,
       "screenshot": "artifacts/screenshots/mobile-08-packet.png"
     },
     {
@@ -122,7 +122,7 @@
     },
     {
       "step": "hindi",
-      "label": "खारिज — ग्राहक-दोष का दावा",
+      "label": "खारिज — बैंक कहता है गलती आपकी थी",
       "screenshot": "artifacts/screenshots/mobile-10-hindi.png"
     },
     {

@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:59371",
+  "base": "http://127.0.0.1:62041",
   "viewports": {
     "375": {
       "steps": [
@@ -80,7 +80,7 @@
       },
       "states": {
         "loading": "Checking locally…",
-        "no_model": "No model is configured; no field was read automatically. Enter the fields below, or use OCR on your device.",
+        "no_model": "We could not read details automatically — no model is connected here. Type them below, or tap “Read my screenshot”.",
         "error": "Choose an image or enter text first."
       }
     },
@@ -163,7 +163,7 @@
       },
       "states": {
         "loading": "Checking locally…",
-        "no_model": "No model is configured; no field was read automatically. Enter the fields below, or use OCR on your device.",
+        "no_model": "We could not read details automatically — no model is connected here. Type them below, or tap “Read my screenshot”.",
         "error": "Choose an image or enter text first."
       }
     },
@@ -246,7 +246,7 @@
       },
       "states": {
         "loading": "Checking locally…",
-        "no_model": "No model is configured; no field was read automatically. Enter the fields below, or use OCR on your device.",
+        "no_model": "We could not read details automatically — no model is connected here. Type them below, or tap “Read my screenshot”.",
         "error": "Choose an image or enter text first."
       }
     }

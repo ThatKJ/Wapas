@@ -187,7 +187,7 @@ def main() -> int:
             page.wait_for_timeout(100)
             no_model = page.locator("#uploadStatus").inner_text()
             if "मॉडल" not in no_model and "model" not in no_model:
-                note(f"{width}px", f"no-model state missing: {no_model!r}")
+                note(f"{width}px", f"no-model state missing model explanation: {no_model!r}")
             bad = ART / "invalid-upload.txt"
             bad.write_text("not an image", encoding="utf-8")
             page.locator("#screenshotFile").set_input_files(str(bad))

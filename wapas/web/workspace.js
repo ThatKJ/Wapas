@@ -5,8 +5,11 @@ import { classifyBankReply } from "./engine/bank_reply.js";
 import * as W from "./engine/workspace.js";
 
 const CASE_KEY = "wapas-case";
+const DRAFT_KEY = "wapas-draft";   // sessionStorage: this tab only, gone when the tab closes
 const MODULES = ["overview", "twin", "evidence", "transactions", "strategy", "bank", "appeals", "deadlines", "family", "packet"];
-const BOTTOM = ["overview", "twin", "strategy", "evidence", "packet"];
+const CORE = ["overview", "strategy", "evidence", "appeals", "packet"];
+const MORE = ["twin", "bank", "transactions", "deadlines", "family"];
+const BOTTOM = ["overview", "strategy", "evidence", "appeals", "packet"];
 
 let ctx = null;            // helpers from app.js
 let model = null;          // confirmed case
@@ -25,11 +28,12 @@ let pendingEvidence = null;
 
 /* ───────────── text ───────────── */
 const S = {
-  "nav.overview": ["Overview", "सारांश"], "nav.twin": ["Digital Twin", "डिजिटल ट्विन"], "nav.evidence": ["Evidence", "सबूत"],
-  "nav.transactions": ["Transactions", "लेनदेन"], "nav.strategy": ["Strategy", "रणनीति"], "nav.bank": ["Bank replies", "बैंक जवाब"],
-  "nav.appeals": ["Appeal Studio", "अपील स्टूडियो"], "nav.deadlines": ["Deadlines", "समय सीमाएँ"], "nav.family": ["Family Assist", "परिवार सहायता"],
-  "nav.packet": ["Case packet", "केस पैकेट"], "nav.privacy": ["Privacy & settings", "गोपनीयता और सेटिंग"],
-  "ws.eyebrow": ["Recovery workspace", "रिकवरी वर्कस्पेस"],
+  "nav.overview": ["My case", "मेरा केस"], "nav.twin": ["What if?", "अगर ऐसा हो तो?"], "nav.evidence": ["Check my evidence", "मेरे सबूत जाँचें"],
+  "nav.transactions": ["My payments", "मेरे भुगतान"], "nav.strategy": ["What to do next", "आगे क्या करें"], "nav.bank": ["Understand bank reply", "बैंक का जवाब समझें"],
+  "nav.appeals": ["Write a complaint", "शिकायत लिखें"], "nav.deadlines": ["Important dates", "ज़रूरी तारीख़ें"], "nav.family": ["Get family help", "परिवार की मदद लें"],
+  "nav.packet": ["My documents", "मेरे दस्तावेज़"], "nav.privacy": ["Privacy & settings", "गोपनीयता और सेटिंग"],
+  "nav.more": ["More tools", "और टूल"],
+  "ws.eyebrow": ["Wapas · my case", "वापस · मेरा केस"],
   "ws.title": ["Your recovery case", "आपका रिकवरी केस"],
   "ws.synthetic": ["Synthetic demo case — not real data", "सिंथेटिक डेमो केस — असली डेटा नहीं"],
   "ws.readonly": ["Read-only helper view", "केवल-पढ़ने वाला सहायक दृश्य"],
@@ -42,39 +46,49 @@ const S = {
   "save.hint": ["Saving stores confirmed facts (never screenshots) in the Wapas case store on AWS for 30 days. The key stays on this device.", "सहेजने पर पुष्टि किए तथ्य (स्क्रीनशॉट कभी नहीं) AWS पर Wapas केस स्टोर में 30 दिन रहते हैं। कुंजी इसी डिवाइस पर रहती है।"],
   "save.delete": ["Delete saved case", "सहेजा केस हटाएँ"],
   "save.deleted": ["Saved case deleted.", "सहेजा केस हटा दिया गया।"],
-  "status.likely": ["Conditions met · bank decides", "शर्तें पूरी · निर्णय बैंक का"],
-  "status.conditional": ["Depends on facts", "तथ्यों पर निर्भर"],
-  "status.window_closed": ["Window missed", "समय-सीमा निकल गई"],
+  "status.likely": ["Applies to you · bank decides", "आप पर लागू · निर्णय बैंक का"],
+  "status.conditional": ["Depends on missing details", "बाकी जानकारी पर निर्भर"],
+  "status.window_closed": ["Time limit passed", "समय-सीमा निकल गई"],
   "status.not_applicable": ["Does not apply", "लागू नहीं"],
   "status.guidance": ["Always available", "हमेशा उपलब्ध"],
-  "status.unsupported": ["Outside verified coverage", "सत्यापित दायरे से बाहर"],
+  "status.unsupported": ["We can't check this case", "हम इस केस की जाँच नहीं कर सकते"],
+  "status.failedOne": ["One requirement is already not met", "एक शर्त पहले ही पूरी नहीं हुई"],
   "dl.upcoming": ["Upcoming", "आने वाली"], "dl.met": ["Met", "पूरी हुई"], "dl.missed": ["Missed", "चूक गई"], "dl.pending_event": ["Starts when reported", "रिपोर्ट पर शुरू"],
-  "kind.zero_liability": ["Full reversal (zero liability)", "पूरी वापसी (शून्य देयता)"],
-  "kind.limited_liability": ["Capped liability", "सीमित देयता"],
-  "kind.bank_policy": ["Bank's board-approved policy decides", "बैंक की नीति तय करेगी"],
-  "kind.customer_liable": ["Customer bears loss until reported", "रिपोर्ट तक नुकसान ग्राहक का"],
-  "kind.compensation": ["Small-value compensation (85%, up to ₹25,000)", "छोटी राशि का मुआवज़ा (85%, अधिकतम ₹25,000)"],
-  "kind.post_report_reversal": ["Debits after reporting are the bank's", "रिपोर्ट के बाद के डेबिट बैंक के"],
-  "kind.freeze_restoration": ["Freeze and Money Restoration", "फ्रीज़ और धन वापसी"],
-  "kind.ombudsman": ["RBI Ombudsman", "RBI लोकपाल"],
-  "kind.bank_waiver": ["Discretionary waiver", "विवेकाधीन छूट"],
+  "kind.zero_liability": ["You bear no loss — full reversal", "आपका कोई नुकसान नहीं — पूरी वापसी"],
+  "kind.limited_liability": ["Your share of the loss is capped", "आपके नुकसान की सीमा तय"],
+  "kind.bank_policy": ["The bank's own policy decides", "बैंक की अपनी नीति तय करेगी"],
+  "kind.customer_liable": ["You bear the loss until you tell the bank", "बैंक को बताने तक नुकसान आपका"],
+  "kind.compensation": ["Part-compensation: 85%, up to ₹25,000", "आंशिक मुआवज़ा: 85%, अधिकतम ₹25,000"],
+  "kind.post_report_reversal": ["Money taken after you reported is the bank's", "रिपोर्ट के बाद गया पैसा बैंक की ज़िम्मेदारी"],
+  "kind.freeze_restoration": ["Freeze the money and claim it back", "पैसा फ्रीज़ कराएँ और वापस माँगें"],
+  "kind.ombudsman": ["Complain to the RBI Ombudsman (free)", "RBI लोकपाल से शिकायत (निःशुल्क)"],
+  "kind.bank_waiver": ["Ask the bank to waive your loss", "बैंक से नुकसान माफ़ करने को कहें"],
   "variant.bank": ["bank's fault", "बैंक की गलती"], "variant.third_party": ["third-party breach", "तीसरे पक्ष की चूक"],
-  "regime.R2017": ["2017 circular", "2017 परिपत्र"], "regime.R2027": ["2027 Directions", "2027 निर्देश"],
-  "money.total": ["Disputed", "विवादित"], "money.recovered": ["Recovered", "वापस मिला"], "money.outstanding": ["Outstanding", "शेष"],
-  "ov.atlas": ["Recovery Atlas", "रिकवरी एटलस"],
-  "ov.atlasLede": ["Four official routes. Wapas tracks where you are on each; it never replaces them.", "चार आधिकारिक रास्ते। Wapas हर रास्ते पर आपकी स्थिति दिखाता है; उनकी जगह नहीं लेता।"],
+  "regime.R2017": ["Current RBI rules", "वर्तमान RBI नियम"], "regime.R2027": ["New RBI rules (2027)", "नए RBI नियम (2027)"],
+  "money.total": ["Money lost", "गया पैसा"], "money.recovered": ["Got back so far", "अब तक वापस मिला"], "money.outstanding": ["Still to recover", "अभी वापस पाना है"],
+  "ov.atlas": ["Where your case stands", "आपका केस कहाँ है"],
+  "ov.atlasLede": ["The four official places to get help. Wapas shows where you are on each — it does not replace them.", "मदद के चार आधिकारिक रास्ते। Wapas हर रास्ते पर आपकी स्थिति दिखाता है — उनकी जगह नहीं लेता।"],
   "leg.1930": ["Cybercrime report", "साइबर अपराध रिपोर्ट"], "leg.bank": ["Bank complaint", "बैंक शिकायत"],
-  "leg.restore": ["Freeze & restoration", "फ्रीज़ और वापसी"], "leg.ombudsman": ["RBI Ombudsman", "RBI लोकपाल"],
-  "ov.next": ["Next actions", "अगले कदम"], "ov.protections": ["Protections on your confirmed facts", "पुष्टि किए तथ्यों पर सुरक्षा"],
+  "leg.restore": ["Get frozen money back", "फ्रीज़ पैसा वापस"], "leg.ombudsman": ["RBI Ombudsman", "RBI लोकपाल"],
+  "ov.next": ["You can also do now", "आप अभी यह भी कर सकते हैं"], "ov.protections": ["What the rules say for you", "नियम आपके लिए क्या कहते हैं"],
+  "ov.nextStep": ["Your next step", "आपका अगला कदम"], "ov.situation": ["Your situation", "आपकी स्थिति"],
+  "ov.allDone": ["Nothing urgent right now. Keep your documents ready and check Important dates.", "अभी कुछ ज़रूरी नहीं। दस्तावेज़ तैयार रखें और ज़रूरी तारीख़ें देखें।"],
+  "ov.tools": ["Helpful tools for your situation", "आपकी स्थिति के लिए उपयोगी टूल"],
+  "tool.twin": ["See how timing changes your options", "देखें कि समय से आपके विकल्प कैसे बदलते हैं"],
+  "tool.bank": ["The bank replied? Find out what it means", "बैंक ने जवाब दिया? उसका मतलब जानें"],
+  "tool.family": ["Let a family member see your case", "परिवार के किसी सदस्य को केस दिखाएँ"],
+  "tool.transactions": ["More than one payment? Add them here", "एक से ज़्यादा भुगतान? यहाँ जोड़ें"],
+  "tool.deadlines": ["See every date and add it to your calendar", "हर तारीख़ देखें और कैलेंडर में जोड़ें"],
+  "ov.moreDetail": ["Rules in detail", "नियम विस्तार से"], "ov.changeAnswers": ["Change my answers", "मेरे जवाब बदलें"],
   "ov.always": ["Always available", "हमेशा उपलब्ध"], "ov.readiness": ["Case readiness", "केस की तैयारी"],
   "ov.readinessNote": ["Measures how complete your information is — not your chance of getting money back.", "यह जानकारी की पूर्णता मापता है — पैसे वापस मिलने की संभावना नहीं।"],
-  "ov.details": ["Case details", "केस विवरण"], "ov.changes": ["What changed", "क्या बदला"],
+  "ov.details": ["Case details", "केस विवरण"], "ov.changes": ["Case updates", "केस अपडेट"],
   "ov.noChanges": ["No changes yet. Edits, new evidence and bank replies appear here with their effect.", "अभी कोई बदलाव नहीं। संपादन, नए सबूत और बैंक जवाब अपने असर के साथ यहाँ दिखेंगे।"],
   "ov.guarantee": ["Wapas shows which rules may apply. The bank decides; no refund is guaranteed.", "Wapas दिखाता है कौन-से नियम लागू हो सकते हैं। निर्णय बैंक का है; वापसी की गारंटी नहीं।"],
-  "ov.conditions": ["Why", "क्यों"],
-  "ov.provisional": ["{n} disputed fact(s) affect this assessment. Outcomes marked “depends on a disputed fact” are provisional until you resolve them.", "{n} विवादित तथ्य इस आकलन को प्रभावित करते हैं। “विवादित तथ्य पर निर्भर” चिह्नित परिणाम तब तक अस्थायी हैं जब तक आप उन्हें हल न करें।"],
-  "ov.resolve": ["Resolve in Evidence", "सबूत में हल करें"],
-  "ov.disputed": ["Depends on a disputed fact", "विवादित तथ्य पर निर्भर"],
+  "ov.conditions": ["Why", "क्यों"], "ov.source": ["Rule source", "नियम का स्रोत"],
+  "ov.provisional": ["Your documents disagree on {n} detail(s) that could change the result. Choose the right value to be sure.", "आपके दस्तावेज़ {n} बात(ों) पर असहमत हैं जो परिणाम बदल सकती हैं। पक्का करने के लिए सही मान चुनें।"],
+  "ov.resolve": ["Check my evidence", "मेरे सबूत जाँचें"],
+  "ov.disputed": ["Check your evidence first", "पहले सबूत जाँचें"],
   "ov.record": ["Record when", "समय दर्ज करें"], "ov.saveTime": ["Save", "सहेजें"], "ov.markDone": ["Mark done", "पूरा हुआ"],
   "ov.ackPlaceholder": ["14-digit number", "14 अंकों की संख्या"],
   "ov.open": ["Open", "खोलें"],
@@ -93,9 +107,9 @@ const S = {
   "chg.none": ["No rule outcome changed.", "किसी नियम का परिणाम नहीं बदला।"],
   "chg.next": ["Next action", "अगला कदम"], "chg.gapAdded": ["Now needed", "अब ज़रूरी"], "chg.gapRemoved": ["No longer needed", "अब ज़रूरी नहीं"],
   "chg.added": ["now shown", "अब दिख रहा"], "chg.removed": ["no longer applies", "अब लागू नहीं"],
-  "twin.title": ["Recovery Digital Twin", "रिकवरी डिजिटल ट्विन"],
-  "twin.lede": ["Change any fact and watch the engine recompute. Your confirmed case is never modified.", "कोई भी तथ्य बदलें और इंजन को दोबारा गणना करते देखें। आपका पुष्टि किया केस कभी नहीं बदलता।"],
-  "twin.chip": ["Simulation — confirmed facts unchanged", "सिमुलेशन — पुष्टि किए तथ्य नहीं बदले"],
+  "twin.title": ["What if?", "अगर ऐसा हो तो?"],
+  "twin.lede": ["Try a different date or detail and see what changes, and why. Your real case is never changed.", "कोई दूसरी तारीख़ या जानकारी आज़माएँ और देखें क्या बदलता है और क्यों। आपका असली केस कभी नहीं बदलता।"],
+  "twin.chip": ["Practice mode — your case is unchanged", "अभ्यास मोड — आपका केस नहीं बदला"],
   "twin.future": ["Future regulatory simulation", "भविष्य के नियमों का सिमुलेशन"],
   "twin.futureLabel": ["Same facts under the 2027 Directions", "यही तथ्य 2027 निर्देशों के अंतर्गत"],
   "twin.futureNote": ["Dates move forward by {y} year(s) so every transaction falls on or after 1 Jan 2027. Not your current legal position.", "तारीख़ें {y} वर्ष आगे जाती हैं ताकि हर लेनदेन 1 जनवरी 2027 या उसके बाद हो। यह आपकी वर्तमान कानूनी स्थिति नहीं है।"],
@@ -106,14 +120,14 @@ const S = {
   "twin.reply": ["Bank response", "बैंक का जवाब"], "twin.replyNote": ["Changes next steps only — no rule models a bank's reply.", "केवल अगले कदम बदलते हैं — कोई नियम बैंक के जवाब को मॉडल नहीं करता।"],
   "reply.none": ["Pending", "लंबित"], "reply.rejected": ["Rejected", "अस्वीकृत"], "reply.partial": ["Partial refund", "आंशिक वापसी"],
   "twin.reset": ["Reset to confirmed facts", "पुष्टि किए तथ्यों पर लौटें"],
-  "twin.current": ["Confirmed case", "पुष्टि किया केस"], "twin.hypo": ["Hypothetical", "काल्पनिक"],
+  "twin.current": ["Your real case", "आपका असली केस"], "twin.hypo": ["If things were different", "अगर ऐसा होता"],
   "twin.changes": ["What changes, and why", "क्या बदलता है, और क्यों"],
   "twin.move": ["Tap a day to move", "दिन चुनकर बदलें"], "twin.moveBank": ["bank report", "बैंक रिपोर्ट"], "twin.moveNcrp": ["1930 report", "1930 रिपोर्ट"],
   "twin.day": ["Day {d}", "दिन {d}"], "twin.today": ["Today", "आज"], "twin.txn": ["Fraud", "धोखाधड़ी"],
   "twin.alertMark": ["Alert", "अलर्ट"], "twin.bankMark": ["Bank", "बैंक"], "twin.ncrpMark": ["1930", "1930"],
   "twin.deadlines": ["Deadlines", "समय सीमाएँ"],
-  "ev.title": ["Evidence Intelligence", "सबूत विश्लेषण"],
-  "ev.lede": ["Every fact keeps its source. When sources disagree, Wapas runs the engine on each value and shows whether it matters.", "हर तथ्य का स्रोत दर्ज रहता है। स्रोत असहमत हों तो Wapas हर मान पर इंजन चलाकर दिखाता है कि इससे फ़र्क पड़ता है या नहीं।"],
+  "ev.title": ["Check my evidence", "मेरे सबूत जाँचें"],
+  "ev.lede": ["We remember where each detail came from. If your screenshot, SMS or memory disagree, we check whether it changes anything — and you choose the right value.", "हम याद रखते हैं कि हर जानकारी कहाँ से आई। अगर स्क्रीनशॉट, SMS या आपकी याद अलग हों, तो हम जाँचते हैं कि इससे फ़र्क पड़ता है या नहीं — और सही मान आप चुनते हैं।"],
   "ev.add": ["Add evidence", "सबूत जोड़ें"], "ev.source": ["What is it?", "यह क्या है?"],
   "src.text": ["Transaction SMS or message", "लेनदेन SMS या संदेश"], "src.bank_reply": ["Message from the bank", "बैंक का संदेश"], "src.ack": ["1930 / NCRP acknowledgement", "1930 / NCRP पावती"],
   "ev.paste": ["Paste the text", "पाठ चिपकाएँ"], "ev.read": ["Read evidence", "सबूत पढ़ें"],
@@ -122,13 +136,13 @@ const S = {
   "ev.addSelected": ["Add as unconfirmed evidence", "अपुष्ट सबूत के रूप में जोड़ें"],
   "ev.forTxn": ["For transaction", "लेनदेन के लिए"],
   "ev.newRef": ["Reference {r} is not in this case. Add it as a new transaction in Transactions.", "संदर्भ {r} इस केस में नहीं है। इसे लेनदेन में नए लेनदेन के रूप में जोड़ें।"],
-  "ev.contradictions": ["Disputed facts", "विवादित तथ्य"], "ev.noContradictions": ["No disagreements between your sources.", "आपके स्रोतों में कोई असहमति नहीं।"],
+  "ev.contradictions": ["Details that don't match", "जो जानकारी मेल नहीं खाती"], "ev.noContradictions": ["Everything matches. Nothing to fix.", "सब मेल खाता है। कुछ ठीक नहीं करना।"],
   "ev.use": ["Use {v}", "{v} मानें"], "ev.confirmed": ["currently confirmed", "अभी पुष्टि"],
-  "impact.pathway": ["Changes which recovery routes apply", "लागू रिकवरी रास्ते बदलता है"],
-  "impact.deadline": ["Changes a deadline", "समय सीमा बदलता है"],
-  "impact.amount": ["Changes an amount", "राशि बदलता है"],
-  "impact.information": ["More information is required", "और जानकारी चाहिए"],
-  "impact.none": ["No rule outcome changes — documents still need the right value", "किसी नियम का परिणाम नहीं बदलता — दस्तावेज़ों में सही मान चाहिए"],
+  "impact.pathway": ["This changes what you can claim", "इससे बदलता है कि आप क्या माँग सकते हैं"],
+  "impact.deadline": ["This changes a date you must meet", "इससे ज़रूरी तारीख़ बदलती है"],
+  "impact.amount": ["This changes the amount", "इससे राशि बदलती है"],
+  "impact.information": ["We need one more detail", "हमें एक और जानकारी चाहिए"],
+  "impact.none": ["Your options stay the same — but your complaint must use the right value", "आपके विकल्प वही रहेंगे — पर शिकायत में सही मान होना चाहिए"],
   "ev.affects": ["Affects", "प्रभावित"],
   "ev.provenance": ["Where each fact came from", "हर तथ्य कहाँ से आया"],
   "ev.corroborated": ["Corroborated", "पुष्ट"], "ev.single": ["Single source", "एक स्रोत"], "ev.disputed": ["Disputed", "विवादित"],
@@ -145,7 +159,7 @@ const S = {
   "issue.future.reportedToNcrpAt": ["The 1930 report is dated in the future.", "1930 रिपोर्ट की तारीख़ भविष्य की है।"],
   "issue.future.bankRespondedAt": ["The bank reply is dated in the future.", "बैंक जवाब की तारीख़ भविष्य की है।"],
   "issue.format.ncrpAckNumber": ["The acknowledgement number should have 14 digits.", "पावती संख्या 14 अंकों की होनी चाहिए।"],
-  "tx.title": ["Transaction Investigation", "लेनदेन जाँच"],
+  "tx.title": ["My payments", "मेरे भुगतान"],
   "tx.lede": ["Each payment is assessed under its own rules. Totals never double count.", "हर भुगतान का आकलन उसके अपने नियमों से होता है। कुल राशि दो बार नहीं गिनी जाती।"],
   "tx.sequence": ["Sequence", "क्रम"], "tx.after": ["+{m} min after previous", "पिछले से +{m} मिनट"],
   "tx.dupe": ["Possible duplicate of {r} (same amount within two minutes). Remove one if it is the same payment.", "{r} का संभावित दोहराव (दो मिनट में समान राशि)। यदि एक ही भुगतान है तो एक हटाएँ।"],
@@ -158,29 +172,29 @@ const S = {
   "tx.refund": ["Record money already returned", "पहले से लौटाई राशि दर्ज करें"], "tx.refundBtn": ["Record refund", "वापसी दर्ज करें"],
   "tx.refNote": ["To correct a reference, remove the transaction and add it again.", "संदर्भ सुधारने के लिए लेनदेन हटाकर फिर जोड़ें।"],
   "tx.groups": ["Groups", "समूह"], "tx.mixed": ["This case mixes the 2017 circular and the 2027 Directions. Each payment is assessed separately; compensation is never aggregated across rules.", "इस केस में 2017 परिपत्र और 2027 निर्देश दोनों हैं। हर भुगतान का अलग आकलन होता है; मुआवज़ा नियमों के पार जोड़ा नहीं जाता।"],
-  "st.title": ["Recovery Strategy", "रिकवरी रणनीति"],
-  "st.lede": ["A dependency-aware plan built only from your facts, the engine's pathways and its deadlines.", "आपके तथ्यों, इंजन के रास्तों और समय सीमाओं से बनी निर्भरता-आधारित योजना।"],
-  "cls.now": ["Do now", "अभी करें"], "cls.clarify": ["Needs clarification", "स्पष्टता चाहिए"], "cls.evidence": ["Collect evidence", "सबूत जुटाएँ"],
-  "cls.parallel": ["Can proceed in parallel", "साथ-साथ कर सकते हैं"], "cls.waiting": ["Waiting for a response", "जवाब की प्रतीक्षा"],
-  "cls.blocked": ["Blocked by a prerequisite", "पूर्व-शर्त से रुका"], "cls.done": ["Done", "पूरा"],
+  "st.title": ["What to do next", "आगे क्या करें"],
+  "st.lede": ["Your steps in order. Some you can do now, some wait for the bank, some need something else first.", "आपके कदम क्रम से। कुछ अभी कर सकते हैं, कुछ बैंक का इंतज़ार करते हैं, कुछ के लिए पहले कुछ और चाहिए।"],
+  "cls.now": ["Do this now", "अभी करें"], "cls.clarify": ["Needs your answer", "आपका जवाब चाहिए"], "cls.evidence": ["Find a document", "दस्तावेज़ खोजें"],
+  "cls.parallel": ["You can also do this now", "यह भी अभी कर सकते हैं"], "cls.waiting": ["Waiting for the bank", "बैंक का इंतज़ार"],
+  "cls.blocked": ["Do another step first", "पहले दूसरा कदम"], "cls.done": ["Done", "पूरा"],
   "st.after": ["after", "इसके बाद"], "st.due": ["Due {d}", "अंतिम तिथि {d}"], "st.left": ["{n} days left", "{n} दिन बाकी"], "st.overdue": ["{n} days ago", "{n} दिन पहले"],
-  "st.approx": ["approximate", "अनुमानित"], "st.unverified": ["Timing not verified by Wapas — check the current scheme.", "समय Wapas द्वारा सत्यापित नहीं — वर्तमान योजना जाँचें।"],
-  "mrm.title": ["Money Restoration readiness", "धन वापसी की तैयारी"],
+  "st.approx": ["may move with bank holidays", "बैंक छुट्टियों से बदल सकती है"], "st.unverified": ["Check RBI's current waiting time before you file — Wapas does not confirm it.", "दाखिल करने से पहले RBI की वर्तमान प्रतीक्षा अवधि जाँचें — Wapas इसकी पुष्टि नहीं करता।"],
+  "mrm.title": ["What you need to claim frozen money", "फ्रीज़ पैसा माँगने के लिए क्या चाहिए"],
   "mrm.lede": ["Only money frozen in the receiving account can be restored. Requests go through the National Cybercrime Reporting Portal's Money Restoration Module.", "केवल प्राप्तकर्ता खाते में फ्रीज़ हुई राशि ही लौट सकती है। अनुरोध राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल के धन वापसी मॉड्यूल से होता है।"],
-  "mrm.ack": ["14-digit NCRP acknowledgement", "14 अंकों की NCRP पावती"], "mrm.pan": ["PAN card", "पैन कार्ड"],
+  "mrm.ack": ["14-digit acknowledgement number from your 1930 report", "1930 रिपोर्ट की 14 अंकों की पावती संख्या"], "mrm.pan": ["PAN card", "पैन कार्ड"],
   "mrm.account": ["Refund bank account details", "वापसी के लिए बैंक खाता विवरण"], "mrm.bond": ["Indemnity bond (as the portal or police ask)", "क्षतिपूर्ति बांड (पोर्टल या पुलिस के अनुसार)"],
   "mrm.thresholds": ["Court-order and FIR thresholds vary by amount — check the portal; Wapas does not compute them.", "कोर्ट आदेश और FIR की सीमाएँ राशि के अनुसार बदलती हैं — पोर्टल देखें; Wapas इनकी गणना नहीं करता।"],
   "mrm.portal": ["Open cybercrime.gov.in", "cybercrime.gov.in खोलें"],
-  "bk.title": ["Bank Response Auditor", "बैंक जवाब ऑडिटर"],
-  "bk.lede": ["Rule-based reading of the bank's reply. It routes your next step; it never decides liability.", "बैंक के जवाब का नियम-आधारित विश्लेषण। यह अगला कदम बताता है; देयता तय नहीं करता।"],
+  "bk.title": ["Understand the bank's reply", "बैंक का जवाब समझें"],
+  "bk.lede": ["Paste what the bank wrote. We tell you what kind of reply it is and what to do next. Only the bank decides.", "बैंक ने जो लिखा उसे चिपकाएँ। हम बताएँगे कि यह किस तरह का जवाब है और आगे क्या करें। निर्णय केवल बैंक का है।"],
   "bk.text": ["What did the bank write?", "बैंक ने क्या लिखा?"], "bk.received": ["Date received", "प्राप्ति की तारीख़"],
   "bk.sample": ["Fill sample reply", "नमूना जवाब भरें"], "bk.analyse": ["Classify and record reply", "जवाब वर्गीकृत और दर्ज करें"],
   "bk.empty": ["Paste the bank's reply to classify it.", "वर्गीकृत करने के लिए बैंक का जवाब चिपकाएँ।"],
   "bk.decides": ["The bank decides.", "निर्णय बैंक का है।"], "bk.deadline": ["Bank deadline", "बैंक की समय सीमा"], "bk.noDeadline": ["No bank deadline yet — report to the bank first.", "अभी कोई बैंक समय सीमा नहीं — पहले बैंक को रिपोर्ट करें।"],
   "bk.history": ["Recorded replies", "दर्ज जवाब"], "bk.partialAmount": ["The reply mentions {a}. Record it as refunded?", "जवाब में {a} का उल्लेख है। क्या इसे वापसी के रूप में दर्ज करें?"],
   "bk.recordRefund": ["Record {a} as refunded", "{a} को वापसी के रूप में दर्ज करें"],
-  "ap.title": ["Appeal Studio", "अपील स्टूडियो"],
-  "ap.lede": ["Editable drafts built from confirmed facts and verified references only. Nothing is sent automatically.", "केवल पुष्टि किए तथ्यों और सत्यापित संदर्भों से बने संपादन-योग्य मसौदे। कुछ भी अपने-आप नहीं भेजा जाता।"],
+  "ap.title": ["Write a complaint", "शिकायत लिखें"],
+  "ap.lede": ["We fill in a letter from the details you confirmed. Read it, change anything, then copy or print it. Nothing is sent for you.", "आपकी पुष्टि की गई जानकारी से हम पत्र भरते हैं। पढ़ें, कुछ भी बदलें, फिर कॉपी या प्रिंट करें। आपकी ओर से कुछ नहीं भेजा जाता।"],
   "ap.complaint": ["Bank complaint", "बैंक शिकायत"], "ap.reasons": ["Request written reasons", "लिखित कारण माँगें"],
   "ap.rejection": ["Respond to rejection", "अस्वीकृति का जवाब"], "ap.ombudsman": ["Ombudsman draft", "लोकपाल मसौदा"],
   "ap.ready": ["Ready to review", "समीक्षा के लिए तैयार"],
@@ -191,13 +205,13 @@ const S = {
   "ap.copy": ["Copy", "कॉपी करें"], "ap.copied": ["Copied", "कॉपी हो गया"], "ap.download": ["Download .txt", ".txt डाउनलोड करें"],
   "ap.print": ["Print / PDF", "प्रिंट / PDF"], "ap.sent": ["I sent this", "मैंने यह भेज दिया"], "ap.sentDone": ["Marked as sent", "भेजा गया चिह्नित"],
   "ap.disputedWarn": ["Disputed facts are listed under “To be confirmed”. Resolve them before sending.", "विवादित तथ्य “भेजने से पहले पुष्टि करें” में सूचीबद्ध हैं। भेजने से पहले उन्हें हल करें।"],
-  "ap.cites": ["Verified references used", "उपयोग किए सत्यापित संदर्भ"],
-  "dlm.title": ["Deadlines", "समय सीमाएँ"],
+  "ap.cites": ["Rule sources used", "उपयोग किए नियम स्रोत"],
+  "dlm.title": ["Important dates", "ज़रूरी तारीख़ें"],
   "dlm.lede": ["Every date comes from the engine. Approximate dates may move with bank holidays.", "हर तारीख़ इंजन से आती है। अनुमानित तारीख़ें बैंक छुट्टियों से बदल सकती हैं।"],
   "dlm.ics": ["Add to calendar (.ics)", "कैलेंडर में जोड़ें (.ics)"],
   "dlm.email": ["Email reminders are not enabled in this prototype; the calendar file works offline.", "इस प्रोटोटाइप में ईमेल रिमाइंडर चालू नहीं हैं; कैलेंडर फ़ाइल ऑफ़लाइन काम करती है।"],
   "dlm.none": ["No dated deadlines yet. They start when you report.", "अभी कोई तारीख़ वाली समय सीमा नहीं। रिपोर्ट करने पर शुरू होंगी।"],
-  "fm.title": ["Family Assist", "परिवार सहायता"],
+  "fm.title": ["Get family help", "परिवार की मदद लें"],
   "fm.lede": ["Let a trusted person read your case — read-only, for a short time, revocable at any moment.", "किसी भरोसेमंद व्यक्ति को केस पढ़ने दें — केवल पढ़ने के लिए, थोड़े समय के लिए, कभी भी रद्द करें।"],
   "fm.needSave": ["Save the case first. A helper link needs a saved case.", "पहले केस सहेजें। सहायक लिंक के लिए सहेजा केस चाहिए।"],
   "fm.create": ["Create read-only link", "केवल-पढ़ने का लिंक बनाएँ"], "fm.revoke": ["Revoke access", "पहुँच रद्द करें"],
@@ -206,12 +220,30 @@ const S = {
   "fm.scope": ["The helper can read facts, the assessment, the plan and drafts. They cannot change facts.", "सहायक तथ्य, आकलन, योजना और मसौदे पढ़ सकता है। तथ्य नहीं बदल सकता।"],
   "fm.helperView": ["You are viewing this case as a helper. Facts cannot be changed.", "आप यह केस सहायक के रूप में देख रहे हैं। तथ्य नहीं बदले जा सकते।"],
   "fm.error": ["Could not create the link. Try again.", "लिंक नहीं बन सका। फिर प्रयास करें।"],
-  "pk.title": ["Case packet", "केस पैकेट"],
+  "pk.title": ["My documents", "मेरे दस्तावेज़"],
   "pk.lede": ["One document for the bank, the police or the Ombudsman: facts, sources, assessment, deadlines and change history.", "बैंक, पुलिस या लोकपाल के लिए एक दस्तावेज़: तथ्य, स्रोत, आकलन, समय सीमाएँ और बदलाव का इतिहास।"],
   "pk.print": ["Save as PDF / print", "PDF सहेजें / प्रिंट करें"], "pk.download": ["Download .txt", ".txt डाउनलोड करें"],
   "pk.notice": ["Not legal advice. The bank decides.", "यह कानूनी सलाह नहीं है। निर्णय बैंक का है।"],
+  "pk.fingerprint": ["Document fingerprint (proves it was not changed)", "दस्तावेज़ फ़िंगरप्रिंट (बदलाव न होने का प्रमाण)"],
   "common.close": ["Close", "बंद करें"],
-  "sh.title": ["Privacy Shield", "प्राइवेसी शील्ड"],
+  "guide.next": ["Next", "आगे"],
+  "guide.twin": ["If a date matters, act before it — see What to do next.", "अगर कोई तारीख़ मायने रखती है, उससे पहले कदम उठाएँ — आगे क्या करें देखें।"],
+  "guide.evidence": ["Once everything matches, write your complaint.", "सब मेल खाने पर शिकायत लिखें।"],
+  "guide.transactions": ["Check your evidence for each payment.", "हर भुगतान के सबूत जाँचें।"],
+  "guide.strategy": ["Start with the first card marked “Do this now”.", "“अभी करें” वाले पहले कार्ड से शुरू करें।"],
+  "guide.bank": ["Follow the steps shown, or write a reply in Write a complaint.", "दिखाए कदम अपनाएँ, या शिकायत लिखें में जवाब लिखें।"],
+  "guide.appeals": ["Send it to your bank's grievance officer and keep the complaint number they give you.", "इसे बैंक के शिकायत अधिकारी को भेजें और मिली शिकायत संख्या संभालकर रखें।"],
+  "guide.deadlines": ["Add them to your calendar so you don't miss one.", "इन्हें कैलेंडर में जोड़ें ताकि कोई छूटे नहीं।"],
+  "guide.family": ["Send the link privately. It works once, within 15 minutes.", "लिंक निजी रूप से भेजें। यह 15 मिनट में एक बार काम करता है।"],
+  "guide.packet": ["Keep this file. Share it with the bank, police or Ombudsman when they ask.", "यह फ़ाइल रखें। बैंक, पुलिस या लोकपाल माँगें तो साझा करें।"],
+  "plain.customer_liable": ["Because the payment was approved with your OTP/PIN, the current RBI rules say you carry this loss until you tell the bank. You can still try to get frozen money back and ask the bank to waive the loss.", "क्योंकि भुगतान आपके OTP/PIN से स्वीकृत हुआ, वर्तमान RBI नियमों के अनुसार बैंक को बताने तक नुकसान आपका है। फिर भी आप फ्रीज़ पैसा वापस माँग सकते हैं और बैंक से नुकसान माफ़ करने को कह सकते हैं।"],
+  "plain.zero_liability": ["If the bank accepts these facts, you should not carry this loss.", "अगर बैंक ये तथ्य मानता है, तो यह नुकसान आपका नहीं होना चाहिए।"],
+  "plain.limited_liability": ["Your share of the loss is capped. The bank decides the final amount.", "आपके नुकसान की सीमा तय है। अंतिम राशि बैंक तय करेगा।"],
+  "plain.bank_policy": ["Because it was reported after the time limit, the bank's own policy decides how much you get back.", "क्योंकि रिपोर्ट समय-सीमा के बाद हुई, कितना वापस मिलेगा यह बैंक की अपनी नीति तय करेगी।"],
+  "plain.compensation": ["You may get 85% of your loss back, up to ₹25,000 — once in a lifetime. The bank decides.", "आपको नुकसान का 85%, अधिकतम ₹25,000 वापस मिल सकता है — जीवन में एक बार। निर्णय बैंक का है।"],
+  "plain.post_report_reversal": ["Money taken after you reported is the bank's responsibility.", "रिपोर्ट के बाद गया पैसा बैंक की ज़िम्मेदारी है।"],
+  "plain.conditional": ["This still depends on details we don't have yet.", "यह अभी उन जानकारियों पर निर्भर है जो हमारे पास नहीं हैं।"],
+  "sh.title": ["Hide private details", "निजी जानकारी छिपाएँ"],
   "sh.lede": ["Mask personal details before you share a screenshot. Everything happens in this browser; the image is never uploaded.", "स्क्रीनशॉट साझा करने से पहले निजी विवरण छिपाएँ। सब कुछ इसी ब्राउज़र में होता है; छवि कभी अपलोड नहीं होती।"],
   "sh.choose": ["Choose a screenshot", "स्क्रीनशॉट चुनें"],
   "sh.hint": ["Drag across any area to mask it. Keep the amount, date and reference visible — they are your evidence.", "किसी भी हिस्से पर खींचकर उसे छिपाएँ। राशि, तारीख़ और संदर्भ दिखने दें — वही आपका सबूत है।"],
@@ -276,6 +308,9 @@ function pathName(p) {
   return txn ? `${name} · ${txn}` : name;
 }
 const statusChip = (st) => `<span class="ws-status st-${esc(st)}">${esc(s(`status.${st}`))}</span>`;
+/* The engine keeps "depends on missing details" when answers are unknown; if one requirement is already false, say so. */
+const failNote = (p) => p && p.status === "conditional" && p.conditions?.some((c) => c.met === false)
+  ? `<span class="ws-status st-window_closed">${esc(s("status.failedOne"))}</span>` : "";
 const dlChip = (st) => `<span class="ws-status dl-${esc(st)}">${esc(s(`dl.${st}`))}</span>`;
 const regimeChip = (r) => (r ? `<span class="ws-regime">${esc(s(`regime.${r}`))}</span>` : "");
 const fieldName = (f) => s(`field.${f}`);
@@ -292,12 +327,14 @@ function primaryPathway(a) {
 }
 
 /* ───────────── derived state ───────────── */
+let derivedActions = new Map();
 function derived() {
   const asOf = nowIso();
   const a = assess(model.facts, asOf);
   const contradictions = W.findContradictions(model, asOf);
   const reply = model.bankReplies.at(-1) ?? null;
   const strategy = W.buildStrategy(model, a, { asOf, contradictions, bankReplyClass: reply?.cls ?? null });
+  derivedActions = new Map(strategy.map((x) => [x.id, x.cls]));
   const inv = W.investigate(model, a);
   const ready = W.readiness(model, a, contradictions);
   const disputedPaths = new Set(contradictions.filter((c) => c.impacts[0] !== "none").flatMap((c) => c.affectedPathways));
@@ -344,7 +381,7 @@ function persist() {
 async function deleteSaved() {
   if (!saved) return;
   try { await api(`cases/${encodeURIComponent(saved.caseId)}`, "DELETE"); } catch { /* already gone */ }
-  try { localStorage.removeItem(CASE_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(CASE_KEY); sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
   saved = null; saveState = "local"; lastHelperUrl = null;
   render();
   flash(s("save.deleted"));
@@ -402,14 +439,32 @@ export function openDemo({ readOnly: ro = false } = {}) {
   open();
 }
 export function hasCase() { return Boolean(model); }
+function stashDraft() {
+  if (!model || helper) return;
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(W.toStored(model))); } catch { /* storage unavailable */ }
+}
+export function draftAvailable() {
+  try { return Boolean(W.restoreModel(JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") ?? {})); } catch { return false; }
+}
+export function resumeDraft() {
+  try {
+    const restored = W.restoreModel(JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") ?? {});
+    if (!restored) return false;
+    model = restored; saved = null; helper = null; saveState = "local";
+    open();
+    return true;
+  } catch { return false; }
+}
 export async function forgetCase() {
   if (saved && !readOnly()) await deleteSaved();
   try { localStorage.removeItem(CASE_KEY); } catch { /* ignore */ }
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
   model = null; saved = null;
 }
 export function isOpen() { return Boolean(model) && !$("#screen-workspace").hidden; }
 export function render() {
   if (!model) return;
+  stashDraft();
   renderHead();
   renderNav();
   const d = derived();
@@ -420,6 +475,27 @@ export function render() {
   panel.dataset.module = current;
   fn(panel, d);
   if (readOnly()) lockInputs(panel);
+  animateCounts(panel);
+}
+const lastCounts = new Map();
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Money totals glide from their previous value (380ms); final text is always the exact engine value. */
+function animateCounts(root) {
+  $$("[data-count]", root).forEach((el, i) => {
+    const key = `${current}:${i}`;
+    const to = Number(el.dataset.count);
+    const from = lastCounts.has(key) ? lastCounts.get(key) : to;
+    lastCounts.set(key, to);
+    if (from === to || reducedMotion()) return;
+    const start = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / 380);
+      const eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = money(Math.round((from + (to - from) * eased) / 100) * 100);
+      if (k < 1) requestAnimationFrame(step); else el.textContent = money(to);
+    };
+    requestAnimationFrame(step);
+  });
 }
 function open() {
   ctx.show("workspace");
@@ -461,7 +537,7 @@ function renderHead() {
   let saveHtml = "";
   if (!readOnly()) {
     if (!saved) {
-      saveHtml = `<div class="ws-save-box"><button class="btn btn-primary" id="wsSaveBtn" type="button">${esc(s("save.button"))}</button><p class="ws-save-note">${esc(saveState === "error" ? s("save.error") : s("save.local"))}</p></div>`;
+      saveHtml = `<div class="ws-save-box"><button class="btn btn-secondary" id="wsSaveBtn" type="button">${esc(s("save.button"))}</button><p class="ws-save-note">${esc(saveState === "error" ? s("save.error") : s("save.local"))}</p></div>`;
     } else {
       saveHtml = `<div class="ws-save-box"><span class="ws-saved ${saveState}"><span class="ws-saved-dot" aria-hidden="true"></span>${esc(s(`save.${saveState === "local" ? "saved" : saveState}`))}</span><button class="btn btn-quiet" id="wsDeleteBtn" type="button">${esc(s("save.delete"))}</button></div>`;
     }
@@ -475,7 +551,8 @@ function renderHead() {
 }
 function renderNav() {
   const nav = $("#wsNav");
-  nav.innerHTML = MODULES.map((m, i) => `<button type="button" class="ws-nav-item${m === current ? " active" : ""}" data-module="${m}" aria-current="${m === current ? "page" : "false"}"><span class="ws-nav-num">${String(i + 1).padStart(2, "0")}</span><span>${esc(s(`nav.${m}`))}</span></button>`).join("");
+  const item = (m, i) => `<button type="button" class="ws-nav-item${m === current ? " active" : ""}" data-module="${m}" aria-current="${m === current ? "page" : "false"}"><span class="ws-nav-num">${String(i + 1).padStart(2, "0")}</span><span>${esc(s(`nav.${m}`))}</span></button>`;
+  nav.innerHTML = CORE.map(item).join("") + `<span class="ws-nav-group" role="presentation">${esc(s("nav.more"))}</span>` + MORE.map((m, i) => item(m, i + CORE.length)).join("");
   nav.insertAdjacentHTML("beforeend", `<button type="button" class="ws-nav-item ws-nav-quiet" data-privacy="1" data-safe="1"><span class="ws-nav-num">·</span><span>${esc(s("nav.privacy"))}</span></button>`);
   $$("button[data-module]", nav).forEach((b) => b.addEventListener("click", () => go(b.dataset.module)));
   $("[data-privacy]", nav).addEventListener("click", () => ctx.show("privacy"));
@@ -503,29 +580,30 @@ function flash(text) {
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
 }
 function moduleHead(title, lede, extra = "") {
-  return `<header class="ws-mod-head"><div><h2>${esc(title)}</h2><p class="lede">${esc(lede)}</p></div>${extra}</header>`;
+  const next = S[`guide.${current}`] ? `<p class="ws-guide"><b>${esc(s("guide.next"))}:</b> ${esc(s(`guide.${current}`))}</p>` : "";
+  return `<header class="ws-mod-head"><div><h2>${esc(title)}</h2><p class="lede">${esc(lede)}</p>${next}</div>${extra}</header>`;
 }
 
 /* ───────────── overview ───────────── */
 const ACTION_TEXT = {
   report_1930: [["Report to 1930 / cybercrime.gov.in", "1930 / cybercrime.gov.in पर रिपोर्ट करें"], ["Do this first. It starts the freeze on the receiving account and is needed for restoration.", "पहले यह करें। इससे प्राप्तकर्ता खाते पर फ्रीज़ शुरू होता है और वापसी के लिए ज़रूरी है।"]],
-  report_bank: [["Report to your bank", "अपने बैंक को रिपोर्ट करें"], ["Use the bank's 24×7 fraud channel and note the complaint number.", "बैंक के 24×7 धोखाधड़ी चैनल का उपयोग करें और शिकायत संख्या नोट करें।"]],
-  record_ack: [["Record the 14-digit acknowledgement", "14 अंकों की पावती दर्ज करें"], ["It is in the SMS or email from the cybercrime portal. Money restoration needs it.", "यह साइबर अपराध पोर्टल के SMS या ईमेल में है। धन वापसी के लिए ज़रूरी है।"]],
-  money_restoration: [["Check Money Restoration for frozen funds", "फ्रीज़ राशि के लिए धन वापसी जाँचें"], ["If money was frozen, request restoration through the NCRP Money Restoration Module.", "यदि राशि फ्रीज़ हुई है, तो NCRP धन वापसी मॉड्यूल से अनुरोध करें।"]],
-  find_alert: [["Find the bank's alert SMS time", "बैंक अलर्ट SMS का समय खोजें"], ["Under the 2017 circular the reporting clock starts at the alert.", "2017 परिपत्र में रिपोर्टिंग की घड़ी अलर्ट से शुरू होती है।"]],
+  report_bank: [["Report to your bank", "अपने बैंक को रिपोर्ट करें"], ["Call your bank's 24×7 fraud helpline (on your card or in the bank app). Ask for a complaint number, then note the time here.", "बैंक की 24×7 धोखाधड़ी हेल्पलाइन पर कॉल करें (कार्ड या बैंक ऐप पर)। शिकायत संख्या माँगें, फिर यहाँ समय दर्ज करें।"]],
+  record_ack: [["Add your acknowledgement number", "अपनी पावती संख्या जोड़ें"], ["It is the 14-digit number in the SMS or email you got after reporting. You need it to ask for frozen money back.", "यह रिपोर्ट के बाद मिले SMS या ईमेल की 14 अंकों की संख्या है। फ्रीज़ पैसा वापस माँगने के लिए ज़रूरी है।"]],
+  money_restoration: [["Ask for frozen money back", "फ्रीज़ पैसा वापस माँगें"], ["If the scammer's account was frozen after your report, you can ask for your money back through the government cybercrime portal.", "अगर आपकी रिपोर्ट के बाद ठग का खाता फ्रीज़ हुआ, तो आप सरकारी साइबर अपराध पोर्टल से अपना पैसा वापस माँग सकते हैं।"]],
+  find_alert: [["Find the bank's SMS for this payment", "इस भुगतान का बैंक SMS खोजें"], ["Its time starts the clock under the current rules.", "वर्तमान नियमों में समय इसी SMS से गिना जाता है।"]],
   "clarify:fault": [["Confirm who was at fault", "पुष्टि करें कि गलती किसकी थी"], ["Until then every branch stays visible as “depends on facts”.", "तब तक हर शाखा “तथ्यों पर निर्भर” दिखेगी।"]],
   "clarify:accountType": [["Confirm the account type", "खाते का प्रकार पुष्टि करें"], ["It sets the 2017 liability cap.", "यह 2017 की देयता सीमा तय करता है।"]],
   "clarify:holderType": [["Confirm the account holder type", "खाताधारक का प्रकार पुष्टि करें"], ["Compensation applies to individuals and sole proprietors.", "मुआवज़ा व्यक्तियों और एकल स्वामियों पर लागू है।"]],
   "clarify:compensationUsedBefore": [["Confirm whether you claimed compensation before", "पुष्टि करें कि पहले मुआवज़ा लिया या नहीं"], ["2027 compensation is once in a lifetime.", "2027 मुआवज़ा जीवन में एक बार मिलता है।"]],
   "clarify:bankCategory": [["Confirm your bank type", "बैंक का प्रकार पुष्टि करें"], ["Paragraph numbers are verified for commercial banks.", "पैराग्राफ संख्याएँ वाणिज्यिक बैंकों के लिए सत्यापित हैं।"]],
-  written_complaint: [["Send a written complaint", "लिखित शिकायत भेजें"], ["Use the Appeal Studio draft built from your confirmed facts.", "पुष्टि किए तथ्यों से बना अपील स्टूडियो मसौदा उपयोग करें।"]],
-  ask_waiver: [["Ask for a discretionary waiver", "विवेकाधीन छूट माँगें"], ["The bank may waive liability at its discretion — even after a window closes.", "बैंक अपने विवेक से देयता माफ़ कर सकता है — समय-सीमा बीतने के बाद भी।"]],
+  written_complaint: [["Send a written complaint", "लिखित शिकायत भेजें"], ["We have filled in a letter for you from your details. Check it, then send it to your bank.", "हमने आपकी जानकारी से पत्र भर दिया है। जाँचें, फिर बैंक को भेजें।"]],
+  ask_waiver: [["Ask the bank to waive your loss", "बैंक से नुकसान माफ़ करने को कहें"], ["The bank can choose to cancel your share of the loss — even after a time limit has passed.", "बैंक चाहे तो आपके हिस्से का नुकसान माफ़ कर सकता है — समय-सीमा बीतने के बाद भी।"]],
   await_bank: [["Wait for the bank's decision", "बैंक के निर्णय की प्रतीक्षा करें"], ["Keep the complaint number. The engine tracks the bank's deadline.", "शिकायत संख्या रखें। इंजन बैंक की समय सीमा ट्रैक करता है।"]],
   shadow_reversal: [["Bank's provisional credit window", "बैंक की अस्थायी क्रेडिट अवधि"], ["Check your statement for a provisional (shadow) credit.", "अपने स्टेटमेंट में अस्थायी (शैडो) क्रेडिट देखें।"]],
   request_reasons: [["Ask for written reasons", "लिखित कारण माँगें"], ["Ask what the decision relied on, in writing.", "निर्णय किस आधार पर हुआ, लिखित में माँगें।"]],
   respond_rejection: [["Respond to the rejection", "अस्वीकृति का जवाब दें"], ["Restate your timeline and ask for review.", "अपनी समयरेखा दोहराएँ और समीक्षा माँगें।"]],
   ask_balance: [["Ask for the balance", "शेष राशि माँगें"], ["Record what was paid and ask for the rest with reasons.", "जो मिला वह दर्ज करें और शेष राशि कारण सहित माँगें।"]],
-  ombudsman: [["Escalate to the RBI Ombudsman", "RBI लोकपाल के पास जाएँ"], ["After the bank replies unfavourably or its deadline passes.", "बैंक के प्रतिकूल जवाब या समय सीमा बीतने के बाद।"]],
+  ombudsman: [["Complain to the RBI Ombudsman", "RBI लोकपाल से शिकायत करें"], ["RBI's free complaint service for problems with banks. Use it after the bank says no or does not reply in time.", "बैंकों से जुड़ी समस्याओं के लिए RBI की निःशुल्क शिकायत सेवा। बैंक के मना करने या समय पर जवाब न देने के बाद उपयोग करें।"]],
 };
 const REASON_TEXT = {
   needs_ack: ["Needs the acknowledgement number", "पावती संख्या चाहिए"], needs_1930: ["Needs a 1930 report first", "पहले 1930 रिपोर्ट चाहिए"],
@@ -549,11 +627,12 @@ function deadlineLine(dl) {
   const rel = n >= 0 ? s("st.left", { n }) : s("st.overdue", { n: -n });
   return `<span class="ws-due ${n < 0 ? "late" : n <= 2 ? "soon" : ""}">${esc(s("st.due", { d: fmtDate(dl.dueDate) }))} · ${esc(rel)}${dl.approximate ? ` · ${esc(s("st.approx"))}` : ""}</span>`;
 }
-function actionCard(a, { compact = false } = {}) {
+function actionCard(a, { compact = false, hero = false } = {}) {
   const inline = (() => {
     if (readOnly() || a.cls === "done") return "";
     if (a.id === "report_1930" || a.id === "report_bank") {
-      return `<div class="ws-inline"><label><span>${esc(s("ov.record"))}</span><input type="datetime-local" step="60" data-record="${a.id}" max="${isoToLocal(nowIso())}"></label><button type="button" class="btn btn-secondary ws-mini" data-record-save="${a.id}">${esc(s("ov.saveTime"))}</button></div>`;
+      const call = a.id === "report_1930" ? `<a class="btn ${hero ? "btn-primary" : "btn-secondary"} ws-mini" href="tel:1930" data-safe="1">${esc(lang() === "hi" ? "1930 पर कॉल करें" : "Call 1930")}</a>` : "";
+      return `${call}<div class="ws-inline"><label><span>${esc(s("ov.record"))}</span><input type="datetime-local" step="60" data-record="${a.id}" max="${isoToLocal(nowIso())}"></label><button type="button" class="btn ${hero && !call ? "btn-primary" : "btn-secondary"} ws-mini" data-record-save="${a.id}">${esc(s("ov.saveTime"))}</button></div>`;
     }
     if (a.id === "record_ack") {
       return `<div class="ws-inline"><label><span>${esc(fieldName("ncrpAckNumber"))}</span><input inputmode="numeric" maxlength="14" placeholder="${esc(s("ov.ackPlaceholder"))}" data-record="record_ack"></label><button type="button" class="btn btn-secondary ws-mini" data-record-save="record_ack">${esc(s("ov.saveTime"))}</button></div>`;
@@ -561,14 +640,18 @@ function actionCard(a, { compact = false } = {}) {
     if (MARKABLE.has(a.id) && a.cls !== "blocked") return `<button type="button" class="btn btn-quiet ws-mini" data-done="${a.id}">${esc(s("ov.markDone"))}</button>`;
     return "";
   })();
-  const deps = a.dependsOn.length && a.cls !== "done" ? `<span class="ws-deps">${esc(s("st.after"))}: ${a.dependsOn.map((id) => esc(actionTitle({ id, params: {} }))).join(", ")}</span>` : "";
+  const pendingDeps = a.dependsOn.filter((id) => !(derivedActions.get(id) === "done"));
+  const deps = pendingDeps.length && a.cls !== "done" ? `<span class="ws-deps">${esc(s("st.after"))}: ${pendingDeps.map((id) => esc(actionTitle({ id, params: {} }))).join(", ")}</span>` : "";
   const reason = a.reason ? `<span class="ws-reason">${esc((REASON_TEXT[a.reason] ?? [a.reason, a.reason])[lang() === "hi" ? 1 : 0])}</span>` : "";
-  const goto = a.module && a.module !== current && a.cls !== "done" && !compact ? `<button type="button" class="ws-link" data-goto="${a.module}">${esc(s("ov.open"))} ${esc(s(`nav.${a.module}`))} →</button>` : "";
-  return `<article class="ws-action cls-${a.cls}" data-action="${esc(a.id)}">
+  const goto = a.module && a.module !== current && a.cls !== "done"
+    ? (hero && !["report_1930", "report_bank", "record_ack"].includes(a.id)
+      ? `<button type="button" class="btn btn-primary ws-mini" data-goto="${a.module}">${esc(s(`nav.${a.module}`))} →</button>`
+      : `<button type="button" class="ws-link" data-goto="${a.module}">${esc(s(`nav.${a.module}`))} →</button>`) : "";
+  return `<article class="ws-action cls-${a.cls}${hero ? " ws-action-hero" : ""}" data-action="${esc(a.id)}">
     <div class="ws-action-top"><span class="ws-cls">${esc(s(`cls.${a.cls}`))}</span>${deadlineLine(a.deadline)}</div>
     <h3>${esc(actionTitle(a))}</h3><p>${esc(actionDesc(a))}</p>
     ${reason}${deps}${a.timingUnverified ? `<span class="ws-reason">${esc(s("st.unverified"))}</span>` : ""}
-    ${a.id === "money_restoration" && !compact ? mrmChecklist() : ""}
+    ${a.id === "money_restoration" && !compact && !hero ? mrmChecklist() : ""}
     <div class="ws-action-foot">${inline}${goto}</div></article>`;
 }
 function wireActions(root) {
@@ -609,70 +692,80 @@ function legState(strategy, ids) {
   if (acts.every((a) => a.cls === "done")) return "done";
   return acts.filter((a) => a.cls !== "done").sort((x, y) => rank.indexOf(x.cls) - rank.indexOf(y.cls))[0].cls;
 }
+function plainSentence(p) {
+  if (!p) return "";
+  const base = S[`plain.${p.kind}`] ? s(`plain.${p.kind}`) : "";
+  return p.status === "conditional" ? `${base} ${s("plain.conditional")}` : base;
+}
+function suggestedTools(d) {
+  const f = model.facts;
+  const tools = [["twin", "tool.twin"]];
+  if (f.reportedToBankAt) tools.push(["bank", "tool.bank"]);
+  if (d.a.deadlines.some((x) => x.dueDate)) tools.push(["deadlines", "tool.deadlines"]);
+  tools.push(["transactions", "tool.transactions"], ["family", "tool.family"]);
+  return tools.slice(0, 4);
+}
 function renderOverview(panel, d) {
   const { a, strategy, inv, ready, disputedPaths } = d;
   const legs = [
     ["1930", ["report_1930", "record_ack"]], ["bank", ["report_bank", "written_complaint", "await_bank", "request_reasons", "respond_rejection", "ask_balance"]],
     ["restore", ["money_restoration"]], ["ombudsman", ["ombudsman"]],
   ];
-  const next = strategy.filter((x) => ["now", "clarify", "evidence", "parallel"].includes(x.cls))
-    .sort((x, y) => W.ACTION_ORDER.indexOf(x.cls) - W.ACTION_ORDER.indexOf(y.cls)).slice(0, 3);
+  const open = strategy.filter((x) => ["now", "clarify", "evidence", "parallel"].includes(x.cls))
+    .sort((x, y) => W.ACTION_ORDER.indexOf(x.cls) - W.ACTION_ORDER.indexOf(y.cls));
+  const first = open[0];
+  const also = open.slice(1, 3);
   const computed = a.pathways.filter((p) => p.status !== "guidance" && p.status !== "not_applicable");
   const guidance = a.pathways.filter((p) => p.status === "guidance");
   const p = primaryPathway(a);
   const f = model.facts;
   const sel = (id, opts, value) => `<select id="${id}" data-detail="${id}">${opts.map(([v, label]) => `<option value="${v}"${String(value) === v ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
   panel.innerHTML = `
+    <section class="ws-next" aria-labelledby="nextStepTitle">
+      <span class="ws-kicker" id="nextStepTitle">${esc(s("ov.nextStep"))}</span>
+      ${first ? actionCard(first, { hero: true }) : `<p class="ws-okline">✓ ${esc(s("ov.allDone"))}</p>`}
+    </section>
     <div class="ws-hero">
       <div class="ws-verdict" id="verdict" aria-live="polite">
-        <span class="ws-kicker">${esc(s("ov.protections"))}</span>
+        <span class="ws-kicker">${esc(s("ov.situation"))}</span>
         <strong>${esc(p ? pathName(p) : "—")}</strong>
-        <span class="ws-verdict-meta">${p ? statusChip(p.status) : ""}${p?.amountPaise !== undefined ? `<b class="ws-amount">${esc(money(p.amountPaise))}</b>` : ""}${p ? regimeChip(p.regime) : ""}${p && disputedPaths.has(p.id) ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span>
+        <span class="ws-verdict-meta">${p ? statusChip(p.status) : ""}${failNote(p)}${p?.amountPaise !== undefined ? `<b class="ws-amount" data-count="${p.amountPaise}">${esc(money(p.amountPaise))}</b>` : ""}${p ? regimeChip(p.regime) : ""}${p && disputedPaths.has(p.id) ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span>
+        <p class="ws-plain">${esc(plainSentence(p))}</p>
         <small>${esc(s("ov.guarantee"))}</small>
       </div>
       <dl class="ws-ledger">
-        <div><dt>${esc(s("money.total"))}</dt><dd>${esc(money(inv.totalPaise))}</dd></div>
-        <div><dt>${esc(s("money.recovered"))}</dt><dd>${esc(money(inv.recoveredPaise))}</dd></div>
-        <div><dt>${esc(s("money.outstanding"))}</dt><dd>${esc(money(inv.outstandingPaise))}</dd></div>
+        <div><dt>${esc(s("money.total"))}</dt><dd data-count="${inv.totalPaise}">${esc(money(inv.totalPaise))}</dd></div>
+        <div><dt>${esc(s("money.recovered"))}</dt><dd data-count="${inv.recoveredPaise}">${esc(money(inv.recoveredPaise))}</dd></div>
+        <div><dt>${esc(s("money.outstanding"))}</dt><dd data-count="${inv.outstandingPaise}">${esc(money(inv.outstandingPaise))}</dd></div>
       </dl>
     </div>
     <section class="ws-block" aria-labelledby="atlasTitle">
       <div class="ws-block-head"><h2 id="atlasTitle">${esc(s("ov.atlas"))}</h2><p>${esc(s("ov.atlasLede"))}</p></div>
       <ol class="ws-atlas">${legs.map(([key, ids], i) => { const st = legState(strategy, ids); return `<li class="leg cls-${st}"><span class="leg-num">${i + 1}</span><span class="leg-name">${esc(s(`leg.${key}`))}</span><span class="leg-state">${esc(s(`cls.${st}`))}</span></li>`; }).join("")}</ol>
     </section>
-    <div class="ws-split">
-      <section class="ws-block" aria-labelledby="nextTitle">
-        <div class="ws-block-head"><h2 id="nextTitle">${esc(s("ov.next"))}</h2></div>
-        <div class="ws-actions">${next.map((x) => actionCard(x)).join("") || `<p class="hint">${esc(s("chg.none"))}</p>`}</div>
-      </section>
-      <section class="ws-block" aria-labelledby="readyTitle">
-        <div class="ws-block-head"><h2 id="readyTitle">${esc(s("ov.readiness"))}</h2><p>${esc(s("ov.readinessNote"))}</p></div>
-        <div class="ws-ready"><div class="ws-ready-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ready.total}" aria-valuenow="${ready.done}"><span style="width:${Math.round((ready.done / ready.total) * 100)}%"></span></div>
-        <b>${ready.done} / ${ready.total}</b></div>
-        <ul class="ws-checks">${ready.items.map((i) => `<li class="${i.ok ? "ok" : ""}">${i.ok ? "✓" : "○"} ${esc(readyLabel(i.id))}</li>`).join("")}</ul>
-      </section>
-    </div>
-    <section class="ws-block" aria-labelledby="protTitle">
-      <div class="ws-block-head"><h2 id="protTitle">${esc(s("ov.protections"))}</h2></div>
-      <div class="ws-paths">${computed.map((x) => pathRow(x, disputedPaths.has(x.id))).join("")}</div>
-      <h3 class="ws-sub-h">${esc(s("ov.always"))}</h3>
-      <div class="ws-paths">${guidance.map((x) => pathRow(x, false)).join("")}</div>
+    ${also.length ? `<section class="ws-block" aria-labelledby="alsoTitle"><div class="ws-block-head"><h2 id="alsoTitle">${esc(s("ov.next"))}</h2></div><div class="ws-actions ws-actions-2">${also.map((x) => actionCard(x, { compact: true })).join("")}</div></section>` : ""}
+    <section class="ws-block" aria-labelledby="toolsTitle">
+      <div class="ws-block-head"><h2 id="toolsTitle">${esc(s("ov.tools"))}</h2></div>
+      <div class="ws-tools">${suggestedTools(d).map(([m, k]) => `<button type="button" class="ws-tool" data-goto="${m}"><b>${esc(s(`nav.${m}`))}</b><span>${esc(s(k))}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
     </section>
-    <div class="ws-split">
-      <section class="ws-block" aria-labelledby="detailTitle">
-        <div class="ws-block-head"><h2 id="detailTitle">${esc(s("ov.details"))}</h2></div>
-        <div class="ws-form">
+    <div class="ws-disclosures">
+      <details class="ws-disclose"><summary><span>${esc(s("ov.moreDetail"))}</span><small>${computed.length + guidance.length}</small></summary>
+        <div class="ws-disclose-body"><div class="ws-paths">${computed.map((x) => pathRow(x, disputedPaths.has(x.id))).join("")}</div>
+        <h3 class="ws-sub-h">${esc(s("ov.always"))}</h3><div class="ws-paths">${guidance.map((x) => pathRow(x, false)).join("")}</div></div></details>
+      <details class="ws-disclose"><summary><span>${esc(s("ov.readiness"))}</span><small>${ready.done} / ${ready.total}</small></summary>
+        <div class="ws-disclose-body"><p class="hint">${esc(s("ov.readinessNote"))}</p>
+        <div class="ws-ready"><div class="ws-ready-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ready.total}" aria-valuenow="${ready.done}"><span style="width:${Math.round((ready.done / ready.total) * 100)}%"></span></div><b>${ready.done} / ${ready.total}</b></div>
+        <ul class="ws-checks">${ready.items.map((i) => `<li class="${i.ok ? "ok" : ""}">${i.ok ? "✓" : "○"} ${esc(readyLabel(i.id))}</li>`).join("")}</ul></div></details>
+      <details class="ws-disclose"><summary><span>${esc(s("ov.changeAnswers"))}</span></summary>
+        <div class="ws-disclose-body"><div class="ws-form">
           <label class="form-field"><span>${esc(s("f.fault"))}</span>${sel("dFault", ["customer", "third_party", "bank", "unknown"].map((v) => [v, s(`fault.${v}`)]), f.fault)}</label>
-          <label class="form-field"><span>${esc(s("f.bankCategory"))}</span>${sel("dBank", [["commercial", lang() === "hi" ? "वाणिज्यिक बैंक" : "Commercial bank"], ["small_finance", lang() === "hi" ? "स्मॉल फ़ाइनेंस बैंक" : "Small Finance Bank"], ["payments", lang() === "hi" ? "पेमेंट्स बैंक" : "Payments Bank"], ["regional_rural", lang() === "hi" ? "क्षेत्रीय ग्रामीण बैंक" : "Regional Rural Bank"], ["urban_coop", lang() === "hi" ? "शहरी सहकारी बैंक" : "Urban Co-operative Bank"], ["unknown", s("unsure")]], f.bankCategory)}</label>
+          <label class="form-field"><span>${esc(s("f.bankCategory"))}</span>${sel("dBank", [["commercial", lang() === "hi" ? "वाणिज्यिक बैंक (SBI, HDFC, ICICI आदि)" : "Commercial bank (SBI, HDFC, ICICI…)"], ["small_finance", lang() === "hi" ? "स्मॉल फ़ाइनेंस बैंक" : "Small Finance Bank"], ["payments", lang() === "hi" ? "पेमेंट्स बैंक" : "Payments Bank"], ["regional_rural", lang() === "hi" ? "क्षेत्रीय ग्रामीण बैंक" : "Regional Rural Bank"], ["urban_coop", lang() === "hi" ? "शहरी सहकारी बैंक" : "Urban Co-operative Bank"], ["unknown", s("unsure")]], f.bankCategory)}</label>
           <label class="form-field"><span>${esc(s("f.accountType"))}</span>${sel("dAccount", ACCOUNT_OPTS(), f.accountType)}</label>
           <label class="form-field"><span>${esc(s("f.holderType"))}</span>${sel("dHolder", [["individual", lang() === "hi" ? "व्यक्ति" : "Individual"], ["sole_proprietor", lang() === "hi" ? "एकल स्वामी" : "Sole proprietor"], ["other", lang() === "hi" ? "अन्य" : "Other"], ["unknown", s("unsure")]], f.holderType)}</label>
-          <label class="form-field"><span>${esc(s("f.comp"))}</span>${sel("dComp", [["false", s("no")], ["true", s("yes")], ["null", s("unsure")]], f.compensationUsedBefore === undefined ? "null" : String(f.compensationUsedBefore))}</label>
-        </div>
-      </section>
-      <section class="ws-block" aria-labelledby="chgTitle">
-        <div class="ws-block-head"><h2 id="chgTitle">${esc(s("ov.changes"))}</h2></div>
-        ${historyView(d)}
-      </section>
+          <label class="form-field"><span>${esc(s("f.comp"))}</span>${sel("dComp", [["false", s("no")], ["true", s("yes")], ["null", s("unsure")]], f.compensationUsedBefore === undefined || f.compensationUsedBefore === null ? "null" : String(f.compensationUsedBefore))}</label>
+        </div></div></details>
+      <details class="ws-disclose" ${model.history.length > 1 ? "open" : ""}><summary><span>${esc(s("ov.changes"))}</span><small>${Math.max(0, model.history.length - 1)}</small></summary>
+        <div class="ws-disclose-body">${historyView(d)}</div></details>
     </div>`;
   wireActions(panel);
   $$("[data-detail]", panel).forEach((el) => el.addEventListener("change", () => {
@@ -696,8 +789,8 @@ function readyLabel(id) {
 }
 function pathRow(p, disputed) {
   const conds = p.conditions.map((c) => `<li class="c-${c.met === true ? "yes" : c.met === false ? "no" : "unk"}"><span aria-hidden="true">${condMark(c.met)}</span> ${esc(ctx.trCondition(c.text))}</li>`).join("");
-  return `<details class="ws-path"><summary><span class="ws-path-name">${esc(pathName(p))}</span><span class="ws-path-meta">${regimeChip(p.regime)}${statusChip(p.status)}${p.amountPaise !== undefined ? `<b>${esc(money(p.amountPaise))}</b>` : ""}${disputed ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span></summary>
-    <div class="ws-path-body"><p class="ws-kicker">${esc(s("ov.conditions"))}</p><ul class="ws-conds">${conds}</ul>${p.note ? `<p class="hint">${esc(trNote(p.note))}</p>` : ""}<p class="ws-cite">${esc(p.cite)}${p.citeVerified ? "" : lang() === "hi" ? " · पैराग्राफ संख्या आपके बैंक प्रकार हेतु सत्यापित नहीं" : " · paragraph numbering not verified for your bank type"}</p></div></details>`;
+  return `<details class="ws-path"><summary><span class="ws-path-name">${esc(pathName(p))}</span><span class="ws-path-meta">${regimeChip(p.regime)}${statusChip(p.status)}${failNote(p)}${p.amountPaise !== undefined ? `<b>${esc(money(p.amountPaise))}</b>` : ""}${disputed ? `<span class="ws-status st-disputed">${esc(s("ov.disputed"))}</span>` : ""}</span></summary>
+    <div class="ws-path-body"><p class="ws-kicker">${esc(s("ov.conditions"))}</p><ul class="ws-conds">${conds}</ul>${p.note ? `<p class="hint">${esc(trNote(p.note))}</p>` : ""}<p class="ws-kicker">${esc(s("ov.source"))}</p><p class="ws-cite">${esc(p.cite)}${p.citeVerified ? "" : lang() === "hi" ? " · पैराग्राफ संख्या आपके बैंक प्रकार हेतु सत्यापित नहीं" : " · paragraph numbering not verified for your bank type"}</p></div></details>`;
 }
 
 /* Case Change Intelligence: compares consecutive confirmed versions with the same as-of date. */
@@ -715,7 +808,7 @@ function diffList(diff, nextBefore, nextAfter, gapsById = new Map()) {
   const items = [];
   for (const p of diff.pathways) {
     const name = esc(pathName(p));
-    if (p.change === "added") items.push(`<li class="chg-add"><b>${name}</b> ${regimeChip(p.regime)} · ${esc(s("chg.added"))} ${statusChip(p.toStatus)}${p.toAmount !== undefined ? ` <span class="ws-money">${esc(money(p.toAmount))}</span>` : ""}${p.conditions.map((c) => `<span class="ws-why">${condMark(c.to)} ${esc(ctx.trCondition(c.text))}</span>`).join("")}</li>`);
+    if (p.change === "added") items.push(`<li class="chg-add"><b>${name}</b> ${regimeChip(p.regime)} · ${esc(s("chg.added"))} ${statusChip(p.toStatus)}${failNote({ status: p.toStatus, conditions: p.conditions.map((c) => ({ met: c.to })) })}${p.toAmount !== undefined ? ` <span class="ws-money">${esc(money(p.toAmount))}</span>` : ""}${p.conditions.map((c) => `<span class="ws-why">${condMark(c.to)} ${esc(ctx.trCondition(c.text))}</span>`).join("")}</li>`);
     else if (p.change === "removed") items.push(`<li class="chg-rem"><b>${name}</b> ${regimeChip(p.regime)} · ${esc(s("chg.removed"))}</li>`);
     else {
       const why = p.conditions.map((c) => `<span class="ws-why">${condMark(c.from)}→${condMark(c.to)} ${esc(ctx.trCondition(c.text))}</span>`).join("");
@@ -804,7 +897,7 @@ function renderTwin(panel, d) {
       <label class="tw-check"><input type="checkbox" data-twin-none="${key}" ${v === null || v === undefined ? "checked" : ""}> ${esc(s("twin.notReported"))}</label></div>`;
   };
   const headline = (p, a, label, hypothetical) => `<div class="tw-outcome${hypothetical ? " hypo" : ""}"><span class="ws-kicker">${esc(label)}</span><strong>${esc(p ? pathName(p) : "—")}</strong>
-    <span class="ws-verdict-meta">${p ? statusChip(p.status) : ""}${p?.amountPaise !== undefined ? `<b class="ws-amount">${esc(money(p.amountPaise))}</b>` : ""}${p ? regimeChip(p.regime) : ""}</span>
+    <span class="ws-verdict-meta">${p ? statusChip(p.status) : ""}${failNote(p)}${p?.amountPaise !== undefined ? `<b class="ws-amount">${esc(money(p.amountPaise))}</b>` : ""}${p ? regimeChip(p.regime) : ""}</span>
     <ul class="tw-dl">${a.deadlines.filter((x) => x.dueDate).slice(0, 4).map((x) => `<li><span>${esc(ctx.trDeadline(x))}</span><b>${esc(fmtDate(x.dueDate))}</b>${dlChip(x.state)}</li>`).join("")}</ul></div>`;
   panel.innerHTML = moduleHead(s("twin.title"), s("twin.lede"), `<span class="chip chip-amber" id="twinChip">${esc(s("twin.chip"))}</span>`) + `
     <div class="tw-layout" data-twin>
@@ -1216,7 +1309,7 @@ function renderAppeals(panel, d) {
         <button type="button" class="btn btn-secondary" id="apPrint" data-safe="1">${esc(s("ap.print"))}</button>
         <button type="button" class="btn btn-quiet" id="apRegen">${esc(s("ap.regenerate"))}</button>
         <button type="button" class="btn btn-quiet" id="apSent">${esc(s("ap.sent"))}</button></div>
-        <p class="ws-kicker">${esc(s("ap.cites"))}</p><ul class="ap-cites">${draft.citations.map((c) => `<li>${esc(c)}</li>`).join("") || "<li>—</li>"}</ul></aside>
+        <details class="ws-disclose ap-sources"><summary><span>${esc(s("ap.cites"))}</span><small>${draft.citations.length}</small></summary><div class="ws-disclose-body"><ul class="ap-cites">${draft.citations.map((c) => `<li>${esc(c)}</li>`).join("") || "<li>—</li>"}</ul></div></details></aside>
     </div>`;
   $$("[data-kind]", panel).forEach((b) => b.addEventListener("click", () => { draftKind = b.dataset.kind; render(); }));
   let timer = null;
@@ -1336,7 +1429,7 @@ function renderPacket(panel, d) {
       <p class="stamp" id="hashInfo"></p></aside></div>`;
   $("#packetText").textContent = text;
   setTimeout(() => $("#packetPreview")?.classList.remove("generating"), 340);
-  void sha256(JSON.stringify(model.facts)).then((hex) => { const el = $("#hashInfo"); if (el) el.textContent = `SHA-256 (facts): ${hex.slice(0, 32)}…`; });
+  void sha256(JSON.stringify(model.facts)).then((hex) => { const el = $("#hashInfo"); if (el) { el.textContent = `${s("pk.fingerprint")}: ${hex.slice(0, 12)}…`; el.title = `SHA-256 ${hex}`; } });
   $("#printPacket").addEventListener("click", () => printText(text));
   $("#downloadPacket").addEventListener("click", () => download("wapas-case-packet.txt", text, "text/plain"));
 }

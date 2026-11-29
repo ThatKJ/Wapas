@@ -20,7 +20,7 @@ export interface Candidate {
   source: Source;
   status: "open" | "accepted" | "rejected";
 }
-export interface TxnMeta { group: string; payee?: string | null }
+export interface TxnMeta { group: string; payee?: string | null; noRef?: boolean }
 export interface HistoryEntry { at: string; reason: string; detail?: string; facts: CaseFacts }
 export interface BankReplyRecord { receivedOn: string | null; text: string; cls: string }
 export type DraftKind = "complaint" | "reasons" | "rejection" | "ombudsman";
@@ -455,12 +455,13 @@ export function readiness(model: CaseModel, a: Assessment, contradictions: Contr
   const f = model.facts;
   const items: ReadinessItem[] = [
     { id: "transactions", ok: f.transactions.length > 0 && f.transactions.every(t => t.amountPaise > 0 && Boolean(t.occurredAt)) },
-    { id: "references", ok: f.transactions.every(t => normRef(t.id).length >= 8) },
+    { id: "references", ok: f.transactions.every(t => normRef(t.id).length >= 8 && model.txnMeta[t.id]?.noRef !== true) },
     { id: "reported_1930", ok: Boolean(f.reportedToNcrpAt) },
     { id: "ack_number", ok: Boolean(f.ncrpAckNumber && /^\d{14}$/.test(f.ncrpAckNumber)) },
     { id: "reported_bank", ok: Boolean(f.reportedToBankAt) },
     { id: "circumstances", ok: f.fault !== "unknown" && f.bankCategory !== "unknown" },
-    { id: "account_details", ok: f.accountType !== "unknown" && f.holderType !== "unknown" },
+    // Only details the rules need for this case; an irrelevant unanswered question never counts against it.
+    { id: "account_details", ok: !a.gaps.some(g => g.id === "missing.accountType" || g.id === "missing.holderType" || g.id === "missing.compensationUsedBefore") },
     { id: "no_contradictions", ok: contradictions.length === 0 && !a.gaps.some(g => g.id.startsWith("conflict.") || g.id.startsWith("invalid.")) },
   ];
   return { items, done: items.filter(i => i.ok).length, total: items.length };
