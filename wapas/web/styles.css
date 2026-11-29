@@ -27,7 +27,6 @@
   --r-md: 12px;
   --r-lg: 16px;
   --header-h: 72px;
-  --stepper-h: 64px;
   --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
 }
 
@@ -36,7 +35,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--header-h) + var(--stepper-h) + 24px);
+  scroll-padding-top: calc(var(--header-h) + 24px);
   background: var(--white);
 }
 
@@ -223,65 +222,63 @@ a { color: inherit; }
 
 /* Workflow stepper --------------------------------------------------------- */
 .workflow-wrap {
-  position: sticky;
-  top: var(--header-h);
-  z-index: 90;
-  background: var(--white);
+  padding: 14px 0;
   border-bottom: 1px solid var(--line);
+  background: var(--white);
 }
 .workflow-stepper {
-  width: min(100% - 48px, 1240px);
-  min-height: var(--stepper-h);
+  width: min(100% - 48px, 1120px);
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
 }
-.workflow-stepper::-webkit-scrollbar { display: none; }
 .workflow-step {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 9px;
-  padding: 10px 12px;
   color: var(--subtle);
-  font-size: .82rem;
-  font-weight: 650;
-  white-space: nowrap;
+  font-size: .8rem;
+  font-weight: 700;
   border-radius: var(--r-sm);
 }
-.workflow-step + .workflow-step::before {
-  content: "";
-  width: 22px;
-  height: 1px;
-  background: var(--line-strong);
-  margin-right: 8px;
-}
 .workflow-step .step-dot {
-  width: 24px;
-  height: 24px;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background: var(--white);
   color: var(--subtle);
-  font-size: .72rem;
+  font-size: .7rem;
   font-weight: 800;
 }
-.workflow-step.done { color: var(--emerald-dark); }
-.workflow-step.done .step-dot {
+.workflow-step .step-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workflow-step.passed { color: var(--emerald-dark); background: var(--surface-2); }
+.workflow-step.passed .step-dot {
   border-color: var(--emerald);
   background: var(--mint);
   color: var(--emerald-dark);
 }
-.workflow-step.current { color: var(--ink); font-weight: 800; }
+.workflow-step.current { color: var(--ink); font-weight: 800; background: var(--surface); }
 .workflow-step.current .step-dot {
   border-color: var(--emerald);
   background: var(--emerald);
   color: var(--white);
-  box-shadow: 0 0 0 4px var(--mint);
+  box-shadow: 0 0 0 3px var(--mint);
 }
 
 /* Shared page furniture ---------------------------------------------------- */
@@ -397,14 +394,14 @@ h3 {
 .hero {
   width: min(100% - 48px, 1240px);
   margin: 0 auto;
-  padding: 72px 0 84px;
+  padding: 48px 0 56px;
   display: grid;
-  grid-template-columns: minmax(0, 1.03fr) minmax(380px, .97fr);
-  gap: 64px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+  gap: 56px;
   align-items: center;
 }
-.hero h1 { max-width: 12ch; font-size: clamp(3rem, 5.6vw, 4.7rem); }
-.hero .lede { max-width: 54ch; font-size: 1.18rem; }
+.hero h1 { max-width: 18ch; font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1.1; }
+.hero .lede { max-width: 58ch; font-size: 1.08rem; }
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -423,7 +420,7 @@ h3 {
 
 .emergency-strip {
   width: min(100% - 48px, 1240px);
-  margin: -32px auto 0;
+  margin: 24px auto 0;
   padding: 16px 20px;
   display: flex;
   align-items: center;
@@ -614,8 +611,8 @@ h3 {
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
   counter-reset: step;
 }
 .step {
@@ -652,7 +649,7 @@ h3 {
 
 .cta-band {
   width: min(100% - 48px, 1240px);
-  margin: 0 auto 88px;
+  margin: 0 auto 64px;
   padding: 44px 48px;
   display: flex;
   align-items: center;
@@ -685,7 +682,21 @@ h3 {
 }
 .footer-inner p { margin: 0; max-width: 68ch; line-height: 1.6; }
 .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
-.footer-links a { color: var(--muted); text-decoration: none; font-weight: 650; }
+.footer-links a,
+.footer-links button {
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+.footer-links a:hover,
+.footer-links button:hover { color: var(--emerald-dark); text-decoration: underline; }
 
 /* Intake ------------------------------------------------------------------ */
 .mode-switch {
@@ -1090,7 +1101,8 @@ h3 {
 .status-pill.unavailable { background: var(--red-soft); color: var(--red-dark); }
 
 details.technical {
-  margin-top: 20px;
+  width: min(100% - 48px, 1240px);
+  margin: 18px auto 0;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-2);
@@ -1155,15 +1167,21 @@ details.technical[open] summary::before { content: "−"; }
 }
 
 @media (max-width: 720px) {
-  :root { --header-h: 64px; --stepper-h: 58px; }
+  :root { --header-h: 64px; }
   .header-inner { width: calc(100% - 28px); gap: 12px; }
   .header-actions .btn-primary { display: none; }
   .lang-switch { min-height: 44px; padding: 0 10px; }
-  .workflow-stepper { width: calc(100% - 28px); gap: 2px; }
-  .workflow-step { padding: 8px; font-size: .72rem; }
-  .workflow-step + .workflow-step::before { width: 10px; margin-right: 4px; }
-  .workflow-step .step-dot { width: 22px; height: 22px; }
-  .hero, .section { width: calc(100% - 28px); }
+  .workflow-wrap { padding: 10px 0; }
+  .workflow-stepper {
+    width: calc(100% - 28px);
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .workflow-stepper::-webkit-scrollbar { display: none; }
+  .workflow-step { flex: 0 0 auto; padding: 7px 9px; font-size: .72rem; }
+  .hero, .section, details.technical, .footer-inner { width: calc(100% - 28px); }
   .hero { padding: 48px 0 56px; }
   .hero-visual::before { display: none; }
   .hero h1 { font-size: clamp(2.5rem, 12vw, 3.3rem); }
@@ -1202,64 +1220,15 @@ details.technical[open] summary::before { content: "−"; }
 }
 
 /* -------------------------------------------------------------------------
-   Wapas production layer — the approved v2 system applied to the real app.
-   Behavioural IDs are untouched; only presentation and microinteractions live
-   in this section.
+   View states and shared primitives. The duplicate production button and
+   stepper rules were removed; the base sections above are the only source of
+   truth for their appearance.
    ------------------------------------------------------------------------- */
 html { color-scheme: light; }
 body { min-height: 100vh; }
 [hidden] { display: none !important; }
-
-/* Buttons: the app's historical .button classes share the approved .btn skin. */
-.button,
-.btn {
-  font-family: var(--font);
-}
-.button.primary,
-.btn-primary {
-  background: var(--emerald);
-  color: var(--white);
-  border-color: var(--emerald);
-  box-shadow: 0 6px 16px rgba(13, 150, 104, .20);
-}
-.button.primary:hover,
-.btn-primary:hover { background: var(--emerald-dark); border-color: var(--emerald-dark); }
-.button.secondary,
-.btn-secondary {
-  background: var(--white);
-  color: var(--ink);
-  border-color: var(--line-strong);
-}
-.button.secondary:hover,
-.btn-secondary:hover { border-color: var(--emerald); background: var(--surface-2); }
-.button.danger,
-.btn-danger { background: var(--red); color: var(--white); border-color: var(--red); }
-.button.danger:hover,
-.btn-danger:hover { background: var(--red-dark); border-color: var(--red-dark); }
-.quiet,
-.btn-quiet {
-  min-height: 44px;
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--muted);
-  font-size: .9rem;
-  font-weight: 750;
-  text-decoration: none;
-  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-.quiet:hover,
-.btn-quiet:hover { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .wide { width: 100%; }
 
-/* Header and journey stepper ---------------------------------------------- */
-.site-header .header-inner { gap: 20px; }
-.site-header .brand { font-size: 1.08rem; }
-.site-header .brand small { font-size: .7rem; }
 .header-actions .privacy-chip {
   min-height: 34px;
   padding: 0 11px;
@@ -1276,41 +1245,16 @@ body { min-height: 100vh; }
   min-width: 96px;
   justify-content: center;
 }
-.workflow-wrap { padding: 6px 0; }
-.workflow-stepper.chapter-progress {
-  list-style: none;
+
+body[data-view="landing"] .workflow-wrap,
+body[data-view="landing"] .bottomnav,
+body[data-view="workspace"] .site-footer,
+body[data-view="workspace"] #screen-act { display: none; }
+body[data-view="workspace"] .screen:not(#screen-act) {
+  width: min(100% - 48px, 1240px);
   margin: 0 auto;
-  padding: 0;
-  counter-reset: none;
+  padding: 52px 0 104px;
 }
-.workflow-stepper.chapter-progress li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 8px 11px;
-  color: var(--subtle);
-  font-size: .8rem;
-  font-weight: 700;
-  border-radius: var(--r-sm);
-  white-space: nowrap;
-  transition: color 160ms ease, background 160ms ease;
-}
-.workflow-stepper.chapter-progress li span {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  font-size: .7rem;
-  font-weight: 800;
-  background: var(--white);
-}
-.workflow-stepper.chapter-progress li.passed { color: var(--emerald-dark); }
-.workflow-stepper.chapter-progress li.passed span { border-color: var(--emerald); background: var(--mint); }
-.workflow-stepper.chapter-progress li.current { color: var(--ink); background: var(--surface); }
-.workflow-stepper.chapter-progress li.current span { border-color: var(--emerald); background: var(--emerald); color: var(--white); box-shadow: 0 0 0 3px var(--mint); }
 
 .helper-banner {
   width: min(100% - 48px, 1120px);
@@ -1326,7 +1270,6 @@ body { min-height: 100vh; }
 }
 
 /* Shared content furniture ------------------------------------------------ */
-.screen { padding-bottom: 84px; }
 .chapter-head {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(240px, .45fr);
@@ -1523,7 +1466,6 @@ fieldset.field input { width: 20px; min-height: 20px; accent-color: var(--emeral
 .confirmation-row .stamp { margin: 0 0 0 auto; }
 @keyframes confirm-pop { 0% { transform: scale(.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
 
-.secondary-technical { margin-top: 18px; }
 details.technical summary { list-style: none; }
 details.technical summary::-webkit-details-marker { display: none; }
 details.technical[open] .technical-caret { transform: rotate(90deg); }
@@ -1807,9 +1749,10 @@ details.technical[open] .technical-caret { transform: rotate(90deg); }
 .trace-row code { color: var(--emerald-deep); font-size: .74rem; }
 .all-paths-card { margin-top: 18px; }
 .all-paths-card h2 { font-size: 1.1rem; }
-.path-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.path-row b { color: var(--ink); font-size: .84rem; }
-.path-row small { color: var(--subtle); font-size: .72rem; }
+.path-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.path-row > span:first-child { min-width: 0; }
+.path-row b { color: var(--ink); font-size: .84rem; overflow-wrap: anywhere; }
+.path-row small { color: var(--subtle); font-size: .72rem; overflow-wrap: anywhere; }
 
 /* Bank reply, gaps, packet, privacy --------------------------------------- */
 .bank-layout,
@@ -1858,21 +1801,8 @@ details.technical[open] .technical-caret { transform: rotate(90deg); }
 .privacy-statement b { display: inline-block; min-width: 30px; color: var(--emerald-dark); }
 .privacy-actions { padding: 24px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); display: grid; gap: 10px; align-content: start; }
 
-/* Persistent mobile navigation ------------------------------------------- */
-.bottomnav {
-  position: sticky;
-  bottom: 0;
-  z-index: 80;
-  width: min(100% - 48px, 1120px);
-  margin: 0 auto calc(-1 * 84px);
-  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  background: rgba(255, 255, 255, .96);
-  border-top: 1px solid var(--line);
-  backdrop-filter: saturate(140%) blur(8px);
-}
+/* Workspace navigation: mobile only, never on the landing page or desktop. */
+.bottomnav { display: none; }
 .bottomnav button {
   min-height: 44px;
   padding: 0 6px;
@@ -1902,12 +1832,32 @@ details.technical[open] .technical-caret { transform: rotate(90deg); }
   .privacy-grid { grid-template-columns: minmax(0, 1fr); }
   .question-column-wide { grid-column: auto; }
   .timeline-columns { grid-template-columns: minmax(0, 1fr); }
+  .bottomnav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    z-index: 80;
+    width: min(100% - 48px, 1120px);
+    max-width: 1120px;
+    margin: 0;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, .96);
+    border-top: 1px solid var(--line);
+    backdrop-filter: saturate(140%) blur(8px);
+  }
 }
 
 @media (max-width: 720px) {
   .site-header .privacy-chip { display: none; }
-  .screen { padding-bottom: 92px; }
-  .emergency-strip { margin-top: 0; }
+  body[data-view="workspace"] .screen:not(#screen-act) {
+    width: calc(100% - 28px);
+    padding: 36px 0 104px;
+  }
+  .emergency-strip { margin-top: 16px; }
   .hero { padding-top: 38px; padding-bottom: 48px; }
   .chapter-head { margin-bottom: 22px; }
   .chapter-copy h1 { font-size: clamp(2.2rem, 10vw, 3rem); }
@@ -1923,11 +1873,7 @@ details.technical[open] .technical-caret { transform: rotate(90deg); }
   .milestone-grid { grid-template-columns: repeat(5, minmax(62px, 1fr)); overflow-x: auto; padding-bottom: 6px; }
   .milestone { min-height: 78px; }
   .milestone .milestone-dot { width: 24px; height: 24px; }
-  .bottomnav {
-    width: calc(100% - 16px);
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 3px;
-  }
+  .bottomnav { width: calc(100% - 16px); gap: 3px; }
   .bottomnav button { font-size: .7rem; padding: 0 3px; }
 }
 

@@ -171,9 +171,9 @@ def main() -> int:
 
             page.locator("#bankToGaps").click()
             snap(page, label, "gaps", steps)
-            page.locator("[data-go=packet]").click()
+            page.locator("#toPacket").click()
             snap(page, label, "packet", steps)
-            page.locator("[data-go=privacy]").click()
+            page.locator('[data-go="privacy"]:visible').first.click()
             snap(page, label, "privacy", steps)
             page.locator("#langToggle").click()
             if page.locator("html").get_attribute("lang") != "hi":
@@ -275,9 +275,9 @@ def main() -> int:
             measure("bank")
             page.locator("#bankToGaps").click()
             measure("gaps")
-            page.locator("[data-go=packet]").click()
+            page.locator("#toPacket").click()
             measure("packet")
-            page.locator("[data-go=privacy]").click()
+            page.locator('[data-go="privacy"]:visible').first.click()
             measure("privacy")
 
             contrast = page.evaluate(CONTRAST_JS)
@@ -286,7 +286,7 @@ def main() -> int:
             if low or low_small:
                 note(f"{width}px", f"low contrast {low + low_small}")
 
-            page.locator(".bottomnav [data-go=act]").click()
+            page.locator(".brand").click()
             page.keyboard.press("Tab")
             focus = page.evaluate("""() => { const e = document.activeElement, cs = getComputedStyle(e);
               return {tag: e.tagName, id: e.id, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth}; }""")

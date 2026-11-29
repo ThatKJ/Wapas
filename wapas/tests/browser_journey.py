@@ -154,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
             if page.locator("#gapList li").count() == 0:
                 note(label, "Evidence gaps list is empty")
             report[label].append({"step": "gaps", "screenshot": shot(page, f"{label}-07-gaps")})
-            page.locator("[data-go=packet]").click()
+            page.locator("#toPacket").click()
             page.wait_for_timeout(150)
             packet = page.locator("#packetText").inner_text()
             if "1930" not in packet and "NCRP" not in packet:
@@ -174,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
                                       "bytes": path.stat().st_size})
             except Exception as exc:  # noqa: BLE001 - report, do not abort journey
                 note(label, f"Calendar download failed: {type(exc).__name__}")
-            page.locator("[data-go=privacy]").click()
+            page.locator('[data-go="privacy"]:visible').first.click()
             page.wait_for_timeout(100)
             privacy_en = page.locator("#screen-privacy").inner_text()
             for phrase in ("screenshots stay in this browser", "Tesseract.js",
@@ -191,14 +191,15 @@ def main(argv: list[str] | None = None) -> int:
             privacy_hi = page.locator('[data-i18n="pr.1"]').inner_text()
             if not any("\u0900" <= ch <= "\u097f" for ch in privacy_hi):
                 note(label, "Hindi privacy copy was not translated")
-            page.locator(".bottomnav [data-go=timeline]").click()
+            page.locator(".brand").click()
+            page.locator("#screen-act [data-go=timeline]").first.click()
             page.locator("#toBank").click()
             hi_bank_label = page.locator("#bankReplyOut .class").inner_text()
             if not any("\u0900" <= ch <= "\u097f" for ch in hi_bank_label):
                 note(label, f"Hindi UI did not translate the bank-reply class: {hi_bank_label!r}")
             report[label].append({"step": "hindi", "label": hi_bank_label,
                                   "screenshot": shot(page, f"{label}-10-hindi")})
-            page.locator("[data-go=privacy]").click()
+            page.locator('[data-go="privacy"]:visible').first.click()
             page.locator("#resetCase").click()
             page.wait_for_timeout(300)
             if not page.locator("#screen-act").is_visible():

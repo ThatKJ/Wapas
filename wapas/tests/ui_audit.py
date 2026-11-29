@@ -111,7 +111,7 @@ def main() -> int:
             step("gaps")
             page.locator("#toPacket").click()
             step("packet")
-            page.locator("[data-go=privacy]").click()
+            page.locator('[data-go="privacy"]:visible').first.click()
             step("privacy")
             privacy_text = page.locator("#screen-privacy").inner_text()
             for phrase in ("screenshots stay in this browser", "Tesseract.js",
@@ -130,7 +130,7 @@ def main() -> int:
             if width < 700 and typo["h1Px"] is not None and typo["h1Px"] < 24:
                 note(f"{width}px", f"h1 too small on mobile: {typo['h1Px']}px")
 
-            page.locator(".bottomnav [data-go=act]").click()
+            page.locator(".brand").click()
             targets = page.evaluate(TARGETS_JS)
             if targets:
                 note(f"{width}px", f"small touch targets: {targets}")
@@ -146,7 +146,7 @@ def main() -> int:
             lang = page.evaluate("document.documentElement.lang")
             if lang != "hi" or "Devanagari" not in typo["fontFamily"]:
                 note(f"{width}px", f"Hindi switch failed: lang={lang}, font={typo['fontFamily']!r}")
-            page.locator(".bottomnav [data-go=act]").click()
+            page.locator(".brand").click()
             page.locator("#toIntake").click()
             hi_text = page.locator("#toQuestions").inner_text()
             if "आगे" not in hi_text:
@@ -161,7 +161,7 @@ def main() -> int:
                 note(f"{width}px", "English toggle did not restore html lang")
 
             # Loading, error and empty states on the intake screen.
-            page.locator(".bottomnav [data-go=act]").click()
+            page.locator(".brand").click()
             page.locator("#toIntake").click()
             png = ART / "synthetic-upload.png"
             if not png.exists():

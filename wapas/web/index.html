@@ -8,12 +8,12 @@
   <title>Wapas — Take back control</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body data-screen="act">
+<body data-screen="act" data-view="landing">
   <a class="skip-link" href="#app" data-i18n="common.skip">Skip to content</a>
 
   <header class="site-header topbar">
     <div class="header-inner">
-      <a class="brand" href="./index.html" aria-label="Wapas home">
+      <a class="brand" href="./index.html" data-go="act" aria-label="Wapas home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4 10 4-7 4 7 4-10"/></svg>
         </span>
@@ -23,6 +23,7 @@
         <a href="#how" data-i18n="nav.how">How it works</a>
         <a href="#why" data-i18n="nav.why">Why Wapas</a>
         <a href="#app" data-go="timeline" data-i18n="nav.rights">Your rights</a>
+        <a href="#app" data-go="privacy" data-i18n="nav.privacy">Privacy</a>
         <a href="#technical-details" data-i18n="nav.tests">Rule tests</a>
       </nav>
       <div class="header-actions header-status">
@@ -38,11 +39,11 @@
 
   <div class="workflow-wrap" aria-label="Recovery progress">
     <ol class="workflow-stepper chapter-progress">
-      <li data-chapter="act" class="workflow-step"><span class="step-dot">01</span><span data-i18n="step.report">Report</span></li>
-      <li data-chapter="intake" class="workflow-step"><span class="step-dot">02</span><span data-i18n="step.evidence">Evidence</span></li>
-      <li data-chapter="timeline" class="workflow-step"><span class="step-dot">03</span><span data-i18n="step.assessment">Assessment</span></li>
-      <li data-chapter="bank" class="workflow-step"><span class="step-dot">04</span><span data-i18n="step.plan">Recovery plan</span></li>
-      <li data-chapter="packet" class="workflow-step"><span class="step-dot">05</span><span data-i18n="step.packet">Case packet</span></li>
+      <li data-chapter="act" class="workflow-step"><span class="step-dot">01</span><span class="step-label" data-i18n="step.report">Report</span></li>
+      <li data-chapter="intake" class="workflow-step"><span class="step-dot">02</span><span class="step-label" data-i18n="step.evidence">Evidence</span></li>
+      <li data-chapter="timeline" class="workflow-step"><span class="step-dot">03</span><span class="step-label" data-i18n="step.assessment">Assessment</span></li>
+      <li data-chapter="bank" class="workflow-step"><span class="step-dot">04</span><span class="step-label" data-i18n="step.plan">Recovery plan</span></li>
+      <li data-chapter="packet" class="workflow-step"><span class="step-dot">05</span><span class="step-label" data-i18n="step.packet">Case packet</span></li>
     </ol>
   </div>
 
@@ -113,14 +114,6 @@
           </div>
         </div>
       </section>
-
-      <div class="confirmation-row">
-        <div class="ticks">
-          <button type="button" class="tick" data-event="ncrp" data-i18n="act.didCall">✓ I called 1930</button>
-          <button type="button" class="tick" data-event="bank" data-i18n="act.didBlock">✓ I told the bank</button>
-        </div>
-        <p class="stamp" id="eventStamps" aria-live="polite"></p>
-      </div>
 
       <section class="section reveal-on-scroll" id="why">
         <div class="section-head">
@@ -344,6 +337,14 @@
         <p class="timeline-cue"><span data-i18n="t.ribbonCue">The report date is the decisive fact.</span> <span data-i18n="t.ribbonCue.sub">Move it to see the rule result change.</span></p>
       </div>
 
+      <div class="confirmation-row">
+        <div class="ticks">
+          <button type="button" class="tick" data-event="ncrp" data-i18n="act.didCall">✓ I called 1930</button>
+          <button type="button" class="tick" data-event="bank" data-i18n="act.didBlock">✓ I told the bank</button>
+        </div>
+        <p class="stamp" id="eventStamps" aria-live="polite"></p>
+      </div>
+
       <div class="verdict" id="verdict" aria-live="polite"></div>
       <p class="diff" id="diff" aria-live="polite"></p>
 
@@ -474,6 +475,22 @@
       <button type="button" data-go="privacy" data-i18n="nav.privacy">Privacy</button>
     </nav>
   </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>Wapas</strong>
+        <p data-i18n="footer.desc">A rule-based recovery companion for unauthorised UPI and card transactions. Guidance only — no refund promises and no legal advice.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="#how" data-i18n="footer.how">How it works</a>
+        <a href="./tests.html" data-i18n="footer.tests">Rule tests</a>
+        <button type="button" data-go="privacy" data-i18n="footer.privacy">Privacy</button>
+        <a href="tel:1930" data-i18n="footer.helpline">Call 1930</a>
+      </nav>
+      <p class="footer-note" data-i18n="footer.note">Not a government service. For emergencies, contact your bank and the national helpline first.</p>
+    </div>
+  </footer>
 
   <script type="module" src="./app.js"></script>
 </body>

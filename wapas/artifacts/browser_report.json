@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:53981",
+  "base": "http://127.0.0.1:52005",
   "desktop": [
     {
       "step": "act",
@@ -163,14 +163,14 @@
       "A:How it works",
       "A:Why Wapas",
       "A:Your rights",
+      "A:Privacy",
       "A:Rule tests",
       "BUTTON:langToggle",
       "A:Start recovery",
       "A:Call 1930",
       "A:File online report",
       "BUTTON:toIntake",
-      "BUTTON:Explore a syntheti",
-      "BUTTON:Review report step"
+      "BUTTON:Explore a syntheti"
     ]
   },
   "error_state": {

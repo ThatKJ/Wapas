@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:54100",
+  "base": "http://127.0.0.1:52123",
   "viewports": {
     "375": {
       "steps": [
@@ -56,7 +56,7 @@
       "small_targets": [],
       "focus": {
         "tag": "BUTTON",
-        "id": "",
+        "id": "langToggle",
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
@@ -121,7 +121,7 @@
       "small_targets": [],
       "focus": {
         "tag": "BUTTON",
-        "id": "",
+        "id": "langToggle",
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
@@ -169,13 +169,7 @@
           "overflow_px": 0
         }
       ],
-      "contrast": [
-        {
-          "selector": ".bottomnav button",
-          "ratio": 7.69,
-          "fontPx": 12.48
-        }
-      ],
+      "contrast": [],
       "typography": {
         "bodyPx": 16,
         "lineHeight": 1.55,
@@ -185,7 +179,7 @@
       },
       "small_targets": [],
       "focus": {
-        "tag": "BUTTON",
+        "tag": "A",
         "id": "",
         "outlineStyle": "solid",
         "outlineWidth": "3px"

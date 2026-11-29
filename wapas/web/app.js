@@ -24,6 +24,13 @@ const I18N = {
     "nav.packet": "Packet",
     "nav.privacy": "Privacy",
 
+    "footer.desc": "A rule-based recovery companion for unauthorised UPI and card transactions. Guidance only — no refund promises and no legal advice.",
+    "footer.how": "How it works",
+    "footer.tests": "Rule tests",
+    "footer.privacy": "Privacy",
+    "footer.helpline": "Call 1930",
+    "footer.note": "Not a government service. For emergencies, contact your bank and the national helpline first.",
+
     "step.report": "Report",
     "step.evidence": "Evidence",
     "step.assessment": "Assessment",
@@ -273,6 +280,13 @@ const I18N = {
     "nav.gaps": "सबूत",
     "nav.packet": "पैकेट",
     "nav.privacy": "गोपनीयता",
+
+    "footer.desc": "अनधिकृत UPI और कार्ड लेनदेन के लिए नियम-आधारित रिकवरी साथी। केवल मार्गदर्शन — पैसे वापसी का वादा या कानूनी सलाह नहीं।",
+    "footer.how": "कैसे काम करता है",
+    "footer.tests": "नियम-परीक्षण",
+    "footer.privacy": "गोपनीयता",
+    "footer.helpline": "1930 पर कॉल करें",
+    "footer.note": "यह सरकारी सेवा नहीं है। आपात स्थिति में पहले अपने बैंक और राष्ट्रीय हेल्पलाइन से संपर्क करें।",
 
     "step.report": "रिपोर्ट",
     "step.evidence": "सबूत",
@@ -718,6 +732,7 @@ function show(name) {
       Object.keys(CHAPTER_FOR).indexOf(c.dataset.chapter) < Object.keys(CHAPTER_FOR).indexOf(CHAPTER_FOR[name]));
   });
   document.body.dataset.screen = name;
+  document.body.dataset.view = name === "act" ? "landing" : "workspace";
   window.scrollTo(0, 0);
   if (name === "timeline") renderTimeline();
   if (name === "gaps") renderGaps();

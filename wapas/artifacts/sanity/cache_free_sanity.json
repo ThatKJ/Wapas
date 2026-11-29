@@ -1,0 +1,235 @@
+{
+  "purpose": "final cache-free production sanity check after acknowledged deployment",
+  "base": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/",
+  "cache_bust": "1795915755688",
+  "headers": {
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache"
+  },
+  "http": [
+    {
+      "path": "",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "ms": 196.9,
+      "bytes": 34132
+    },
+    {
+      "path": "index.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "ms": 201.5,
+      "bytes": 34132
+    },
+    {
+      "path": "app.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "ms": 241.3,
+      "bytes": 89024
+    },
+    {
+      "path": "styles.css",
+      "status": 200,
+      "content_type": "text/css; charset=utf-8",
+      "ms": 207.9,
+      "bytes": 58374
+    },
+    {
+      "path": "tests.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "ms": 176.1,
+      "bytes": 2543
+    },
+    {
+      "path": "engine/index.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "ms": 194.3,
+      "bytes": 30926
+    },
+    {
+      "path": "engine/bank_reply.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "ms": 169.5,
+      "bytes": 3776
+    },
+    {
+      "path": "engine/types.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "ms": 162.8,
+      "bytes": 5650
+    },
+    {
+      "path": "rules/packs.json",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "ms": 169.4,
+      "bytes": 4095
+    },
+    {
+      "path": "fixtures/cases.json",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "ms": 373.9,
+      "bytes": 409486
+    },
+    {
+      "path": "/health",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "ms": 152.3,
+      "bytes": 56
+    },
+    {
+      "path": "/intake",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "ms": 165.9,
+      "bytes": 312
+    }
+  ],
+  "checks": [
+    {
+      "name": "GET /",
+      "ok": true,
+      "detail": "status=200 type=text/html; charset=utf-8 marker='Five steps from panic to a plan'"
+    },
+    {
+      "name": "GET /index.html",
+      "ok": true,
+      "detail": "status=200 type=text/html; charset=utf-8 marker='Wapas'"
+    },
+    {
+      "name": "GET /app.js",
+      "ok": true,
+      "detail": "status=200 type=text/javascript; charset=utf-8 marker='t.ribbonCue'"
+    },
+    {
+      "name": "GET /styles.css",
+      "ok": true,
+      "detail": "status=200 type=text/css; charset=utf-8 marker='--emerald'"
+    },
+    {
+      "name": "GET /tests.html",
+      "ok": true,
+      "detail": "status=200 type=text/html; charset=utf-8 marker='rule tests'"
+    },
+    {
+      "name": "GET /engine/index.js",
+      "ok": true,
+      "detail": "status=200 type=text/javascript; charset=utf-8 marker='assess'"
+    },
+    {
+      "name": "GET /engine/bank_reply.js",
+      "ok": true,
+      "detail": "status=200 type=text/javascript; charset=utf-8 marker='classifyBankReply'"
+    },
+    {
+      "name": "GET /engine/types.js",
+      "ok": true,
+      "detail": "status=200 type=text/javascript; charset=utf-8 marker='Public contract of the Wapas engine'"
+    },
+    {
+      "name": "GET /rules/packs.json",
+      "ok": true,
+      "detail": "status=200 type=application/json; charset=utf-8 marker='version'"
+    },
+    {
+      "name": "GET /fixtures/cases.json",
+      "ok": true,
+      "detail": "status=200 type=application/json; charset=utf-8 marker='cases'"
+    },
+    {
+      "name": "GET /health",
+      "ok": true,
+      "detail": "status=200 body={\"ok\": true, \"engine\": \"1.0.0\", \"packs\": \"2026-11-28.1\"}"
+    },
+    {
+      "name": "POST /intake deterministic parser",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "fresh browser English default",
+      "ok": true,
+      "detail": "en"
+    },
+    {
+      "name": "Act screen visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "five-step section",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "intake screen visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "synthetic preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "six confirmable fields",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "name": "suggestions visible in paste mode",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "confirmed UTR",
+      "ok": true,
+      "detail": "UPIREF123456789"
+    },
+    {
+      "name": "engine verdict rendered",
+      "ok": true,
+      "detail": "May apply: ₹15,725\nRBI RBC (CB) 3rd Amendment Directions 2026, paras 76N and 76T(1) · likely"
+    },
+    {
+      "name": "pathways rendered",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no failed responses",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "issues": [],
+  "browser": {
+    "console_errors": [],
+    "page_errors": [],
+    "bad_responses": [],
+    "screenshot": "artifacts/sanity/cache_free_sanity.png",
+    "viewport": "1440x900"
+  },
+  "summary": {
+    "checks": 25,
+    "passed": 25,
+    "issues": 0
+  }
+}

@@ -1,0 +1,1634 @@
+{
+  "desktop-1440-landing": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "bodyView": "act",
+    "header": {
+      "tag": "HEADER",
+      "cls": "site-header topbar",
+      "display": "block",
+      "position": "sticky",
+      "top": 0,
+      "left": 0,
+      "width": 1440,
+      "height": 72,
+      "fontPx": 16,
+      "z": "100"
+    },
+    "workflow": {
+      "tag": "DIV",
+      "cls": "workflow-wrap",
+      "display": "block",
+      "position": "sticky",
+      "top": 72,
+      "left": 0,
+      "width": 1440,
+      "height": 77,
+      "fontPx": 16,
+      "z": "90"
+    },
+    "stepper": {
+      "tag": "OL",
+      "cls": "workflow-stepper chapter-progress",
+      "display": "flex",
+      "position": "static",
+      "top": 78,
+      "left": 100,
+      "width": 1240,
+      "height": 64,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "bottomnav": {
+      "tag": "NAV",
+      "cls": "bottomnav",
+      "display": "grid",
+      "position": "sticky",
+      "top": 835,
+      "left": 160,
+      "width": 1120,
+      "height": 65,
+      "fontPx": 16,
+      "z": "80"
+    },
+    "h1": {
+      "tag": "H1",
+      "cls": "",
+      "display": "block",
+      "position": "static",
+      "top": 426,
+      "left": 100,
+      "width": 599,
+      "height": 159,
+      "fontPx": 75.2,
+      "z": "auto"
+    },
+    "hero": {
+      "tag": "SECTION",
+      "cls": "hero reveal-on-scroll in-view",
+      "display": "grid",
+      "position": "static",
+      "top": 250,
+      "left": 100,
+      "width": 1240,
+      "height": 696,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "technical": {
+      "tag": "DETAILS",
+      "cls": "technical section-card secondary-technical",
+      "display": "block",
+      "position": "static",
+      "top": 2198,
+      "left": 0,
+      "width": 1440,
+      "height": 53,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "section": {
+      "tag": "SECTION",
+      "cls": "section reveal-on-scroll",
+      "display": "block",
+      "position": "static",
+      "top": 1615,
+      "left": 100,
+      "width": 1240,
+      "height": 575,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "footer": null,
+    "screenAct": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "block",
+      "position": "static",
+      "top": 149,
+      "left": 0,
+      "width": 1440,
+      "height": 2462,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "screenIntake": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "none",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "steps": [
+      {
+        "left": 100,
+        "top": 87,
+        "w": 78,
+        "h": 46,
+        "spans": [
+          {
+            "text": "01",
+            "left": 111,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Report",
+            "left": 143,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 186,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "02",
+            "left": 235,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Evidence",
+            "left": 267,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 310,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "03",
+            "left": 359,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Assessment",
+            "left": 391,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 434,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "04",
+            "left": 483,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Recovery plan",
+            "left": 515,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 558,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "05",
+            "left": 607,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Case packet",
+            "left": 639,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      }
+    ],
+    "stepsGrid": "295px 295px 295px 295px",
+    "docScrollW": 1440
+  },
+  "desktop-1440-workspace": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "bodyView": "intake",
+    "header": {
+      "tag": "HEADER",
+      "cls": "site-header topbar",
+      "display": "block",
+      "position": "sticky",
+      "top": 0,
+      "left": 0,
+      "width": 1440,
+      "height": 72,
+      "fontPx": 16,
+      "z": "100"
+    },
+    "workflow": {
+      "tag": "DIV",
+      "cls": "workflow-wrap",
+      "display": "block",
+      "position": "sticky",
+      "top": 72,
+      "left": 0,
+      "width": 1440,
+      "height": 77,
+      "fontPx": 16,
+      "z": "90"
+    },
+    "stepper": {
+      "tag": "OL",
+      "cls": "workflow-stepper chapter-progress",
+      "display": "flex",
+      "position": "static",
+      "top": 78,
+      "left": 100,
+      "width": 1240,
+      "height": 64,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "bottomnav": {
+      "tag": "NAV",
+      "cls": "bottomnav",
+      "display": "grid",
+      "position": "sticky",
+      "top": 835,
+      "left": 160,
+      "width": 1120,
+      "height": 65,
+      "fontPx": 16,
+      "z": "80"
+    },
+    "h1": {
+      "tag": "H1",
+      "cls": "",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 75.2,
+      "z": "auto"
+    },
+    "hero": {
+      "tag": "SECTION",
+      "cls": "hero reveal-on-scroll in-view",
+      "display": "grid",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "technical": {
+      "tag": "DETAILS",
+      "cls": "technical section-card secondary-technical",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "section": {
+      "tag": "SECTION",
+      "cls": "section reveal-on-scroll",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "footer": null,
+    "screenAct": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "none",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "screenIntake": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "block",
+      "position": "static",
+      "top": 149,
+      "left": 0,
+      "width": 1440,
+      "height": 1180,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "steps": [
+      {
+        "left": 100,
+        "top": 87,
+        "w": 78,
+        "h": 46,
+        "spans": [
+          {
+            "text": "01",
+            "left": 111,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Report",
+            "left": 143,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 186,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "02",
+            "left": 235,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Evidence",
+            "left": 267,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 310,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "03",
+            "left": 359,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Assessment",
+            "left": 391,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 434,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "04",
+            "left": 483,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Recovery plan",
+            "left": 515,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 558,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "05",
+            "left": 607,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Case packet",
+            "left": 639,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      }
+    ],
+    "stepsGrid": "repeat(4, minmax(0px, 1fr))",
+    "docScrollW": 1440
+  },
+  "laptop-1024-landing": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "bodyView": "act",
+    "header": {
+      "tag": "HEADER",
+      "cls": "site-header topbar",
+      "display": "block",
+      "position": "sticky",
+      "top": 0,
+      "left": 0,
+      "width": 1024,
+      "height": 72,
+      "fontPx": 16,
+      "z": "100"
+    },
+    "workflow": {
+      "tag": "DIV",
+      "cls": "workflow-wrap",
+      "display": "block",
+      "position": "sticky",
+      "top": 72,
+      "left": 0,
+      "width": 1024,
+      "height": 77,
+      "fontPx": 16,
+      "z": "90"
+    },
+    "stepper": {
+      "tag": "OL",
+      "cls": "workflow-stepper chapter-progress",
+      "display": "flex",
+      "position": "static",
+      "top": 78,
+      "left": 24,
+      "width": 976,
+      "height": 64,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "bottomnav": {
+      "tag": "NAV",
+      "cls": "bottomnav",
+      "display": "grid",
+      "position": "sticky",
+      "top": 703,
+      "left": 24,
+      "width": 976,
+      "height": 65,
+      "fontPx": 16,
+      "z": "80"
+    },
+    "h1": {
+      "tag": "H1",
+      "cls": "",
+      "display": "block",
+      "position": "static",
+      "top": 342,
+      "left": 24,
+      "width": 609,
+      "height": 122,
+      "fontPx": 57.344,
+      "z": "auto"
+    },
+    "hero": {
+      "tag": "SECTION",
+      "cls": "hero reveal-on-scroll in-view",
+      "display": "grid",
+      "position": "static",
+      "top": 250,
+      "left": 24,
+      "width": 976,
+      "height": 1117,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "technical": {
+      "tag": "DETAILS",
+      "cls": "technical section-card secondary-technical",
+      "display": "block",
+      "position": "static",
+      "top": 2648,
+      "left": 0,
+      "width": 1024,
+      "height": 53,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "section": {
+      "tag": "SECTION",
+      "cls": "section reveal-on-scroll",
+      "display": "block",
+      "position": "static",
+      "top": 2051,
+      "left": 24,
+      "width": 976,
+      "height": 590,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "footer": null,
+    "screenAct": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "block",
+      "position": "static",
+      "top": 149,
+      "left": 0,
+      "width": 1024,
+      "height": 2928,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "screenIntake": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "none",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "steps": [
+      {
+        "left": 24,
+        "top": 87,
+        "w": 78,
+        "h": 46,
+        "spans": [
+          {
+            "text": "01",
+            "left": 35,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Report",
+            "left": 67,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 110,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "02",
+            "left": 159,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Evidence",
+            "left": 191,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 234,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "03",
+            "left": 283,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Assessment",
+            "left": 315,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 358,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "04",
+            "left": 407,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Recovery plan",
+            "left": 439,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 482,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "05",
+            "left": 531,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Case packet",
+            "left": 563,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      }
+    ],
+    "stepsGrid": "229px 229px 229px 229px",
+    "docScrollW": 1024
+  },
+  "laptop-1024-workspace": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "bodyView": "intake",
+    "header": {
+      "tag": "HEADER",
+      "cls": "site-header topbar",
+      "display": "block",
+      "position": "sticky",
+      "top": 0,
+      "left": 0,
+      "width": 1024,
+      "height": 72,
+      "fontPx": 16,
+      "z": "100"
+    },
+    "workflow": {
+      "tag": "DIV",
+      "cls": "workflow-wrap",
+      "display": "block",
+      "position": "sticky",
+      "top": 72,
+      "left": 0,
+      "width": 1024,
+      "height": 77,
+      "fontPx": 16,
+      "z": "90"
+    },
+    "stepper": {
+      "tag": "OL",
+      "cls": "workflow-stepper chapter-progress",
+      "display": "flex",
+      "position": "static",
+      "top": 78,
+      "left": 24,
+      "width": 976,
+      "height": 64,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "bottomnav": {
+      "tag": "NAV",
+      "cls": "bottomnav",
+      "display": "grid",
+      "position": "sticky",
+      "top": 703,
+      "left": 24,
+      "width": 976,
+      "height": 65,
+      "fontPx": 16,
+      "z": "80"
+    },
+    "h1": {
+      "tag": "H1",
+      "cls": "",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 57.344,
+      "z": "auto"
+    },
+    "hero": {
+      "tag": "SECTION",
+      "cls": "hero reveal-on-scroll in-view",
+      "display": "grid",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "technical": {
+      "tag": "DETAILS",
+      "cls": "technical section-card secondary-technical",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "section": {
+      "tag": "SECTION",
+      "cls": "section reveal-on-scroll",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "footer": null,
+    "screenAct": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "none",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "screenIntake": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "block",
+      "position": "static",
+      "top": 149,
+      "left": 0,
+      "width": 1024,
+      "height": 1292,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "steps": [
+      {
+        "left": 24,
+        "top": 87,
+        "w": 78,
+        "h": 46,
+        "spans": [
+          {
+            "text": "01",
+            "left": 35,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Report",
+            "left": 67,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 110,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "02",
+            "left": 159,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Evidence",
+            "left": 191,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 234,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "03",
+            "left": 283,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Assessment",
+            "left": 315,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 358,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "04",
+            "left": 407,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Recovery plan",
+            "left": 439,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 482,
+        "top": 87,
+        "w": 116,
+        "h": 46,
+        "spans": [
+          {
+            "text": "05",
+            "left": 531,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Case packet",
+            "left": 563,
+            "top": 98,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      }
+    ],
+    "stepsGrid": "repeat(4, minmax(0px, 1fr))",
+    "docScrollW": 1024
+  },
+  "mobile-390-landing": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "bodyView": "act",
+    "header": {
+      "tag": "HEADER",
+      "cls": "site-header topbar",
+      "display": "block",
+      "position": "sticky",
+      "top": 0,
+      "left": 0,
+      "width": 390,
+      "height": 64,
+      "fontPx": 16,
+      "z": "100"
+    },
+    "workflow": {
+      "tag": "DIV",
+      "cls": "workflow-wrap",
+      "display": "block",
+      "position": "sticky",
+      "top": 64,
+      "left": 0,
+      "width": 390,
+      "height": 71,
+      "fontPx": 16,
+      "z": "90"
+    },
+    "stepper": {
+      "tag": "OL",
+      "cls": "workflow-stepper chapter-progress",
+      "display": "flex",
+      "position": "static",
+      "top": 70,
+      "left": 14,
+      "width": 362,
+      "height": 58,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "bottomnav": {
+      "tag": "NAV",
+      "cls": "bottomnav",
+      "display": "grid",
+      "position": "sticky",
+      "top": 779,
+      "left": 8,
+      "width": 374,
+      "height": 65,
+      "fontPx": 16,
+      "z": "80"
+    },
+    "h1": {
+      "tag": "H1",
+      "cls": "",
+      "display": "block",
+      "position": "static",
+      "top": 462,
+      "left": 14,
+      "width": 362,
+      "height": 99,
+      "fontPx": 46.8,
+      "z": "auto"
+    },
+    "hero": {
+      "tag": "SECTION",
+      "cls": "hero reveal-on-scroll in-view",
+      "display": "grid",
+      "position": "static",
+      "top": 386,
+      "left": 14,
+      "width": 362,
+      "height": 1292,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "technical": {
+      "tag": "DETAILS",
+      "cls": "technical section-card secondary-technical",
+      "display": "block",
+      "position": "static",
+      "top": 3584,
+      "left": 0,
+      "width": 390,
+      "height": 53,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "section": {
+      "tag": "SECTION",
+      "cls": "section reveal-on-scroll",
+      "display": "block",
+      "position": "static",
+      "top": 2798,
+      "left": 14,
+      "width": 362,
+      "height": 778,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "footer": null,
+    "screenAct": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "block",
+      "position": "static",
+      "top": 135,
+      "left": 0,
+      "width": 390,
+      "height": 3975,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "screenIntake": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "none",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "steps": [
+      {
+        "left": 14,
+        "top": 76,
+        "w": 78,
+        "h": 46,
+        "spans": [
+          {
+            "text": "01",
+            "left": 25,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Report",
+            "left": 57,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 94,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "02",
+            "left": 127,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Evidence",
+            "left": 159,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 196,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "03",
+            "left": 229,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Assessment",
+            "left": 261,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 298,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "04",
+            "left": 331,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Recovery plan",
+            "left": 363,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 400,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "05",
+            "left": 433,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Case packet",
+            "left": 465,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      }
+    ],
+    "stepsGrid": "171px 171px",
+    "docScrollW": 390
+  },
+  "mobile-390-workspace": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "bodyView": "intake",
+    "header": {
+      "tag": "HEADER",
+      "cls": "site-header topbar",
+      "display": "block",
+      "position": "sticky",
+      "top": 0,
+      "left": 0,
+      "width": 390,
+      "height": 64,
+      "fontPx": 16,
+      "z": "100"
+    },
+    "workflow": {
+      "tag": "DIV",
+      "cls": "workflow-wrap",
+      "display": "block",
+      "position": "sticky",
+      "top": 64,
+      "left": 0,
+      "width": 390,
+      "height": 71,
+      "fontPx": 16,
+      "z": "90"
+    },
+    "stepper": {
+      "tag": "OL",
+      "cls": "workflow-stepper chapter-progress",
+      "display": "flex",
+      "position": "static",
+      "top": 70,
+      "left": 14,
+      "width": 362,
+      "height": 58,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "bottomnav": {
+      "tag": "NAV",
+      "cls": "bottomnav",
+      "display": "grid",
+      "position": "sticky",
+      "top": 779,
+      "left": 8,
+      "width": 374,
+      "height": 65,
+      "fontPx": 16,
+      "z": "80"
+    },
+    "h1": {
+      "tag": "H1",
+      "cls": "",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 46.8,
+      "z": "auto"
+    },
+    "hero": {
+      "tag": "SECTION",
+      "cls": "hero reveal-on-scroll in-view",
+      "display": "grid",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "technical": {
+      "tag": "DETAILS",
+      "cls": "technical section-card secondary-technical",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "section": {
+      "tag": "SECTION",
+      "cls": "section reveal-on-scroll",
+      "display": "block",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "footer": null,
+    "screenAct": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "none",
+      "position": "static",
+      "top": 0,
+      "left": 0,
+      "width": 0,
+      "height": 0,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "screenIntake": {
+      "tag": "SECTION",
+      "cls": "screen",
+      "display": "block",
+      "position": "static",
+      "top": 135,
+      "left": 0,
+      "width": 390,
+      "height": 1422,
+      "fontPx": 16,
+      "z": "auto"
+    },
+    "steps": [
+      {
+        "left": 14,
+        "top": 76,
+        "w": 78,
+        "h": 46,
+        "spans": [
+          {
+            "text": "01",
+            "left": 25,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Report",
+            "left": 57,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 94,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "02",
+            "left": 127,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Evidence",
+            "left": 159,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 196,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "03",
+            "left": 229,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Assessment",
+            "left": 261,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 298,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "04",
+            "left": 331,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Recovery plan",
+            "left": 363,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      },
+      {
+        "left": 400,
+        "top": 76,
+        "w": 100,
+        "h": 46,
+        "spans": [
+          {
+            "text": "05",
+            "left": 433,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          },
+          {
+            "text": "Case packet",
+            "left": 465,
+            "top": 87,
+            "w": 24,
+            "h": 24,
+            "display": "grid",
+            "borderRadius": "50%",
+            "border": "1px"
+          }
+        ]
+      }
+    ],
+    "stepsGrid": "repeat(2, minmax(0px, 1fr))",
+    "docScrollW": 390
+  }
+}
