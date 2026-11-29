@@ -162,7 +162,9 @@ export function compareAssessments(a            , b            )                
   for (const p of b.pathways) {
     const o = am.get(p.id);
     if (!o) {
-      pathways.push({ id: p.id, kind: p.kind, regime: p.regime, change: "added", toStatus: p.status, toAmount: p.amountPaise, conditions: [], cite: p.cite });
+      // A newly applicable pathway explains itself through the conditions it does not (yet) meet.
+      const unmet = p.conditions.filter(c => c.met !== true).map(c => ({ text: c.text, from: undefined, to: c.met }));
+      pathways.push({ id: p.id, kind: p.kind, regime: p.regime, change: "added", toStatus: p.status, toAmount: p.amountPaise, conditions: unmet, cite: p.cite });
       continue;
     }
     const s = o.status !== p.status, m = o.amountPaise !== p.amountPaise;

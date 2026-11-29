@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:57569",
+  "base": "http://127.0.0.1:59270",
   "desktop": [
     {
       "step": "act",
@@ -24,7 +24,7 @@
     },
     {
       "step": "counterfactual",
-      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides · now shown Conditions met · bank decides\nCapped liability · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026 → 1 Dec 2026\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026 → 5 Dec 2026\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
+      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides 2017 circular · now shown Conditions met · bank decides\nCapped liability 2017 circular · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/desktop-05-counterfactual.png"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "step": "packet",
-      "length": 1797,
+      "length": 1811,
       "screenshot": "artifacts/screenshots/desktop-08-packet.png"
     },
     {
@@ -89,7 +89,7 @@
     },
     {
       "step": "counterfactual",
-      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides · now shown Conditions met · bank decides\nCapped liability · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026 → 1 Dec 2026\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026 → 5 Dec 2026\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
+      "diff": "What changes, and why\nFull reversal (zero liability) · third-party breach 2017 circular\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nBank's board-approved policy decides 2017 circular · now shown Conditions met · bank decides\nCapped liability 2017 circular · no longer applies\nReport to the bank (3 working days from its alert)\n1 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n5 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 15 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 2 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/mobile-05-counterfactual.png"
     },
     {
@@ -108,7 +108,7 @@
     },
     {
       "step": "packet",
-      "length": 1797,
+      "length": 1811,
       "screenshot": "artifacts/screenshots/mobile-08-packet.png"
     },
     {
@@ -150,7 +150,7 @@
     "screenshot": "artifacts/screenshots/mobile-16-refresh.png"
   },
   "tests_page": {
-    "summary": "120 / 120\nfixture cases pass in this browser · source: engine/rules/packs.json",
+    "summary": "120 / 120fixture cases pass in this browser · source: engine/rules/packs.json",
     "screenshot": "artifacts/screenshots/desktop-11-tests.png"
   },
   "helper": {

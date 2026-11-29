@@ -132,6 +132,13 @@ def main() -> int:
         check("Customer bears loss until reported" in confirmed_col and "2017" in confirmed_col, "confirmed column stays the real current-law case during a simulation")
         check("now shown" in page.inner_text(".tw-changes"), "simulation lists the 2027 pathways as changes")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-twin-2027.png"), full_page=True)
+        page.click('[data-move="bank"]')
+        page.click('.tw-day[data-day="6"]')
+        changes = page.inner_text(".tw-changes")
+        hypo_col = page.inner_text(".tw-outcome.hypo")
+        check("Window missed" in page.inner_text("#wsPanel") and "Reported to the bank within 5 calendar days" in changes,
+              "day-6 bank report closes the 2027 compensation window, with the reason shown")
+        check("₹15,640" not in hypo_col, "hypothetical no longer shows compensation after the window closes")
         page.click('#wsNav [data-module="overview"]')
         check("Customer bears loss until reported" in page.inner_text("#verdict"), "twin never modifies confirmed facts")
 
@@ -140,6 +147,8 @@ def main() -> int:
         page.click("#bankSample")
         page.click("#analyseReply")
         check("customer-fault" in page.inner_text("#bankReplyOut"), "rejection classified")
+        page.click('#wsNav [data-module="evidence"]')
+        check("dated in the future" not in page.inner_text("#gapList"), "a reply received today is not flagged as future-dated")
         page.click('#wsNav [data-module="strategy"]')
         check("Ask for written reasons" in page.inner_text("#wsPanel"), "strategy reacts to rejection")
         page.click('#wsNav [data-module="appeals"]')

@@ -612,7 +612,7 @@ function legState(strategy, ids) {
 function renderOverview(panel, d) {
   const { a, strategy, inv, ready, disputedPaths } = d;
   const legs = [
-    ["1930", ["report_1930", "record_ack"]], ["bank", ["report_bank", "written_complaint", "await_bank"]],
+    ["1930", ["report_1930", "record_ack"]], ["bank", ["report_bank", "written_complaint", "await_bank", "request_reasons", "respond_rejection", "ask_balance"]],
     ["restore", ["money_restoration"]], ["ombudsman", ["ombudsman"]],
   ];
   const next = strategy.filter((x) => ["now", "clarify", "evidence", "parallel"].includes(x.cls))
@@ -715,8 +715,8 @@ function diffList(diff, nextBefore, nextAfter, gapsById = new Map()) {
   const items = [];
   for (const p of diff.pathways) {
     const name = esc(pathName(p));
-    if (p.change === "added") items.push(`<li class="chg-add"><b>${name}</b> · ${esc(s("chg.added"))} ${statusChip(p.toStatus)}</li>`);
-    else if (p.change === "removed") items.push(`<li class="chg-rem"><b>${name}</b> · ${esc(s("chg.removed"))}</li>`);
+    if (p.change === "added") items.push(`<li class="chg-add"><b>${name}</b> ${regimeChip(p.regime)} · ${esc(s("chg.added"))} ${statusChip(p.toStatus)}${p.toAmount !== undefined ? ` <span class="ws-money">${esc(money(p.toAmount))}</span>` : ""}${p.conditions.map((c) => `<span class="ws-why">${condMark(c.to)} ${esc(ctx.trCondition(c.text))}</span>`).join("")}</li>`);
+    else if (p.change === "removed") items.push(`<li class="chg-rem"><b>${name}</b> ${regimeChip(p.regime)} · ${esc(s("chg.removed"))}</li>`);
     else {
       const why = p.conditions.map((c) => `<span class="ws-why">${condMark(c.from)}→${condMark(c.to)} ${esc(ctx.trCondition(c.text))}</span>`).join("");
       const st = p.fromStatus !== p.toStatus ? `${statusChip(p.fromStatus)}<span class="ws-arrow" aria-hidden="true">→</span>${statusChip(p.toStatus)}` : "";
@@ -724,12 +724,25 @@ function diffList(diff, nextBefore, nextAfter, gapsById = new Map()) {
       items.push(`<li class="chg-mod"><b>${name}</b> ${regimeChip(p.regime)}<div class="ws-chg-row">${st}${amt}</div>${why}<small class="ws-cite">${esc(p.cite)}</small></li>`);
     }
   }
-  for (const x of diff.deadlines) items.push(`<li class="chg-dl"><b>${esc(ctx.trDeadline({ id: x.id, label: x.label }))}</b><div class="ws-chg-row">${esc(x.fromDate ? fmtDate(x.fromDate) : "—")} → ${esc(x.toDate ? fmtDate(x.toDate) : "—")}${x.toState ? ` ${dlChip(x.toState)}` : ""}</div></li>`);
+  for (const x of diff.deadlines) {
+    const same = x.fromDate && x.fromDate === x.toDate;
+    const row = same
+      ? `${esc(fmtDate(x.toDate))} ${x.fromState ? dlChip(x.fromState) : ""}<span class="ws-arrow" aria-hidden="true">→</span>${x.toState ? dlChip(x.toState) : ""}`
+      : `${esc(x.fromDate ? fmtDate(x.fromDate) : "—")} → ${esc(x.toDate ? fmtDate(x.toDate) : "—")}${x.toState ? ` ${dlChip(x.toState)}` : ""}`;
+    items.push(`<li class="chg-dl"><b>${esc(ctx.trDeadline({ id: x.id, label: x.label }))}</b><div class="ws-chg-row">${row}</div></li>`);
+  }
   const gapText = (id) => ctx.trGap(gapsById.get(id) ?? { id, message: id });
   for (const g of diff.gapsAdded) items.push(`<li class="chg-gap"><b>${esc(s("chg.gapAdded"))}</b> · ${esc(gapText(g))}</li>`);
   for (const g of diff.gapsRemoved) items.push(`<li class="chg-ok"><b>${esc(s("chg.gapRemoved"))}</b> · ${esc(gapText(g))}</li>`);
   if (nextBefore?.id !== nextAfter?.id) items.push(`<li class="chg-next"><b>${esc(s("chg.next"))}</b><div class="ws-chg-row">${esc(nextBefore ? actionTitle(nextBefore) : "—")} → ${esc(nextAfter ? actionTitle(nextAfter) : "—")}</div></li>`);
   return items.length ? `<ul class="ws-changes">${items.join("")}</ul>` : `<p class="hint">${esc(s("chg.none"))}</p>`;
+}
+function detailText(e) {
+  if (!e.detail) return "";
+  if (e.reason === "bank_reply") return ctx.trBankClass(e.detail);
+  if (e.reason === "details_changed") return s(`f.${({ fault: "fault", bankCategory: "bankCategory", accountType: "accountType", holderType: "holderType", compensationUsedBefore: "comp" })[e.detail] ?? e.detail}`);
+  if (e.reason === "resolved") { const [f, t] = e.detail.split("@"); return `${fieldName(f)}${t ? ` · ${t}` : ""}`; }
+  return e.detail;
 }
 function historyView(d) {
   const h = model.history;
@@ -737,7 +750,7 @@ function historyView(d) {
   const idx = selectedVersion ?? h.length - 1;
   const v = versionDiff(idx, d.asOf);
   const list = h.map((e, i) => ({ e, i })).reverse().map(({ e, i }) =>
-    `<li><button type="button" class="ws-version${i === idx ? " active" : ""}" data-version="${i}" ${i === 0 ? "disabled" : ""}><span>${esc(s(`reason.${e.reason}`))}${e.detail ? ` · ${esc(e.detail)}` : ""}</span><time>${esc(fmtWhen(e.at))}</time></button></li>`).join("");
+    `<li><button type="button" class="ws-version${i === idx ? " active" : ""}" data-version="${i}" ${i === 0 ? "disabled" : ""}><span>${esc(s(`reason.${e.reason}`))}${e.detail ? ` · ${esc(detailText(e))}` : ""}</span><time>${esc(fmtWhen(e.at))}</time></button></li>`).join("");
   return `<div class="ws-history"><div class="ws-history-diff"><p class="ws-kicker">${esc(s(`reason.${h[idx].reason}`))} · ${esc(fmtWhen(h[idx].at))}</p>${v ? diffList(v.diff, v.nextBefore, v.nextAfter, v.gaps) : ""}</div><ol class="ws-versions">${list}</ol></div>`;
 }
 
@@ -891,7 +904,7 @@ function renderEvidence(panel, d) {
     </section>
     <section class="ws-block sh-block" aria-labelledby="shieldTitle">
       <div class="ws-block-head"><h2 id="shieldTitle">${esc(s("sh.title"))}</h2><p>${esc(s("sh.lede"))}</p></div>
-      <label class="btn btn-secondary sh-pick"><input type="file" id="shFile" accept="image/png,image/jpeg,image/webp" class="sr-only">${esc(s("sh.choose"))}</label>
+      <label class="btn btn-secondary sh-pick"><input type="file" id="shFile" accept="image/png,image/jpeg,image/webp" aria-label="${esc(s("sh.choose"))}">${esc(s("sh.choose"))}</label>
       ${shield ? `<p class="hint">${esc(s("sh.hint"))}</p>
         <div class="sh-stage"><canvas id="shCanvas" aria-label="${esc(s("sh.title"))}"></canvas></div>
         <div class="buttons"><button type="button" class="btn btn-secondary ws-mini" id="shDetect">${esc(s("sh.detect"))}</button>
@@ -1173,7 +1186,8 @@ function renderBank(panel, d) {
     const responded = cls !== "NO_REPLY_YET" && cls !== "SILENT_PAST_DEADLINE" && cls !== "UNCLASSIFIED_RULE_ONLY";
     if (responded) {
       model = { ...model, provenance: { ...model.provenance, "case:bankRespondedAt": "bank_reply" } };
-      commit({ ...model.facts, bankRespondedAt: `${received}T12:00:00+05:30` }, "bank_reply", cls);
+      const at = received === today() ? nowIso() : `${received}T12:00:00+05:30`;
+      commit({ ...model.facts, bankRespondedAt: at }, "bank_reply", cls);
     } else { render(); persist(); }
   });
   $("#bankRefund")?.addEventListener("click", (e) => {
@@ -1309,7 +1323,7 @@ function packetText(d) {
     d.contradictions.forEach((c) => out.push(`  • ${fieldName(c.field)}${c.txnId ? ` (${c.txnId})` : ""}: ${c.values.map((v) => `${fmtValue(c.field, v.value)} [${v.sources.map(srcLabel).join(", ")}]`).join(" vs ")}`));
   }
   out.push("", L("7. CHANGE HISTORY", "7. बदलाव का इतिहास"));
-  model.history.forEach((h) => out.push(`  • ${fmtWhen(h.at)} — ${s(`reason.${h.reason}`)}${h.detail ? ` (${h.detail})` : ""}`));
+  model.history.forEach((h) => out.push(`  • ${fmtWhen(h.at)} — ${s(`reason.${h.reason}`)}${h.detail ? ` (${detailText(h)})` : ""}`));
   out.push("", line, L("Prepared with Wapas from facts the user confirmed. Not legal advice; no refund is guaranteed.", "उपयोगकर्ता द्वारा पुष्टि किए तथ्यों से Wapas के साथ तैयार। यह कानूनी सलाह नहीं है; वापसी की गारंटी नहीं।"));
   return out.join("\n");
 }

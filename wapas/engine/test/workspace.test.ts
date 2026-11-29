@@ -64,6 +64,10 @@ test("assessment diff explains a reporting-date change with condition-level reas
   assert.ok(diff.deadlines.some(d => d.id === "R2027.bank_response"), "bank response deadline moves with the report date");
   assert.equal(diff.material, true);
   assert.equal(compareAssessments(assess(third(2), AS_OF_2027), assess(third(2), AS_OF_2027)).material, false);
+  const late = compareAssessments(assess(meera(), AS_OF_2026), assess(r2027(6, 0), AS_OF_2027)).pathways.find(p => p.id === "R2027.compensation");
+  assert.equal(late!.change, "added");
+  assert.equal(late!.toStatus, "window_closed");
+  assert.ok(late!.conditions.some(c => /bank within 5 calendar days/.test(c.text) && c.to === false), "an added pathway carries its unmet condition as the reason");
 });
 
 test("contradiction impact: a disputed amount under 2017 customer fault changes no rule outcome", () => {
