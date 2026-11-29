@@ -619,6 +619,11 @@ export function buildDraft(kind: DraftKind, ctx: DraftContext): Draft {
     `${L("Reported to the bank", "बैंक को सूचना")}: ${when(f.reportedToBankAt)}`,
     `${L("Reported to 1930 / cybercrime.gov.in", "1930 / cybercrime.gov.in पर रिपोर्ट")}: ${when(f.reportedToNcrpAt)}${f.ncrpAckNumber ? ` · ${L("acknowledgement", "पावती")} ${f.ncrpAckNumber}` : ""}`,
   ];
+  // Only when the engine itself finds debits after the report: state them, never infer more.
+  for (const p of a.pathways.filter(x => x.kind === "post_report_reversal" && x.status !== "not_applicable")) {
+    const after = f.transactions.filter(t => p.txnIds.includes(t.id)).map(t => `${t.id} (${money(t.amountPaise)}, ${when(t.occurredAt)})`).join(", ");
+    facts.push(`${L("Debited after I reported to the bank", "बैंक को सूचना देने के बाद कटे")}: ${after}. ${L("I request that this loss be borne by the bank", "मेरा अनुरोध है कि यह नुकसान बैंक वहन करे")} (${p.cite}).`);
+  }
   const body: string[] = [];
   if (kind === "complaint") {
     body.push(L("I report the transaction(s) below as fraudulent and request that you examine and classify my complaint, stop further debits, and reverse the amount where the applicable RBI rules provide for it.",

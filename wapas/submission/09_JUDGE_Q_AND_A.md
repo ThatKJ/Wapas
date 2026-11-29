@@ -8,11 +8,11 @@ Use these as preparation, not as a script to recite. Short answers first; expand
 
 ### 15-second explanation
 
-“Wapas turns an unauthorised UPI complaint into a current-law action packet: confirm the facts, catch conflicts, show the bank's next step, track deadlines and prepare an appeal. It is administrative help, not legal advice, and it never promises a refund — the bank decides.”
+“When UPI money is stolen, the 1930 helpline can freeze it — but then victims are on their own with rules, deadlines and bank replies. Wapas turns one sentence like ‘I lost 10k yesterday’ into an immediate, rule-based recovery plan, and tells you when your evidence disagrees in a way that changes what you can claim.”
 
 ### 30-second elevator pitch
 
-“Unauthorised UPI collect requests leave people with a screenshot, a round-number memory and no idea which rule or deadline applies. Wapas keeps the decision path deterministic: the user confirms extracted fields, the workspace flags contradictions, and the app shows the current-law route, the bank's likely next move, a deadline calendar and a packet they can hand to the bank. A clearly labelled future simulation shows how a possible part-compensation would differ — never as today's entitlement. The deployed AWS build has 48/48 API, static and security checks and 16/16 feature checks. Wapas does not decide liability or guarantee money back; it helps a person act before a window closes.”
+See `07_THREE_MINUTE_DEMO_SCRIPT.md` (kept in one place so it cannot drift). The live-build numbers quoted there must come from the latest `artifacts/live_aws_report.json` produced after the approved redeploy; until then, quote only the local results.
 
 Use `wapas/artifacts/live_aws_report.json`, `wapas/artifacts/live_features_report.json` and `wapas/artifacts/local_verification.txt` if asked to substantiate the numbers.
 
@@ -245,3 +245,41 @@ The contradiction layer marks the disputed field, explains that the options stay
 
 ### 60. What is the one sentence you would correct if a teammate overclaimed?
 “Wapas helps a person prepare and act; it does not decide liability, confirm eligibility or promise recovery.” The bank decides. That boundary is in the closing card, the packet and the Q&A.
+
+
+---
+
+## Final-build additions (guided recovery and signature conflict)
+
+### 61. Why should Wapas exist?
+Because the hard part starts after the report. 1930 and banks take reports; nobody tells the victim, in their language and on their phone, which rule applies to their facts, which window is closing, what to ask the bank for, and what to do when the bank says no. Wapas does that from the person's own words, without a login.
+
+### 62. Why would a victim use it rather than search?
+It gives the next step before asking anything, asks only questions that change the outcome (six on the main path, mostly one tap), works in Hindi, and turns the answers into dates and a complaint they can send. Searching gives general articles; Wapas gives *their* plan.
+
+### 63. Why is it better than asking ChatGPT?
+Three demonstrable differences: (1) outcomes come from a versioned rule engine with paragraph citations and 169 tests plus 27 independent holdouts, so the same facts always give the same answer; (2) every fact shows where it came from, and nothing the user wrote becomes a fact until they confirm it; (3) it detects conflicts between sources and shows the consequence of each value, as in the signature demo. A chatbot can phrase advice well but cannot be audited, and it can invent sections or promise refunds; Wapas is built so it cannot.
+
+### 64. Why complementary to 1930, not a replacement?
+1930/NCRP is the only route that can freeze money, so the first thing Wapas shows is “Report to 1930” with a call button, and it stays there until the user says they reported. Wapas never files, never contacts anyone and is not a government service. It handles what comes after: the bank's liability rules, deadlines, written complaints and escalation.
+
+### 65. What is technically difficult here?
+Encoding two regulatory regimes with working-day windows and citations in two identical engines (TypeScript in the browser, Python on Lambda); re-running the full assessment for every candidate value of a disputed fact to classify its impact; keeping provenance through edits, history and helper access; and doing all of it with no model in the decision path. On the backend: compare-and-set writes in DynamoDB so concurrent edits cannot silently overwrite each other.
+
+### 66. What can Wapas do that a chatbot cannot reliably reproduce?
+Run the same facts through the rules twice — once per conflicting value — and show that only one conflict changes the outcome (₹6,000 after the report is the bank's under para 7(i), or not) while the other (₹18,400 vs ₹20,000) changes nothing. Then hold back the complaint until the user chooses, and record the choice.
+
+### 67. Is the signature conflict hard-coded?
+No. The demo case is a labelled synthetic fixture (two payments, two report times), but the classification, both outcomes, the updated plan, the draft line and the history entry are computed live by the engine. The same thing happens when a user pastes a real bank complaint receipt into **Check my evidence** with the source “Bank complaint receipt”. With only one payment, the same receipt is correctly reported as changing only a date.
+
+### 68. Does “confirmed” mean verified?
+No. “Confirmed” means the user chose that value. Wapas does not authenticate documents; OCR and SHA-256 fingerprints show what was read and which file was used, not that it is genuine. The bank decides.
+
+### 69. What if someone lies to get a complaint letter?
+The letter only restates what the user confirmed, separates their account from rule outcomes, contains no bank or government branding, and has to be sent by the user. Wapas cannot detect a believable false story — no tool can without the bank's records — and it doesn't pretend to.
+
+### 70. Was the latest build tested on AWS?
+Be exact: the deployed stage runs commit `1725a71` (48/48 live checks recorded). The final build, with the guided flow, the conditional-write fix and the signature conflict, is verified locally, and the live verifier (now including real concurrent writes) is ready. It will only be claimed as live once `scripts/verify_live.py` passes on the redeployed stage.
+
+### 71. What remains imperfect?
+No structured user test has been run yet; free-text understanding is limited to fixed patterns; one payment per guided case; Bedrock and Transcribe are unavailable on our account; the advanced workspace is still dense; regulatory interpretation has not had independent legal review.

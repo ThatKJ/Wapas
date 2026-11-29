@@ -2,6 +2,25 @@
 
 Use this for final review only. Development is frozen at `6b45050`; the deployed application commit recorded in evidence is `1725a71`. Do not redeploy, push publicly, or submit automatically.
 
+## 0. Final build gate (30 Nov 2026) — supersedes the freeze note above
+
+The release candidate is the final local commit, which includes the guided flow, the signature conflict and the conditional-write fix. The deployed stage still runs `1725a71`. Sections 1–6 below describe that earlier frozen build; keep them as history.
+
+**Feature freeze 13:00 IST · internal submit 21:00 IST · deadline 23:59 IST.**
+
+- [x] `npm run verify:all` green on the final commit (log saved as `artifacts/local_verification.txt`).
+- [x] Security red team 19/19; workspace holdout 27/27; `tests/signature_contradiction.py` OK.
+- [x] Guided journey (60 checks, desktop + mobile) covers the signature conflict.
+- [ ] **Owner:** `aws login`; check the Billing / Free Plan credit balance.
+- [ ] **Owner approval:** redeploy per `docs/RELEASE_RUNBOOK.md` (in-place update; same URL, table and bucket).
+- [ ] After deploy: `scripts/verify_live.py` all checks pass, including `guided_recovery_deployed` and `concurrent_patches_no_lost_update`; `tests/live_features.py` passes; manual phone checks 1–5 in the runbook recorded in `artifacts/deploy/`.
+- [ ] If any auth, isolation or data-safety check fails → roll back to `1725a71` (runbook) and submit with the live build described honestly.
+- [ ] **Team:** run the five-user test (`docs/FIVE_USER_TEST.md`) if time allows; record only observed results. Otherwise say "protocol prepared, not run".
+- [ ] Record the video per `07_THREE_MINUTE_DEMO_SCRIPT.md` (under 3:00), on the deployed URL after a successful redeploy, otherwise on the local build with a caption.
+- [ ] Every number in the video and slides is copied from a saved artifact (test logs, `live_aws_report.json`).
+- [ ] Repository access matches the organiser's requirement (currently private; no public push without approval).
+- [ ] Submit by 21:00 IST.
+
 ## 1. Freeze and scope
 
 - [x] Development frozen; no further feature work, redesign, research cycle or deployment.

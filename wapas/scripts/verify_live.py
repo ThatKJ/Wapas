@@ -18,6 +18,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import requests
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+from public_assets import PUBLIC_FILES  # noqa: E402  every allowlisted asset is smoke-tested
 
 ROOT = Path(__file__).resolve().parent.parent
 FACTS = {
@@ -74,12 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     check("referrer_policy", h.get("referrer-policy") == "no-referrer", h.get("referrer-policy"))
 
     # Public frontend through the same API Gateway stage.
-    assets = {
-        "/": "text/html", "/index.html": "text/html", "/app.js": "text/javascript",
-        "/styles.css": "text/css", "/engine/index.js": "text/javascript",
-        "/rules/packs.json": "application/json", "/tests.html": "text/html",
-        "/tests.js": "text/javascript", "/fixtures/cases.json": "application/json",
-    }
+    assets = {path: mime.split(";")[0] for path, (_, mime) in PUBLIC_FILES.items()}
     for path, mime in assets.items():
         status, _, r = call("GET", path)
         check(f"static{path}", status == 200 and mime in r.headers.get("content-type", ""),
@@ -93,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
           "base href present in stage-root HTML")
     app_js = requests.get(api + "/app.js", timeout=30).text
     check("ocr_and_typed_controls", "browserOcr" in app_js and "parseHindiText" in app_js)
+    guide_js = requests.get(api + "/engine/guide.js", timeout=30).text
+    check("guided_recovery_deployed", "startGuide" in guide_js and "toGuide" in root_html, "guide engine and entry present")
     check("no_backend_source_leak", "import boto3" not in app_js and "lambda_handler" not in app_js)
     status, _, _ = call("GET", "/backend/app.py")
     check("backend_source_404", status == 404, f"status={status}")
@@ -118,6 +119,17 @@ def main(argv: list[str] | None = None) -> int:
     check("missing_token_refused", status == 401, f"status={status}")
     status, _, _ = call("GET", f"/cases/{aid}", headers=auth(btok))
     check("cross_case_owner_refused", status == 401, f"status={status}")
+
+    # Concurrent PATCHes against the real stack: each Lambda environment writes with a
+    # DynamoDB conditional put; a loser reloads and re-applies, so no acknowledged update is lost.
+    def patch_one(i: int):
+        return call("PATCH", f"/cases/{aid}", body={f"concurrency_k{i}": i}, headers=auth(atok), session=requests.Session())[0]
+    with ThreadPoolExecutor(8) as pool:
+        statuses = list(pool.map(patch_one, range(16)))
+    status, after, _ = call("GET", f"/cases/{aid}", headers=auth(atok), session=requests.Session())
+    kept = all(after.get("facts", {}).get(f"concurrency_k{i}") == i for i, st in enumerate(statuses) if st == 200)
+    check("concurrent_patches_no_lost_update", kept and statuses.count(200) >= 14 and all(st in (200, 409) for st in statuses),
+          f"statuses={ {st: statuses.count(st) for st in set(statuses)} } kept={kept}")
 
     # Deterministic core endpoints.
     status, patched, _ = call("PATCH", f"/cases/{aid}", body={"fault": "third_party"}, headers=auth(atok))

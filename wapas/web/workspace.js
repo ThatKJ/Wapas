@@ -129,7 +129,7 @@ const S = {
   "ev.title": ["Check my evidence", "मेरे सबूत जाँचें"],
   "ev.lede": ["We remember where each detail came from. If your screenshot, SMS or memory disagree, we check whether it changes anything — and you choose the right value.", "हम याद रखते हैं कि हर जानकारी कहाँ से आई। अगर स्क्रीनशॉट, SMS या आपकी याद अलग हों, तो हम जाँचते हैं कि इससे फ़र्क पड़ता है या नहीं — और सही मान आप चुनते हैं।"],
   "ev.add": ["Add evidence", "सबूत जोड़ें"], "ev.source": ["What is it?", "यह क्या है?"],
-  "src.text": ["Transaction SMS or message", "लेनदेन SMS या संदेश"], "src.bank_reply": ["Message from the bank", "बैंक का संदेश"], "src.ack": ["1930 / NCRP acknowledgement", "1930 / NCRP पावती"],
+  "src.text": ["Transaction SMS or message", "लेनदेन SMS या संदेश"], "src.bank_reply": ["Message from the bank", "बैंक का संदेश"], "src.ack": ["1930 / NCRP acknowledgement", "1930 / NCRP पावती"], "src.bank_complaint": ["Bank complaint receipt (when the bank recorded your report)", "बैंक शिकायत रसीद (बैंक ने आपकी रिपोर्ट कब दर्ज की)"],
   "ev.paste": ["Paste the text", "पाठ चिपकाएँ"], "ev.read": ["Read evidence", "सबूत पढ़ें"],
   "ev.found": ["Found in this text — choose what to add", "इस पाठ में मिला — जोड़ने के लिए चुनें"],
   "ev.nothing": ["No amount, date, reference or acknowledgement number found. Enter facts manually instead.", "कोई राशि, तारीख़, संदर्भ या पावती संख्या नहीं मिली। तथ्य मैन्युअली दर्ज करें।"],
@@ -139,6 +139,8 @@ const S = {
   "ev.contradictions": ["Details that don't match", "जो जानकारी मेल नहीं खाती"], "ev.noContradictions": ["Everything matches. Nothing to fix.", "सब मेल खाता है। कुछ ठीक नहीं करना।"],
   "ev.use": ["Use {v}", "{v} मानें"], "ev.confirmed": ["currently confirmed", "अभी पुष्टि"],
   "impact.pathway": ["This changes what you can claim", "इससे बदलता है कि आप क्या माँग सकते हैं"],
+  "ev.ifThis": ["If this is right:", "अगर यह सही है:"],
+  "ev.altNo": ["no “{p}”", "“{p}” नहीं"],
   "impact.deadline": ["This changes a date you must meet", "इससे ज़रूरी तारीख़ बदलती है"],
   "impact.amount": ["This changes the amount", "इससे राशि बदलती है"],
   "impact.information": ["We need one more detail", "हमें एक और जानकारी चाहिए"],
@@ -149,7 +151,7 @@ const S = {
   "ev.checks": ["Checks before filing", "दाखिल करने से पहले जाँच"], "ev.allSet": ["Nothing missing.", "कुछ भी कमी नहीं।"],
   "ev.files": ["Evidence files (hashes only)", "सबूत फ़ाइलें (केवल हैश)"], "ev.noFiles": ["No files. Screenshots never leave this browser.", "कोई फ़ाइल नहीं। स्क्रीनशॉट इस ब्राउज़र से बाहर नहीं जाते।"],
   "srcl.ocr": ["Screenshot OCR", "स्क्रीनशॉट OCR"], "srcl.text": ["Message text", "संदेश पाठ"], "srcl.manual": ["Manual entry", "मैन्युअल प्रविष्टि"],
-  "srcl.bank_reply": ["Bank reply", "बैंक जवाब"], "srcl.ack": ["Acknowledgement", "पावती"], "srcl.sample": ["Synthetic sample", "सिंथेटिक नमूना"], "srcl.confirmed": ["Confirmed", "पुष्टि"],
+  "srcl.bank_reply": ["Bank reply", "बैंक जवाब"], "srcl.bank_complaint": ["Bank complaint receipt", "बैंक शिकायत रसीद"], "srcl.ack": ["Acknowledgement", "पावती"], "srcl.sample": ["Synthetic sample", "सिंथेटिक नमूना"], "srcl.confirmed": ["Confirmed", "पुष्टि"],
   "field.amountPaise": ["Amount", "राशि"], "field.occurredAt": ["Transaction time", "लेनदेन का समय"], "field.bankAlertAt": ["Bank alert time", "बैंक अलर्ट समय"],
   "field.reportedToBankAt": ["Reported to bank", "बैंक को रिपोर्ट"], "field.reportedToNcrpAt": ["Reported to 1930", "1930 को रिपोर्ट"],
   "field.ncrpAckNumber": ["Acknowledgement number", "पावती संख्या"], "field.recoveredPaise": ["Recovered amount", "वापस मिली राशि"],
@@ -333,6 +335,7 @@ function primaryPathway(a) {
 
 /* ───────────── derived state ───────────── */
 let derivedActions = new Map();
+let derivedActionList = [];
 function derived() {
   const asOf = nowIso();
   const a = assess(model.facts, asOf);
@@ -340,6 +343,7 @@ function derived() {
   const reply = model.bankReplies.at(-1) ?? null;
   const strategy = W.buildStrategy(model, a, { asOf, contradictions, bankReplyClass: reply?.cls ?? null });
   derivedActions = new Map(strategy.map((x) => [x.id, x.cls]));
+  derivedActionList = strategy;
   const inv = W.investigate(model, a);
   const ready = W.readiness(model, a, contradictions);
   const disputedPaths = new Set(contradictions.filter((c) => c.impacts[0] !== "none").flatMap((c) => c.affectedPathways));
@@ -549,23 +553,28 @@ export function demoModel() {
   return m;
 }
 
-/* One-click route to the real contradiction pipeline: the demo model gets two
-   open candidates (a remembered amount and a bank-report timestamp). Nothing
-   is resolved until the user chooses a value in the evidence module. */
+/* One-click route to the real contradiction pipeline (synthetic, labelled).
+   The user says she called the bank at 21:20 on the day of the fraud; a second ₹6,000
+   debit followed the next morning; the bank's complaint receipt says 14:00 that day.
+   Under the 2017 rules (para 7(i)) loss after reporting is the bank's, so which time is
+   true decides who bears the ₹6,000. The amount conflict (₹18,400 vs ₹20,000) is kept as
+   the harmless counter-example. Nothing is resolved until the user chooses a value. */
 export function openContradictionDemo() {
   const base = demoModel();
   const t = today();
   const day = (n) => new Date(Date.parse(`${t}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
   const txnId = base.facts.transactions[0]?.id ?? "UPI634100218893";
-  const facts = { ...base.facts, reportedToBankAt: `${day(-2)}T10:00:00+05:30` };
+  const second = { id: "UPI634100219104", occurredAt: `${day(-2)}T11:05:00+05:30`, amountPaise: 600000, bankAlertAt: `${day(-2)}T11:05:00+05:30` };
+  const facts = { ...base.facts, transactions: [...base.facts.transactions, second], reportedToBankAt: `${day(-3)}T21:20:00+05:30` };
   model = W.recordChange({
     ...base,
-    provenance: { ...base.provenance, [`${txnId}:amountPaise`]: "sample", "case:reportedToBankAt": "sample" },
+    provenance: { ...base.provenance, [`${txnId}:amountPaise`]: "sample", [`${second.id}:amountPaise`]: "sample", [`${second.id}:occurredAt`]: "sample", [`${second.id}:bankAlertAt`]: "sample", "case:reportedToBankAt": "manual" },
+    txnMeta: { ...base.txnMeta, [second.id]: { group: "A", payee: "kyc.update@ybl" } },
     candidates: [
+      { id: "demo-conflict-report", field: "reportedToBankAt", txnId: null, value: `${day(-2)}T14:00:00+05:30`, source: "bank_reply", status: "open" },
       { id: "demo-conflict-amount", field: "amountPaise", txnId, value: 2000000, source: "text", status: "open" },
-      { id: "demo-conflict-report", field: "reportedToBankAt", txnId: null, value: `${day(-3)}T21:20:00+05:30`, source: "bank_reply", status: "open" },
     ],
-    bankReplies: [{ receivedOn: day(-2), text: "We have logged your complaint. Liability is still under review.", cls: "UNCLASSIFIED_RULE_ONLY" }],
+    bankReplies: [{ receivedOn: day(-2), text: `Your complaint has been registered on ${day(-2)} 14:00. Ref CMP88213. Liability is under review.`, cls: "UNCLASSIFIED_RULE_ONLY" }],
   }, facts, nowIso(), "created", "Synthetic contradiction demo");
   saved = null; saveState = "local"; lastHelperUrl = null; helper = null;
   current = "evidence"; twin = {}; twinReply = "none"; selectedVersion = null; pendingEvidence = null;
@@ -688,7 +697,7 @@ function actionCard(a, { compact = false, hero = false } = {}) {
     return "";
   })();
   const pendingDeps = a.dependsOn.filter((id) => !(derivedActions.get(id) === "done"));
-  const deps = pendingDeps.length && a.cls !== "done" ? `<span class="ws-deps">${esc(s("st.after"))}: ${pendingDeps.map((id) => esc(actionTitle({ id, params: {} }))).join(", ")}</span>` : "";
+  const deps = pendingDeps.length && a.cls !== "done" ? `<span class="ws-deps">${esc(s("st.after"))}: ${pendingDeps.map((id) => esc(actionTitle(derivedActionList.find((x) => x.id === id) ?? { id, params: {} }))).join(", ")}</span>` : "";
   const reason = a.reason ? `<span class="ws-reason">${esc((REASON_TEXT[a.reason] ?? [a.reason, a.reason])[lang() === "hi" ? 1 : 0])}</span>` : "";
   const goto = a.module && a.module !== current && a.cls !== "done"
     ? (hero && !["report_1930", "report_bank", "record_ack"].includes(a.id)
@@ -1023,7 +1032,7 @@ function renderEvidence(panel, d) {
       <section class="ws-block" aria-labelledby="addEvTitle">
         <div class="ws-block-head"><h2 id="addEvTitle">${esc(s("ev.add"))}</h2></div>
         <div class="ws-form one">
-          <label class="form-field"><span>${esc(s("ev.source"))}</span><select id="evSource"><option value="text">${esc(s("src.text"))}</option><option value="bank_reply">${esc(s("src.bank_reply"))}</option><option value="ack">${esc(s("src.ack"))}</option></select></label>
+          <label class="form-field"><span>${esc(s("ev.source"))}</span><select id="evSource"><option value="text">${esc(s("src.text"))}</option><option value="bank_reply">${esc(s("src.bank_reply"))}</option><option value="bank_complaint">${esc(s("src.bank_complaint"))}</option><option value="ack">${esc(s("src.ack"))}</option></select></label>
           <label class="form-field"><span>${esc(s("ev.paste"))}</span><textarea id="evText" rows="4" placeholder="Rs 18,400 debited on 26-11-2026 19:10 · UPI Ref No 634100218893"></textarea></label>
           <button type="button" class="btn btn-secondary" id="evRead">${esc(s("ev.read"))}</button>
         </div>
@@ -1077,12 +1086,23 @@ function renderEvidence(panel, d) {
     render(); persist();
   }));
 }
+/* What the engine says for one candidate value: the affected routes present or absent. */
+function altOutcome(c, v) {
+  if (!c.affectedPathways.length) return "";
+  const a = assess(W.setField(model.facts, c.field, c.txnId, v.value), nowIso());
+  const parts = c.affectedPathways.map((id) => {
+    const p = a.pathways.find((x) => x.id === id && x.status !== "not_applicable");
+    if (!p) return `<span class="ev-alt off">${esc(s("ev.altNo", { p: s(`kind.${id.split(".")[1]?.split("#")[0] ?? id}`) }))}</span>`;
+    return `<span class="ev-alt on">${esc(pathName(p))}${p.amountPaise ? ` · ${esc(money(p.amountPaise))}` : ""}</span>`;
+  });
+  return `<span class="ev-alts">${esc(s("ev.ifThis"))} ${parts.join(" ")}</span>`;
+}
 function contraCard(c, d) {
   const impacts = c.impacts.map((i) => `<span class="ws-impact imp-${i}">${esc(s(`impact.${i}`))}</span>`).join("");
   const affected = [...c.affectedPathways.map((id) => { const p = d.a.pathways.find((x) => x.id === id) ?? { id, kind: id.split(".")[1] ?? id }; return pathName(p); }),
     ...c.affectedDeadlines.map((id) => ctx.trDeadline(d.a.deadlines.find((x) => x.id === id) ?? { id, label: id }))];
   return `<article class="ev-card imp-${c.impacts[0]}"><header><b>${esc(fieldName(c.field))}</b>${c.txnId ? `<span class="mono">${esc(c.txnId)}</span>` : ""}<div class="ws-impacts">${impacts}</div></header>
-    <ul class="ev-values">${c.values.map((v, i) => `<li><span class="ev-val num">${esc(fmtValue(c.field, v.value))}</span><span class="ev-srcs">${v.sources.map(srcChip).join("")}${v.confirmed ? `<em>${esc(s("ev.confirmed"))}</em>` : ""}</span><button type="button" class="btn ${v.confirmed ? "btn-secondary" : "btn-primary"} ws-mini" data-resolve="${esc(c.key)}" data-value="${i}">${esc(s("ev.use", { v: fmtValue(c.field, v.value) }))}</button></li>`).join("")}</ul>
+    <ul class="ev-values">${c.values.map((v, i) => `<li><span class="ev-val num">${esc(fmtValue(c.field, v.value))}</span>${altOutcome(c, v)}<span class="ev-srcs">${v.sources.map(srcChip).join("")}${v.confirmed ? `<em>${esc(s("ev.confirmed"))}</em>` : ""}</span><button type="button" class="btn ${v.confirmed ? "btn-secondary" : "btn-primary"} ws-mini" data-resolve="${esc(c.key)}" data-value="${i}">${esc(s("ev.use", { v: fmtValue(c.field, v.value) }))}</button></li>`).join("")}</ul>
     ${affected.length ? `<p class="ev-affects"><b>${esc(s("ev.affects"))}:</b> ${affected.map(esc).join(" · ")}</p>` : ""}</article>`;
 }
 function pendingView(p, txnOptions) {
@@ -1090,6 +1110,7 @@ function pendingView(p, txnOptions) {
   const map = {
     text: [["amountPaise", "amountPaise", true], ["when", "occurredAt", true]],
     bank_reply: [["amountPaise", "amountPaise", true], ["when", "bankRespondedAt", false]],
+    bank_complaint: [["when", "reportedToBankAt", false], ["amountPaise", "amountPaise", true]],
     ack: [["ackNumber", "ncrpAckNumber", false], ["when", "reportedToNcrpAt", false]],
   }[p.source];
   for (const [key, field, txnScoped] of map) {
@@ -1115,7 +1136,7 @@ function wirePending(panel) {
     $$("[data-pending]", panel).forEach((cb) => {
       if (!cb.checked) return;
       const scoped = cb.dataset.scoped === "1";
-      add.push({ id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, field: cb.dataset.field, txnId: scoped ? txnId : null, value: p.parsed[cb.dataset.pending], source: p.source, status: "open" });
+      add.push({ id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, field: cb.dataset.field, txnId: scoped ? txnId : null, value: p.parsed[cb.dataset.pending], source: p.source === "bank_complaint" ? "bank_reply" : p.source, status: "open" });
     });
     pendingEvidence = null;
     update({ ...model, candidates: [...model.candidates, ...add] });

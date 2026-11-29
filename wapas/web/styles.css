@@ -2125,3 +2125,9 @@ body.guide-active #screen-guide .page-head .lede { display: none; }
 body[data-screen="guide"] .workflow-wrap { display: none; }
 body.guide-active #screen-guide .page-head h1 { font-size: clamp(1.6rem, 3.2vw, 2.1rem); }
 body.guide-active #screen-guide .page-head .eyebrow { display: none; }
+
+/* Each conflicting value shows what the engine concludes if it is the true one. */
+.ev-alts { grid-column: 1 / -1; order: 9; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; font-size: .875rem; color: var(--muted); }
+.ev-alt { padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.ev-alt.on { background: var(--mint); color: var(--emerald-deep); }
+.ev-alt.off { background: var(--surface); color: var(--subtle); text-decoration: line-through; }

@@ -1,6 +1,6 @@
 
 > verify:all
-> npm run verify && npm run typecheck && npm run test:browser && npm run test:ui && npm run test:visual && npm run test:workspace-journey && npm run test:simplicity && npm run test:eval
+> npm run verify && npm run typecheck && npm run test:browser && npm run test:ui && npm run test:visual && npm run test:workspace-journey && npm run test:simplicity && npm run test:guide && npm run test:eval
 
 
 > verify
@@ -8,176 +8,189 @@
 
 
 > test
-> node --test --experimental-strip-types engine/test/engine.test.ts engine/test/workspace.test.ts engine/test/privacy_shield.test.mjs && python3 backend/test_engine.py
+> node --test --experimental-strip-types engine/test/engine.test.ts engine/test/workspace.test.ts engine/test/privacy_shield.test.mjs engine/test/guide.test.ts && python3 backend/test_engine.py
 
 ▶ shared fixtures
-  ✔ G01 [golden] 76M (2.722208ms)
-  ✔ G02 [golden] 76L (0.115541ms)
-  ✔ G03 [golden] 76N/76T(1) (0.128458ms)
-  ✔ G04 [golden] 76T(1) cap (0.08075ms)
-  ✔ G05 [golden] 76N (0.077584ms)
-  ✔ G06 [golden] 76N net (0.089584ms)
-  ✔ G07 [golden] 76N net (0.060125ms)
-  ✔ G08 [golden] 76T once in lifetime (0.080125ms)
-  ✔ G09 [golden] 76T holder (0.069458ms)
-  ✔ G10 [golden] 76T sole proprietor (0.094167ms)
-  ✔ G11 [golden] 76M day 5 (0.05525ms)
-  ✔ G12 [golden] 76M day 6 (0.057667ms)
-  ✔ G13 [golden] 76Q cross-border (0.0485ms)
-  ✔ G14 [golden] 76Q credit card (0.035458ms)
-  ✔ G15 [golden] 76O (0.048833ms)
-  ✔ G16 [golden] 76K (0.077ms)
-  ✔ G17 [golden] 76P (0.043375ms)
-  ✔ G18 [golden] 76L no report (0.038625ms)
-  ✔ G19 [golden] 2017 para 6(b) (0.434ms)
-  ✔ G20 [golden] 2017 para 7(ii) (0.100375ms)
-  ✔ G21 [golden] 2017 para 7(ii) 7th day (0.098708ms)
-  ✔ G22 [golden] 2017 para 7(iii) (0.492ms)
-  ✔ G23 [golden] 2017 Table 1 BSBD (0.078334ms)
-  ✔ G24 [golden] 2017 Table 1 others (0.138542ms)
-  ✔ G25 [golden] 2017 para 6(a) (0.051958ms)
-  ✔ G26 [golden] 2017 para 7(i) (0.124041ms)
-  ✔ G27 [golden] 2017 para 9/10 (0.097666ms)
-  ✔ B01 [boundary] 76M day 5 inclusive (0.042375ms)
-  ✔ B02 [boundary] 76M day 6 exclusive (0.029833ms)
-  ✔ B03 [boundary] regime cutover 31 Dec (0.148875ms)
-  ✔ B04 [boundary] regime cutover 1 Jan (0.038334ms)
-  ✔ B05 [boundary] 76N gross exactly 50000 (0.080917ms)
-  ✔ B06 [boundary] 76N gross 50001 (0.029625ms)
-  ✔ B07 [boundary] 85% split 29411 (0.026709ms)
-  ✔ B08 [boundary] 85% split 29412 cap (0.026041ms)
-  ✔ B09 [boundary] 76T two windows (0.027625ms)
-  ✔ B10 [boundary] 76T 2028 unsupported (0.031375ms)
-  ✔ B11 [boundary] due date inclusive (0.024584ms)
-  ✔ B12 [boundary] day after due missed (0.029833ms)
-  ✔ B13 [boundary] working day 3 (0.074291ms)
-  ✔ B14 [boundary] working day 4 (0.068292ms)
-  ✔ B15 [boundary] working day 7 (0.081958ms)
-  ✔ B16 [boundary] working day 8 (0.09725ms)
-  ✔ B17 [boundary] 2nd Saturday non-working (0.083042ms)
-  ✔ B18 [boundary] Sunday report (0.075708ms)
-  ✔ C01 [contradiction] 2017 76K-equivalent (0.066084ms)
-  ✔ C02 [contradiction] 76T unknown (0.025833ms)
-  ✔ C03 [contradiction] 76T holder unknown (0.026583ms)
-  ✔ C04 [contradiction] Table 1 unknown (0.063458ms)
-  ✔ C05 [contradiction] bank category unknown (0.027ms)
-  ✔ C06 [contradiction] missing reports (0.023583ms)
-  ✔ C07 [contradiction] missing ack (0.17275ms)
-  ✔ C08 [contradiction] mixed regimes (0.251125ms)
-  ✔ C09 [contradiction] no transactions (0.032416ms)
-  ✔ C10 [contradiction] recovered exceeds loss (0.098125ms)
-  ✔ C11 [contradiction] report before transaction (0.048416ms)
-  ✔ C12 [contradiction] duplicate id (0.179458ms)
-  ✔ C13 [contradiction] invalid amount (0.129834ms)
-  ✔ C14 [contradiction] alert before transaction (0.168333ms)
-  ✔ C15 [contradiction] NCRP before transaction (0.03675ms)
-  ✔ G28 [golden] 76L no NCRP (0.586917ms)
-  ✔ G29 [golden] 76N one-paise recovery (0.09825ms)
-  ✔ G30 [golden] 76N aggregation (0.164541ms)
-  ✔ G31 [golden] 76Q report-anchored (0.0915ms)
-  ✔ G32 [golden] 76Q response met (0.07175ms)
-  ✔ G33 [golden] 76Q response missed (0.043875ms)
-  ✔ G34 [golden] 76M customer late bank (0.08425ms)
-  ✔ G35 [golden] 76M unreported open (0.051375ms)
-  ✔ G36 [golden] 2017 para 6(a) no alert (0.115958ms)
-  ✔ G37 [golden] 2017 alert clock (0.1055ms)
-  ✔ G38 [golden] 2017 Table 1 high cap (0.083541ms)
-  ✔ G39 [golden] 2017 para 7(i) post-report (0.102834ms)
-  ✔ B19 [boundary] 76T NCRP day 5 start (0.059084ms)
-  ✔ B20 [boundary] 76T NCRP day 5 end (0.056625ms)
-  ✔ B21 [boundary] 76T NCRP day 6 (0.042334ms)
-  ✔ B22 [boundary] 76N gross cap with recovery (0.051625ms)
-  ✔ B23 [boundary] 76N full recovery (0.067167ms)
-  ✔ B24 [boundary] 85% exact cap threshold (0.042667ms)
-  ✔ B25 [boundary] mixed windows (0.055875ms)
-  ✔ B26 [boundary] Saturday alert (0.0785ms)
-  ✔ B27 [boundary] unreported day 7 (0.05475ms)
-  ✔ B28 [boundary] unreported day 8 (0.0455ms)
-  ✔ B29 [boundary] Friday alert due (0.061958ms)
-  ✔ B30 [boundary] NCRP deadline flip (0.363084ms)
-  ✔ C16 [contradiction] over-recovery clamp (0.058833ms)
-  ✔ C17 [contradiction] duplicate ids in limited (0.098584ms)
-  ✔ C18 [contradiction] alert conflict on bank fault (0.05425ms)
-  ✔ C19 [contradiction] report conflict 2017 (0.05825ms)
-  ✔ C20 [contradiction] fractional paise (0.046833ms)
-  ✔ C21 [contradiction] unknown beats false (0.0465ms)
-  ✔ C22 [contradiction] expiry with missing report (0.039125ms)
-  ✔ C23 [contradiction] no alert plus early report (0.062125ms)
-  ✔ U01 [unknown-input] 2017 unknown bank category (0.076208ms)
-  ✔ U02 [unknown-input] 2017 unknown cap (0.074667ms)
-  ✔ U03 [unknown-input] 2017 unknown fault (0.060875ms)
-  ✔ U04 [unknown-input] 2027 unknowns still compute (0.036083ms)
-  ✔ U05 [unknown-input] bank report missing only (0.035209ms)
-  ✔ U06 [unknown-input] ack missing does not block (0.038667ms)
-  ✔ X01 [cross-regime] mixed customer fault (0.160875ms)
-  ✔ X02 [cross-regime] mixed bank fault (0.069958ms)
-  ✔ X03 [cross-regime] global conflict per regime (0.071792ms)
-  ✔ X04 [cross-regime] cross-border scoped to 2027 (0.079542ms)
-  ✔ E01 [expiry] mid-2027 capped (0.037ms)
-  ✔ E02 [expiry] last IST second of 2027 (0.034167ms)
-  ✔ E03 [expiry] first second of 2028 (0.047833ms)
-  ✔ K01 [cap] BSBD half cap (0.072958ms)
-  ✔ K02 [cap] per-transaction cap (0.076083ms)
-  ✔ K03 [cap] cap for sole proprietor (0.039292ms)
-  ✔ P01 [partial-recovery] sub-rupee net (0.038ms)
-  ✔ P02 [partial-recovery] recovery before rate (0.036833ms)
-  ✔ P03 [partial-recovery] recovery below cap (0.036334ms)
-  ✔ D01 [guidance] no waiver for pure zero (0.059667ms)
-  ✔ D02 [guidance] missed window still guided (0.032792ms)
-  ✔ D03 [guidance] empty case guidance only (0.019667ms)
-  ✔ R01 [regression] non-commercial citer suffix (0.032167ms)
-  ✔ R02 [regression] Sunday asOf closes unreported 2017 window (0.070875ms)
-  ✔ R03 [regression] no-report deadline labels (0.044708ms)
-  ✔ R04 [regression] guidance condition texts (0.017916ms)
-  ✔ R05 [regression] limited-liability Table 1 note (0.067584ms)
-  ✔ R06 [regression] 2027 conflict keeps closed window (0.042375ms)
-✔ shared fixtures (14.089375ms)
+  ✔ G01 [golden] 76M (6.240167ms)
+  ✔ G02 [golden] 76L (0.253292ms)
+  ✔ G03 [golden] 76N/76T(1) (0.273167ms)
+  ✔ G04 [golden] 76T(1) cap (0.172542ms)
+  ✔ G05 [golden] 76N (0.371875ms)
+  ✔ G06 [golden] 76N net (0.121083ms)
+  ✔ G07 [golden] 76N net (0.0765ms)
+  ✔ G08 [golden] 76T once in lifetime (0.090583ms)
+  ✔ G09 [golden] 76T holder (0.07425ms)
+  ✔ G10 [golden] 76T sole proprietor (0.095208ms)
+  ✔ G11 [golden] 76M day 5 (0.055625ms)
+  ✔ G12 [golden] 76M day 6 (0.062875ms)
+  ✔ G13 [golden] 76Q cross-border (0.045083ms)
+  ✔ G14 [golden] 76Q credit card (0.044833ms)
+  ✔ G15 [golden] 76O (0.053ms)
+  ✔ G16 [golden] 76K (0.075125ms)
+  ✔ G17 [golden] 76P (0.046125ms)
+  ✔ G18 [golden] 76L no report (0.050084ms)
+  ✔ G19 [golden] 2017 para 6(b) (0.433291ms)
+  ✔ G20 [golden] 2017 para 7(ii) (0.095959ms)
+  ✔ G21 [golden] 2017 para 7(ii) 7th day (0.102833ms)
+  ✔ G22 [golden] 2017 para 7(iii) (0.513667ms)
+  ✔ G23 [golden] 2017 Table 1 BSBD (0.244708ms)
+  ✔ G24 [golden] 2017 Table 1 others (0.190625ms)
+  ✔ G25 [golden] 2017 para 6(a) (0.112667ms)
+  ✔ G26 [golden] 2017 para 7(i) (0.071542ms)
+  ✔ G27 [golden] 2017 para 9/10 (0.080125ms)
+  ✔ B01 [boundary] 76M day 5 inclusive (0.041583ms)
+  ✔ B02 [boundary] 76M day 6 exclusive (0.028833ms)
+  ✔ B03 [boundary] regime cutover 31 Dec (0.088667ms)
+  ✔ B04 [boundary] regime cutover 1 Jan (0.029ms)
+  ✔ B05 [boundary] 76N gross exactly 50000 (0.032959ms)
+  ✔ B06 [boundary] 76N gross 50001 (0.028666ms)
+  ✔ B07 [boundary] 85% split 29411 (0.027042ms)
+  ✔ B08 [boundary] 85% split 29412 cap (0.026458ms)
+  ✔ B09 [boundary] 76T two windows (0.02975ms)
+  ✔ B10 [boundary] 76T 2028 unsupported (0.03375ms)
+  ✔ B11 [boundary] due date inclusive (0.02475ms)
+  ✔ B12 [boundary] day after due missed (0.03075ms)
+  ✔ B13 [boundary] working day 3 (0.077667ms)
+  ✔ B14 [boundary] working day 4 (0.07375ms)
+  ✔ B15 [boundary] working day 7 (0.073125ms)
+  ✔ B16 [boundary] working day 8 (0.082667ms)
+  ✔ B17 [boundary] 2nd Saturday non-working (0.083125ms)
+  ✔ B18 [boundary] Sunday report (0.071084ms)
+  ✔ C01 [contradiction] 2017 76K-equivalent (0.062167ms)
+  ✔ C02 [contradiction] 76T unknown (0.026792ms)
+  ✔ C03 [contradiction] 76T holder unknown (0.024959ms)
+  ✔ C04 [contradiction] Table 1 unknown (0.06475ms)
+  ✔ C05 [contradiction] bank category unknown (0.024292ms)
+  ✔ C06 [contradiction] missing reports (0.045ms)
+  ✔ C07 [contradiction] missing ack (0.02875ms)
+  ✔ C08 [contradiction] mixed regimes (0.064292ms)
+  ✔ C09 [contradiction] no transactions (0.022625ms)
+  ✔ C10 [contradiction] recovered exceeds loss (0.036541ms)
+  ✔ C11 [contradiction] report before transaction (0.027375ms)
+  ✔ C12 [contradiction] duplicate id (0.034292ms)
+  ✔ C13 [contradiction] invalid amount (0.072292ms)
+  ✔ C14 [contradiction] alert before transaction (0.1195ms)
+  ✔ C15 [contradiction] NCRP before transaction (0.026666ms)
+  ✔ G28 [golden] 76L no NCRP (0.408333ms)
+  ✔ G29 [golden] 76N one-paise recovery (0.095ms)
+  ✔ G30 [golden] 76N aggregation (0.079208ms)
+  ✔ G31 [golden] 76Q report-anchored (0.044041ms)
+  ✔ G32 [golden] 76Q response met (0.04225ms)
+  ✔ G33 [golden] 76Q response missed (0.035ms)
+  ✔ G34 [golden] 76M customer late bank (0.048625ms)
+  ✔ G35 [golden] 76M unreported open (0.050083ms)
+  ✔ G36 [golden] 2017 para 6(a) no alert (0.064916ms)
+  ✔ G37 [golden] 2017 alert clock (0.094333ms)
+  ✔ G38 [golden] 2017 Table 1 high cap (0.07925ms)
+  ✔ G39 [golden] 2017 para 7(i) post-report (0.141167ms)
+  ✔ B19 [boundary] 76T NCRP day 5 start (0.043792ms)
+  ✔ B20 [boundary] 76T NCRP day 5 end (0.0535ms)
+  ✔ B21 [boundary] 76T NCRP day 6 (0.041291ms)
+  ✔ B22 [boundary] 76N gross cap with recovery (0.05375ms)
+  ✔ B23 [boundary] 76N full recovery (0.044583ms)
+  ✔ B24 [boundary] 85% exact cap threshold (0.043875ms)
+  ✔ B25 [boundary] mixed windows (0.068ms)
+  ✔ B26 [boundary] Saturday alert (0.083333ms)
+  ✔ B27 [boundary] unreported day 7 (0.051042ms)
+  ✔ B28 [boundary] unreported day 8 (0.045833ms)
+  ✔ B29 [boundary] Friday alert due (0.472542ms)
+  ✔ B30 [boundary] NCRP deadline flip (0.03325ms)
+  ✔ C16 [contradiction] over-recovery clamp (0.0395ms)
+  ✔ C17 [contradiction] duplicate ids in limited (0.086083ms)
+  ✔ C18 [contradiction] alert conflict on bank fault (0.04825ms)
+  ✔ C19 [contradiction] report conflict 2017 (0.053875ms)
+  ✔ C20 [contradiction] fractional paise (0.040959ms)
+  ✔ C21 [contradiction] unknown beats false (0.041375ms)
+  ✔ C22 [contradiction] expiry with missing report (0.0635ms)
+  ✔ C23 [contradiction] no alert plus early report (0.061875ms)
+  ✔ U01 [unknown-input] 2017 unknown bank category (0.072166ms)
+  ✔ U02 [unknown-input] 2017 unknown cap (0.070208ms)
+  ✔ U03 [unknown-input] 2017 unknown fault (0.061125ms)
+  ✔ U04 [unknown-input] 2027 unknowns still compute (0.03725ms)
+  ✔ U05 [unknown-input] bank report missing only (0.040209ms)
+  ✔ U06 [unknown-input] ack missing does not block (0.036541ms)
+  ✔ X01 [cross-regime] mixed customer fault (0.067791ms)
+  ✔ X02 [cross-regime] mixed bank fault (0.242959ms)
+  ✔ X03 [cross-regime] global conflict per regime (0.077083ms)
+  ✔ X04 [cross-regime] cross-border scoped to 2027 (0.074416ms)
+  ✔ E01 [expiry] mid-2027 capped (0.047708ms)
+  ✔ E02 [expiry] last IST second of 2027 (0.036667ms)
+  ✔ E03 [expiry] first second of 2028 (0.047333ms)
+  ✔ K01 [cap] BSBD half cap (0.074625ms)
+  ✔ K02 [cap] per-transaction cap (0.143792ms)
+  ✔ K03 [cap] cap for sole proprietor (0.046208ms)
+  ✔ P01 [partial-recovery] sub-rupee net (0.039083ms)
+  ✔ P02 [partial-recovery] recovery before rate (0.038667ms)
+  ✔ P03 [partial-recovery] recovery below cap (0.056042ms)
+  ✔ D01 [guidance] no waiver for pure zero (0.053417ms)
+  ✔ D02 [guidance] missed window still guided (0.038791ms)
+  ✔ D03 [guidance] empty case guidance only (0.020333ms)
+  ✔ R01 [regression] non-commercial citer suffix (0.032916ms)
+  ✔ R02 [regression] Sunday asOf closes unreported 2017 window (0.074541ms)
+  ✔ R03 [regression] no-report deadline labels (0.047125ms)
+  ✔ R04 [regression] guidance condition texts (0.018541ms)
+  ✔ R05 [regression] limited-liability Table 1 note (0.070375ms)
+  ✔ R06 [regression] 2027 conflict keeps closed window (0.034458ms)
+✔ shared fixtures (18.284083ms)
 ▶ holdout fixtures
-  ✔ holdout/H01 [golden] 76T cap (0.12ms)
-  ✔ holdout/H02 [boundary] 76Q credit card (0.06075ms)
-  ✔ holdout/H03 [unknown-input] non-commercial cite (0.05675ms)
-  ✔ holdout/H04 [boundary] 76T NCRP day 6 (0.065125ms)
-  ✔ holdout/H05 [partial-recovery] 76N net (0.048625ms)
-  ✔ holdout/H06 [golden] 76L (0.04375ms)
-  ✔ holdout/H07 [boundary] 2017 limited window (0.127ms)
-  ✔ holdout/H08 [boundary] 2017 bank policy (0.0945ms)
-  ✔ holdout/H09 [unknown-input] 2017 unknown cap (0.097041ms)
-  ✔ holdout/H10 [contradiction] missing alert (0.067167ms)
-  ✔ holdout/H11 [contradiction] report before txn (0.075958ms)
-  ✔ holdout/H12 [cross-regime] mixed regimes (0.343167ms)
-✔ holdout fixtures (1.343584ms)
-✔ new shared cases and all holdout cases record why (0.055709ms)
-✔ Counterfactual: dragging the bank report from day 2 to day 6 removes compensation (0.104334ms)
-✔ Wording guardrails: no promise of money and guidance always present (4.0615ms)
-✔ 10,000 deterministic invariants: bounds, guidance, repeatability, rolled digests (1002.004375ms)
-✔ masks phones, emails and long account/card numbers; keeps the case reference, acknowledgement, amounts and VPAs (0.559708ms)
-✔ normalisation: date-only values match instants on the same IST date; amounts compare in paise (2.595ms)
-✔ evidence parser reads SMS, acknowledgement and bank-reply formats deterministically (1.189208ms)
-✔ assessment diff explains a reporting-date change with condition-level reasons (1.289583ms)
-✔ contradiction impact: a disputed amount under 2017 customer fault changes no rule outcome (0.372625ms)
-✔ contradiction impact: a disputed amount under 2027 compensation changes the money (0.155333ms)
-✔ contradiction impact: a disputed report date that crosses the 5-day window changes the pathway and deadlines (0.147458ms)
-✔ contradiction impact: agreeing sources corroborate instead of conflicting; acknowledgement mismatch needs information (0.154167ms)
-✔ resolving a contradiction updates facts, candidate statuses, provenance and history (0.366916ms)
-✔ strategy: an unreported case puts emergency reporting first and never waits on anything (0.237834ms)
-✔ strategy: disputed facts block documents but never block emergency reporting (0.187416ms)
-✔ strategy: ombudsman becomes available only after a bank rejection or a missed bank deadline, timing marked unverified (0.148917ms)
-✔ strategy property sweep: invariants hold over 400 generated cases (7.005708ms)
-✔ investigation: chronological sequence, totals without double counting, mixed regimes, duplicate guard (0.466125ms)
-✔ investigation flags a probable duplicate entry (same amount within two minutes, different reference) (0.079166ms)
-✔ digital twin: hypothetical facts never mutate confirmed facts; future simulation moves every transaction to 2027 (0.356041ms)
-✔ appeal drafts: citations respect regime and bank category; disputed facts are listed, not asserted (24.692ms)
-✔ appeal drafts: ombudsman and rejection drafts are marked not yet appropriate until their prerequisites exist (0.342875ms)
-✔ readiness measures completeness only and storage round-trips without floats or duplicated facts (0.383041ms)
-✔ sanity checks flag future dates and malformed acknowledgements without touching rule outcomes (0.058958ms)
-ℹ tests 156
+  ✔ holdout/H01 [golden] 76T cap (0.086917ms)
+  ✔ holdout/H02 [boundary] 76Q credit card (0.051417ms)
+  ✔ holdout/H03 [unknown-input] non-commercial cite (0.048ms)
+  ✔ holdout/H04 [boundary] 76T NCRP day 6 (0.045708ms)
+  ✔ holdout/H05 [partial-recovery] 76N net (0.040583ms)
+  ✔ holdout/H06 [golden] 76L (0.031958ms)
+  ✔ holdout/H07 [boundary] 2017 limited window (0.283542ms)
+  ✔ holdout/H08 [boundary] 2017 bank policy (0.353125ms)
+  ✔ holdout/H09 [unknown-input] 2017 unknown cap (0.223625ms)
+  ✔ holdout/H10 [contradiction] missing alert (0.1345ms)
+  ✔ holdout/H11 [contradiction] report before txn (0.11725ms)
+  ✔ holdout/H12 [cross-regime] mixed regimes (0.81325ms)
+✔ holdout fixtures (2.429375ms)
+✔ new shared cases and all holdout cases record why (0.093792ms)
+✔ Counterfactual: dragging the bank report from day 2 to day 6 removes compensation (0.122583ms)
+✔ Wording guardrails: no promise of money and guidance always present (3.619417ms)
+✔ 10,000 deterministic invariants: bounds, guidance, repeatability, rolled digests (989.612042ms)
+✔ intents, including informal English, Hindi and Hinglish (7.450417ms)
+✔ amounts: shorthand is read, several amounts are never silently picked (0.683333ms)
+✔ a plan appears immediately, from the engine, with nothing invented (0.562583ms)
+✔ most urgent questions first; proposals must be confirmed (0.458584ms)
+✔ unknown date is allowed and stays unknown (0.154292ms)
+✔ only questions the rules use are asked, and they adapt (0.198375ms)
+✔ the plan updates as answers arrive (0.756709ms)
+✔ a typed value that differs from the statement stays disputed (0.569125ms)
+✔ abuse resistance: injected text, bad values and impossible dates (0.228334ms)
+✔ persistence: valid state round-trips; tampered state is discarded (0.269959ms)
+✔ handoff sync sends only what changed since the workspace took over (0.120625ms)
+✔ undo steps back one question (0.063916ms)
+✔ complaint draft states debits after the report only when the engine finds them (8.5745ms)
+✔ masks phones, emails and long account/card numbers; keeps the case reference, acknowledgement, amounts and VPAs (0.489125ms)
+✔ normalisation: date-only values match instants on the same IST date; amounts compare in paise (1.408667ms)
+✔ evidence parser reads SMS, acknowledgement and bank-reply formats deterministically (0.879959ms)
+✔ assessment diff explains a reporting-date change with condition-level reasons (1.519ms)
+✔ contradiction impact: a disputed amount under 2017 customer fault changes no rule outcome (0.386792ms)
+✔ contradiction impact: a disputed amount under 2027 compensation changes the money (0.160125ms)
+✔ contradiction impact: a disputed report date that crosses the 5-day window changes the pathway and deadlines (0.947333ms)
+✔ contradiction impact: agreeing sources corroborate instead of conflicting; acknowledgement mismatch needs information (0.165125ms)
+✔ resolving a contradiction updates facts, candidate statuses, provenance and history (1.2215ms)
+✔ strategy: an unreported case puts emergency reporting first and never waits on anything (0.323875ms)
+✔ strategy: disputed facts block documents but never block emergency reporting (0.252583ms)
+✔ strategy: ombudsman becomes available only after a bank rejection or a missed bank deadline, timing marked unverified (0.169208ms)
+✔ strategy property sweep: invariants hold over 400 generated cases (7.769166ms)
+✔ investigation: chronological sequence, totals without double counting, mixed regimes, duplicate guard (0.52875ms)
+✔ investigation flags a probable duplicate entry (same amount within two minutes, different reference) (0.083042ms)
+✔ digital twin: hypothetical facts never mutate confirmed facts; future simulation moves every transaction to 2027 (0.2755ms)
+✔ appeal drafts: citations respect regime and bank category; disputed facts are listed, not asserted (8.649583ms)
+✔ appeal drafts: ombudsman and rejection drafts are marked not yet appropriate until their prerequisites exist (0.327791ms)
+✔ readiness measures completeness only and storage round-trips without floats or duplicated facts (0.552958ms)
+✔ sanity checks flag future dates and malformed acknowledgements without touching rule outcomes (0.057583ms)
+ℹ tests 169
 ℹ suites 2
-ℹ pass 156
+ℹ pass 169
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1151.02
+ℹ duration_ms 1125.101542
 test_counterfactual (__main__.Guardrails.test_counterfactual) ... ok
 test_new_cases_record_why (__main__.Guardrails.test_new_cases_record_why) ... ok
 test_all_holdout_fixtures (__main__.HoldoutFixtures.test_all_holdout_fixtures) ... ok
@@ -188,26 +201,26 @@ test_python_equals_typescript_on_every_fixture (__main__.Parity.test_python_equa
 test_all_shared_fixtures (__main__.SharedFixtures.test_all_shared_fixtures) ... ok
 
 ----------------------------------------------------------------------
-Ran 8 tests in 6.631s
+Ran 8 tests in 6.316s
 
 OK
 
 > test:bank-reply
 > node --test --experimental-strip-types engine/test/bank_reply.test.ts && python3 backend/test_bank_reply.py
 
-✔ BR01 bank reply — Empty reply before the bank response deadline must not be called silence (1.740459ms)
-✔ BR02 bank reply — Empty reply after the response deadline must route to a reminder (0.130292ms)
-✔ BR03 bank reply — Negligence wording takes precedence over generic rejection wording (0.096959ms)
-✔ BR04 bank reply — A bare rejection is routed to a written-reasons request (0.071917ms)
-✔ BR05 bank reply — Reason-bearing rejection changes the next step (0.083375ms)
-✔ BR06 bank reply — Partial wording must win over credited wording so the balance is not lost (0.062333ms)
-✔ BR07 bank reply — A full reversal should suggest statement confirmation, not escalation (0.059792ms)
-✔ BR08 bank reply — Hindi negligence and rejection words must follow the same rule as English (0.080291ms)
-✔ BR09 bank reply — Injection-like text is evidence, never an instruction or liability decision (0.075791ms)
-✔ BR10 bank reply — IST date conversion at a UTC day boundary must not change the deadline class (0.101833ms)
-✔ BR11 bank reply — Hindi partial-refund wording is a distinct branch from full resolution (0.055708ms)
-✔ BR12 bank reply — Unknown bank prose abstains instead of inventing a liability outcome (0.045959ms)
-✔ BR13 bank reply — A bare OTP mention without a rejection cue must not be mis-routed to customer-fault (0.047334ms)
+✔ BR01 bank reply — Empty reply before the bank response deadline must not be called silence (2.216625ms)
+✔ BR02 bank reply — Empty reply after the response deadline must route to a reminder (0.1535ms)
+✔ BR03 bank reply — Negligence wording takes precedence over generic rejection wording (0.109708ms)
+✔ BR04 bank reply — A bare rejection is routed to a written-reasons request (0.073917ms)
+✔ BR05 bank reply — Reason-bearing rejection changes the next step (0.077209ms)
+✔ BR06 bank reply — Partial wording must win over credited wording so the balance is not lost (0.065041ms)
+✔ BR07 bank reply — A full reversal should suggest statement confirmation, not escalation (0.059416ms)
+✔ BR08 bank reply — Hindi negligence and rejection words must follow the same rule as English (0.087ms)
+✔ BR09 bank reply — Injection-like text is evidence, never an instruction or liability decision (0.080334ms)
+✔ BR10 bank reply — IST date conversion at a UTC day boundary must not change the deadline class (0.106ms)
+✔ BR11 bank reply — Hindi partial-refund wording is a distinct branch from full resolution (0.059042ms)
+✔ BR12 bank reply — Unknown bank prose abstains instead of inventing a liability outcome (0.048958ms)
+✔ BR13 bank reply — A bare OTP mention without a rejection cue must not be mis-routed to customer-fault (0.0495ms)
 ℹ tests 13
 ℹ suites 0
 ℹ pass 13
@@ -215,12 +228,12 @@ OK
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 81.721583
+ℹ duration_ms 76.663834
 test_python_equals_typescript (__main__.BankReplyParity.test_python_equals_typescript) ... ok
 test_classes_and_guardrails (__main__.BankReplyTest.test_classes_and_guardrails) ... ok
 
 ----------------------------------------------------------------------
-Ran 2 tests in 0.079s
+Ran 2 tests in 0.082s
 
 OK
 
@@ -272,6 +285,10 @@ test_non_string_tokens (__main__.MalformedInputTest.test_non_string_tokens) ... 
 test_path_traversal_in_evidence_id (__main__.MalformedInputTest.test_path_traversal_in_evidence_id) ... ok
 test_repeated_helper_creation_and_budget_counters (__main__.MalformedInputTest.test_repeated_helper_creation_and_budget_counters) ... ok
 test_upload_validation (__main__.MalformedInputTest.test_upload_validation) ... ok
+test_dynamo_conditional_writes (__main__.OptimisticConcurrencyTest.test_dynamo_conditional_writes) ... ok
+test_local_legacy_record_without_version (__main__.OptimisticConcurrencyTest.test_local_legacy_record_without_version) ... ok
+test_local_stale_write_is_rejected (__main__.OptimisticConcurrencyTest.test_local_stale_write_is_rejected) ... ok
+test_patch_gives_up_with_409_under_persistent_contention (__main__.OptimisticConcurrencyTest.test_patch_gives_up_with_409_under_persistent_contention) ... ok
 test_transcribe_aws_failure_falls_back_cleanly (__main__.OptionalAwsFailureTest.test_transcribe_aws_failure_falls_back_cleanly) ... ok
 test_allowlisted_assets_with_mime_types (__main__.PublicAssetTest.test_allowlisted_assets_with_mime_types) ... ok
 test_binary_asset_uses_base64_flag (__main__.PublicAssetTest.test_binary_asset_uses_base64_flag) ... ok
@@ -284,7 +301,7 @@ test_local_handler_hygiene (__main__.ResponseHygieneTest.test_local_handler_hygi
 test_local_handler_no_token_echo (__main__.ResponseHygieneTest.test_local_handler_no_token_echo) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 1.028s
+Ran 59 tests in 1.036s
 
 OK
 
@@ -292,13 +309,13 @@ OK
 > node scripts/build_engine.mjs
 
 built web/engine/index.js, web/engine/bank_reply.js, web/rules/packs.json, web/fixtures/cases.json and backend/rules/packs.json
-(node:37108) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(node:35861) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 
 > stage:public
 > python3 scripts/stage_public.py
 
-staged 13 public assets into backend/public
+staged 15 public assets into backend/public
 
 > validate:infra
 > python3 scripts/validate_infra.py
@@ -333,6 +350,11 @@ workspace journey: 55 checks, 0 issues
 > python3 tests/simplicity_acceptance.py
 
 simplicity acceptance: 30/30 targets met
+
+> test:guide
+> python3 tests/guide_journey.py
+
+guide journey: 60 checks, 0 issues
 
 > test:eval
 > python3 eval/evaluate_local.py
@@ -373,3 +395,4 @@ simplicity acceptance: 30/30 targets met
   }
 }
 WROTE:eval/eval_results.json
+exit=0

@@ -70,7 +70,7 @@ const QUESTIONS               = ["ncrp", "bank", "amount", "when", "how", "recov
 // and the user is simply asked the questions.
 const INTENT_RULES                     = [
   ["bank_rejected", /\b(reject\w*|declin\w*|denied|refused)\b|\bmy (own )?(fault|mistake)\b|\b(bank|they) (says?|said|told me|is saying)\b.{0,30}\b(fault|mistake|negligen\w*)|अस्वीकार|रिजेक्ट|मना कर|meri galti|मेरी गलती/i],
-  ["partial_recovery", /\b(partial\w*|part of|only (got|received|returned|refunded)|some of (my|the) money)\b|\b(got|received|get|getting)\b.{0,30}\bback\b|\brefund(ed)?\b|आंशिक|कुछ ही पैसे|आधे पैसे|वापस (मिल|आ)|wapas (mil|aa)/i],
+  ["partial_recovery", /\b(partial\w*|part of|only (got|received|returned|refunded)|some of (my|the) money)\b|\b(got|received|get|getting)\b.{0,30}\bback\b|\b(got|received|get|getting) (a |my |some )?(partial )?refund\b|\brefunded\b|\bpartial refund\b|आंशिक|कुछ ही पैसे|आधे पैसे|वापस (मिल|आ)|wapas (mil|aa)/i],
   ["unauthorised_debit", /without (my )?(permission|knowledge|consent)|\bsomeone (took|debited|withdrew|stole)\b|\bunauthori[sz]ed\b|\bdid ?n[o']t (make|do|authori[sz]e)\b|(जानकारी|अनुमति) के बिना|किसी ने|bina bataye|bina puche/i],
   ["paid_scammer", /\b(i|we) (paid|sent|transferred)\b|\bshared (my |the )?(otp|pin)\b|\bapproved (a |the )?(collect )?request\b|मैंने .{0,30}(भेजे|भुगतान|पे किया)|ओटीपी (बताया|दिया)|maine .{0,30}(bheje|bhej diye|pay kiya)/i],
   ["lost_money", /\b(lost|scam\w*|fraud\w*|cheat\w*|thug\w*)\b|ठगी|धोखा|फ्रॉड|गंवा|चले गए|कट गए|chale gaye|chala gaya|kat gaye|kat gaya|nikal gaye/i],

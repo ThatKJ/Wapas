@@ -1,90 +1,112 @@
-# Skeptical judge review (internal, 2026-11-29)
+# Skeptical judge review — final build (simulated, 30 Nov 2026)
 
-Written as a critical judge would read it. Scores use only evidence in this repository. Self-authored tests show the code does what we intended; they do **not** show that users succeed or that money is recovered. "Unverified" means no evidence exists yet.
+**This is a simulated internal evaluation, not feedback from the competition jury.** Scores use only evidence in this repository. Our own tests prove intended behaviour, not user success or money recovered. "Unverified" means no evidence exists yet.
 
-## 1. Victim walkthrough — friction found on `be12bcf` (before this refinement)
+## 1. Weakness matrix at the start of this round (`d239092`)
 
-Typed: *"I lost 10k yesterday bro help me."* (390 px phone).
+| Weakness | User impact | Marks at stake | Effort | Release risk | Evidence strength now | Feasible before 21:00? | Status |
+|---|---|---|---|---|---|---|---|
+| Live AWS build is 5+ releases behind (no guide, no conditional writes) | — | AWS 5–8 | Low (runbook ready) | Medium | Local only | Yes, **needs owner login + approval** | Runbook + live verifier ready |
+| No human usability evidence | — | Impact 3–6 | Team hours | None | None | Partly (team) | Protocol ready |
+| Signature conflict was not decision-changing under current law | Medium | Innovation 3, Demo 2 | Medium | Low | **Fixed and tested** | Done | **Fixed** |
+| Engine said "affects", but users couldn't see what each value leads to | Medium | Innovation 1–2 | Low | Low | Fixed | Done | **Fixed** |
+| No way to record a bank complaint receipt as evidence of the report time | Medium | Innovation 1 | Low | Low | Fixed | Done | **Fixed** |
+| Complaint draft didn't state debits after the report | Medium | Innovation 1 | Low | Low | Fixed + unit test | Done | **Fixed** |
+| "fake refund request" misread as a partial refund | High (wrong question) | UX 1 | Low | Low | Fixed + test | Done | **Fixed** |
+| "Resolve the disputed field.undefined" in step dependencies | Low | UX 0.5 | Low | Low | Fixed | Done | **Fixed** |
+| Demo script followed the old form route | — | Demo 2–3 | Low | None | Rewritten | Done | **Fixed** |
+| Live verifier skipped new assets; no live concurrency test | — | AWS 1–2 | Low | None | Added; 55/56 locally (stage-only check) | Done | **Fixed** |
+| Advanced workspace is dense and legalistic | Low (guide avoids it) | UX 1 | High | High | — | No | Deferred |
+| Video not recorded | — | Demo 3–5 | Team 1–2 h | None | — | Yes (team) | Script ready |
 
-| # | Friction | Type |
-|---|---|---|
-| 1 | "10k" not understood; Wapas asked "How much money was taken?" again | repeat information |
-| 2 | No plan at all until amount and time were both confirmed | waiting for help |
-| 3 | First question below the fold, under a long heading and intro | searching for next action |
-| 4 | "Which is closest to what happened?" — really a legal fault choice | legal classification |
-| 5 | "What kind of bank is it? Commercial / Small Finance / Payments / RRB / Urban co-op" | unfamiliar terms |
-| 6 | Account list included "Current — individual ≤ ₹25 lakh", "Credit card > ₹5 lakh" | unfamiliar terms |
-| 7 | No way to say "I don't remember when" — the time was mandatory | unnecessary blocker |
-| 8 | "5000 and then 3000 more" silently proposed ₹5,000 | silent misreading |
-| 9 | "I got 2k back" would have been proposed as the amount *lost* | silent misreading |
-| 10 | "Mere 10000 rupaye chale gaye", "My bank says it's my fault" not recognised | unsupported input |
-| 11 | Finishing jumped straight into a 10-module workspace with legal labels (shadow reversal, limited-liability window) | disconnected screens / jargon |
-| 12 | Five-chapter "Report · Evidence · Assessment…" stepper shown above a one-question flow | technical labels |
+## 2. Four simulated judges
 
-## 2. Weaknesses ranked and what was done
+### Judge A — Bharat Impact (30): **20**
+- **Strengths:** problem scale from parliamentary data (12.64 lakh UPI fraud incidents, ₹981 crore in FY25, as reported by YourStory, `research/evidence.jsonl` A-001). The guide puts 1930 first, then gives a plan from one informal sentence (English, Hindi, Hinglish). It works on a phone with no login, includes a family-helper link, and never asks for an OTP.
+- **Deductions:**
+  - No observed users (−5). Evidence needed: five-user sessions. Effort: team, 2–3 h. Risk: none. Feasible: partly.
+  - The advanced workspace is not fully Hindi (−2).
+  - One payment per guided case (−1).
+  - No comparison against manual research yet (−2). That task is in the protocol.
 
-| Weakness | User impact | Judging impact | Effort | Risk | Decision |
+### Judge B — Working AWS Build (25): **15** (estimated 19–21 if the redeploy verifies)
+- **Strengths:** a real serverless stack at a public URL (API Gateway, Lambda, on-demand DynamoDB with TTL, private S3 with a 1-day lifecycle, scoped IAM, CloudWatch). There were 48/48 live checks on `1725a71`. Fallbacks are honest. The runbook gives exact commands and rollback.
+- **Deductions:**
+  - The deployed build is old; the guide and conditional writes are unverified on AWS (−5). Evidence needed: `verify_live.py` on the redeployed stage. Effort: about 30 min after login. Risk: medium (rollback ready). Feasible: yes, with approval.
+  - Bedrock and Transcribe denied, no CloudFront (−3). These are account limits, stated honestly.
+  - The credit balance has not been rechecked (−1). Effort: 2 min.
+  - Little operational evidence, such as latency or error dashboards (−1).
+
+### Judge C — Innovation and depth (25): **19**
+- **Strengths:**
+  - A versioned deterministic engine in two matching implementations, with citations: 169 tests and 27 holdouts.
+  - **Decision-aware contradiction:** each candidate value is re-assessed. In the signature case, the report time decides whether ₹6,000 after the report is the bank's (para 7(i)), while the amount conflict is harmless. Both outcomes are shown, the complaint is held back until the user chooses, and the draft line and history follow. This is tested in the engine, in Python and in the browser.
+  - A plan that is recomputed on every answer.
+  - Compare-and-set case writes.
+- **Deductions:**
+  - Rule-based text understanding is narrow (−2).
+  - No live AI extraction (−2), because the account denied it.
+  - The regulatory reading has not been legally reviewed (−2).
+
+### Judge D — Demo and storytelling (20): **15**
+- **Strengths:** one victim, plan before questions, a memorable "₹6,000 depends on which time is true" moment, the harmless counter-example, and an honest close. The script runs to 2:55 and has a live finals challenge.
+- **Deductions:**
+  - The video is not recorded yet (−3).
+  - The demo switches to a second synthetic case for the signature moment (−1). It is labelled, but it is a seam.
+  - Live numbers can't be quoted until the redeploy (−1).
+
+**Simulated total: 69/100.** If the redeploy verifies, the user test is run and the video is recorded well, this becomes about 78–82. Reaching 100 would need evidence we do not have: measured user outcomes, working AI services and legal review.
+
+## 3. Internal quality scorecard (/10)
+
+| Dimension | Score | Evidence | Remaining weakness | Highest-value next step | Verified? |
 |---|---|---|---|---|---|
-| No plan before questions (2) | High | High | Low (engine already handles a case with no payment) | Low | **Fixed** |
-| Informal amounts / Hinglish / multi-amount (1, 8, 9, 10) | High | High | Low | Low | **Fixed**, with tests |
-| Legal fault question (4) | High | Medium | Low | Low | **Fixed** — "How did the money go?" with factual options; fault is derived |
-| Bank-type and account jargon (5, 6) | Medium | Medium | Low | Low | **Fixed** — bank names; three common accounts, the rest behind "Another type" |
-| Unknown date blocked (7) | High | Medium | Low | Low | **Fixed** — "I don't remember" keeps it unknown; no dates invented |
-| Abrupt workspace handoff (11) | High | High | Medium | Medium | **Fixed (lite)** — recovery home with next step, list, plain dates, updates; workspace under "More tools"; later guide updates sync as history |
-| Order not by urgency | Medium | Medium | Low | Low | **Fixed** — 1930 → bank → amount → time → how → bank name |
-| Stepper on the guide (12) | Low | Low | Low | Low | **Fixed** — hidden on the guide screen |
-| Workspace still dense and legalistic | Medium | Medium | High | High | **Not changed** — out of time box; reached only via "More tools" |
-| Deployed AWS build predates the guide and the concurrency fix | — | High | Low | Needs approval | **Not done** — deployment needs your approval |
-| No real user testing | — | High | Team time | — | **Protocol prepared** (`docs/FIVE_USER_TEST.md`) |
+| Problem relevance | 9 | Parliamentary/MHA figures in `research/evidence.jsonl` | Figures are press-reported | Cite the primary Lok Sabha replies | Partly |
+| Bharat-specific usefulness | 8 | 1930-first, Hindi, Hinglish, helper links | No field use | Five-user test | Local |
+| User experience | 7 | Screenshots in `artifacts/release/`; 60-check journey | Workspace density | Run the test, fix repeat issues | Local |
+| Simplicity | 8 | One input, one next action, six questions | Six questions is still six | Reuse evidence to skip the amount and date | Local |
+| Safe autonomy | 8 | Proposals never become facts; nothing sent; updates sync as history | Rule-ordered, not learned | — | Tested |
+| Minimum user effort | 7 | Mostly one-tap answers | Time of payment needed for dates | Read the time from pasted SMS in the guide | Tested |
+| Visual design | 7 | White/emerald system; screenshots | No designer review | — | Screenshots |
+| Animations | 6 | 170 ms state-change fades, reduced-motion respected | Minimal by design | — | Local |
+| Mobile experience | 8 | 390 px journeys; call above the fold | Not tried on low-end phones | Test on a real device | Local |
+| Accessibility | 6 | Labels, focus moves, 44 px targets | No screen-reader session | 15-min VoiceOver pass | Partly |
+| Hindi experience | 7 | Guide fully bilingual | Workspace partly English | — | Local |
+| Technical innovation | 8 | Signature conflict with per-value assessment | Narrow NLU | — | Tested |
+| Competitive differentiation | 8 | Q&A 61–67; demonstrable vs a chatbot | Not user-validated | — | Argued |
+| Regulatory correctness | 7 | 169 tests + 27 holdouts, citations | No legal review | Legal read of the 2017 paras used | Tested |
+| Evidence intelligence | 7 | Provenance, conflicts, bank-receipt source | Paste and OCR only | — | Tested |
+| OCR reliability | 5 | 10-case synthetic benchmark (`docs/OCR_BENCHMARK.md`) | Synthetic only | Real-screenshot sample | Partly |
+| Recovery orchestration | 8 | Plan-first guide, home, updates, workspace sync | One payment per guided case | — | Tested |
+| Document preparation | 7 | Drafts from confirmed facts; post-report line; blocked while disputed | No bank-specific formats | — | Tested |
+| Security | 8 | Red team 19/19; bearer-only; scoped helpers; CAS writes | CAS not yet live | Redeploy + live check | Local |
+| Privacy | 8 | Guide state in the tab; images on device; 1-day evidence | Cases stored 30 days | — | Design |
+| Misuse resistance | 7 | Injection inert; no fake acknowledgements; "confirmed ≠ verified" | Can't detect believable lies | — | Tested |
+| Backend reliability | 7 | Local suite green; CAS retry | Not verified live | Redeploy | Local |
+| AWS integration | 5 | Core stack live (old build) | AI services denied; new build undeployed | Redeploy | Live (old) |
+| Cost efficiency | 8 | On-demand everything, TTL, lifecycle, caps | Credits not rechecked | Billing check | Design |
+| Human validation | 2 | 20 friends, informal only | No structured test | Run protocol | No |
+| Demonstration quality | 6 | Script 2:55, signature moment, live challenge | Not recorded | Record | No |
+| Storytelling | 7 | One victim, clear stakes | Case switch mid-story | — | Script |
+| Submission readiness | 6 | Checklist gate, runbook, Q&A | Deploy, video, test pending | Owner actions | Partly |
 
-## 3. Official rubric
-
-| Criterion | Score | Evidence | Why marks were lost |
-|---|---|---|---|
-| Bharat Impact (30) | **19** | UPI fraud is a mass problem; free, no login, English and Hindi, mobile-first; plan before questions; 1930 first | No structured user evidence (20-friend feedback is informal); no recovery outcomes; Hindi in the advanced workspace is incomplete; only one payment per guided case |
-| Working AWS Build (25) | **15** | Live API Gateway + Lambda + DynamoDB + S3 at `/dev`; 48/48 live checks recorded in `submission/04_AWS_BUILD_SUMMARY.md` | Bedrock and Transcribe blocked on the account; no CloudFront; **the live build predates the guided flow and the conditional-write fix**; DynamoDB concurrency not tested live |
-| Innovation (25) | **17** | Deterministic RBI-rule engine with citations, conflict-aware evidence, a hypothetical-2027 lane, plan that recomputes from the engine on every answer | Rules-based extraction is narrow; no AI extraction live; the approach is careful rather than novel |
-| Demo & Storytelling (20) | **13** | Timed three-minute script; synthetic data labelled; the signature conflict demo is reachable from the landing page | The demo contradiction does not change the current-law decision (honestly labelled); the script still follows the form route, not the new guided route |
-| **Total** | **64 / 100** | | |
-
-## 4. Internal dimensions (/10)
-
-| Dimension | Score | Evidence | Deduction |
-|---|---|---|---|
-| Problem relevance | 9 | UPI fraud scale; 1930 / RBI routes | — |
-| Simplicity | 7 | One input, one next action, plan before questions (`guide_journey.py`) | Workspace still dense; unverified with users |
-| User effort | 7 | 6 short questions, most one-tap; amounts and dates read from text | One payment only; time still needed for deadlines |
-| Autonomous planning | 7 | Engine plan recomputed after every answer; urgency-ordered questions; update routing | Cannot act externally by design; strategy is rule-ordered, not adaptive beyond the rules |
-| Product depth | 8 | Contradictions, twin, appeals, packet, helper links, history | Depth sits in the workspace most users won't open |
-| Innovation | 7 | See rubric | — |
-| Regulatory correctness | 7 | 165 engine tests + 27 holdouts; cited paragraphs | Encodes our reading; no legal review; non-commercial bank citations unverified |
-| Evidence intelligence | 6 | Browser OCR benchmark 10 cases; provenance and conflicts | Synthetic benchmark only; no live AI extraction |
-| Visual quality | 7 | Screenshots in `artifacts/release/` | Workspace density; no designer review |
-| Mobile experience | 7 | 390 px journeys pass; call 1930 above the fold | Not tested on real low-end devices |
-| Accessibility | 6 | Labels, focus moves to each question, 44 px targets, reduced motion | No screen-reader session; earlier contrast findings partly open |
-| Security | 8 | Red team 19/19; bearer-only, scoped helpers, compare-and-set writes | DynamoDB conditional writes not exercised live |
-| Misuse prevention | 7 | Proposals never become facts; injection inert; no fake acknowledgements; hashes not called proof | Cannot detect a believable false story (no system can without the bank) |
-| Privacy | 8 | Guide state stays in the tab; images stay on device; nothing sent without action | Saved cases live in DynamoDB for 30 days |
-| Reliability | 7 | Full local suite green; holdouts pass | Live build is behind local |
-| AWS integration | 5 | Core serverless path works | AI services blocked; new code not deployed |
-| Human validation | 2 | Informal feedback from 20 friends only | No structured test run |
-| Demonstration quality | 6 | Script and synthetic cases ready | Script not yet updated for the guided path |
-
-## 5. Against the alternatives
+## 4. Against the alternatives
 
 | Alternative | Where Wapas is better | Where it is not |
 |---|---|---|
-| Official reporting (1930, cybercrime.gov.in, bank) | Explains what applies to *you*, orders the steps, tracks dates, drafts letters | Wapas is not a reporting channel; it always sends you there first |
-| Manual research | Minutes instead of hours; cites the paragraph; computes working-day windows | A determined researcher can read the RBI circular directly |
-| General-purpose chatbot | Deterministic and auditable; won't invent sections or promise refunds; shows where every fact came from | Understands far less free text; can't answer off-script questions |
-| Basic complaint generator | Drafts only from confirmed facts and blocks drafts while facts conflict; plans the escalation order | More steps than "fill name, get letter" |
-| Conventional recovery dashboard | Guided home shows one next action; advanced tools only on demand | The workspace itself is still dashboard-like |
+| 1930 / cybercrime.gov.in / bank | Explains what applies to *your* facts, orders steps, tracks dates, drafts letters | Not a reporting channel; it sends you there first |
+| General chatbot | Same facts give the same cited answer; provenance; per-value conflict impact; won't promise money | Understands far less free text |
+| Fraud-help articles | Personal plan and dates instead of general advice | Articles cover more situations |
+| Manual research | Minutes, not hours; working-day windows computed | An expert can read the circular directly |
+| Complaint generators | Drafts only from confirmed facts; blocked while facts conflict; states post-report debits | More steps than "fill name, get letter" |
+| Recovery dashboards | Guided home with one next action; tools on demand | The workspace itself is still dashboard-like |
+| Other hackathon projects | Not assessed: we have no reliable information about them | — |
 
-## 6. Remaining limitations
+## 5. Remaining limitations
 
-- No measured usability results; the five-user protocol is ready but not run.
-- The deployed `/dev` build is older than the release commit; redeploying needs approval.
-- Free-text understanding is limited to the patterns in `engine/src/guide.ts`; anything else falls back to plain questions.
-- One payment per guided case; further payments are added in the workspace.
-- Deadlines need the time of the payment; without it Wapas shows no dates rather than guessing.
-- If the user edits the same facts in both the guide and the workspace, the guide's later change is applied on top; it is recorded in history and can be reverted.
+- No observed user results.
+- The final build is not yet deployed; live claims refer to `1725a71`.
+- Fixed-pattern text understanding; one payment per guided case.
+- No legal review of the regulatory interpretation.
+- Bedrock, Transcribe, CloudFront and SES are unavailable on this account.
+- The demo's signature moment uses a second labelled synthetic case.

@@ -36,4 +36,16 @@ late = rep(tp, "2026-12-03T10:00:00+05:30")
 flip = diff("third-party fault: bank report WD1 vs WD5", rep(tp, "2026-11-27T10:00:00+05:30"), late)
 assert flip["pathways[R2017.zero_liability.third_party].status"] == ("likely", "window_closed")
 diff("third-party fault, report on WD5: amount 8,000 vs 18,400 (cap 10,000)", amt(late, 800000), late)
+# Signature demo (current rules, customer fault): a second debit falls between the two
+# candidate bank-report times. 2017 circular para 7(i): loss after reporting is the bank's.
+sig = copy.deepcopy(base)
+sig["transactions"].append({"id": "UPI634100219104", "occurredAt": "2026-11-27T11:05:00+05:30",
+                            "amountPaise": 600000, "bankAlertAt": "2026-11-27T11:05:00+05:30"})
+sig_user = rep(sig, "2026-11-26T21:20:00+05:30")
+sig_bank = rep(sig, "2026-11-27T14:00:00+05:30")
+decisive = diff("signature: bank report 21:20 (user) vs 14:00 next day (bank receipt)", sig_user, sig_bank)
+assert decisive["pathways[R2017.post_report_reversal].status"] == ("likely", None)
+assert decisive["pathways[R2017.post_report_reversal].amountPaise"] == (600000, None)
+harmless = diff("signature: amount 18,400 vs 20,000 with the user's report time", sig_user, amt(sig_user, 2000000))
+assert harmless == {}, "the amount conflict stays harmless in the signature case"
 print("\nsignature contradiction checks: OK")

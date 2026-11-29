@@ -28,6 +28,10 @@
 | T4 | Tell the facilitator the next step | States the action shown under "Do this now", in their own words |
 | T5 | (Scenario 4–5) Record the update | Uses "Something new?" → the right option, or reaches the bank-reply / payments step |
 
+## Optional comparison: manual research (scenario 1 only)
+
+For two participants, first give scenario 1 with only a phone browser and no Wapas ("find out what to do and by when"). Stop at 5 minutes. Record: did they find 1930, could they name a deadline, and what they would ask the bank. Then run the same scenario with Wapas. Report both columns side by side. Do not generalise from two people.
+
 ## What to record (per participant × scenario)
 
 | Field | How |
@@ -42,6 +46,7 @@
 | Confusion points | moment + quote |
 | Needed assistance | yes / no; at which step |
 | Language used | English / Hindi |
+| Perceived usefulness | After all tasks: "How useful would this be if it happened to you?" 1 (not at all) – 5 (very); record the number and their words |
 
 ## Targets (set before testing; not results)
 

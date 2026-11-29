@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assess } from "../src/index.ts";
+import { buildDraft, newModel } from "../src/workspace.ts";
 import {
   answer, changedFacts, detectIntent, factSource, faultOf, landingModule, markSynced, moneyMentions, nextQuestion, plan,
   plannedQuestions, reopen, restoreGuide, showEmergency, startGuide, toCase, undo, MAX_TEXT,
@@ -31,7 +32,8 @@ test("intents, including informal English, Hindi and Hinglish", () => {
     ["My bank rejected my complaint.", "bank_rejected"], ["My bank says it's my fault.", "bank_rejected"],
     ["I paid a scammer yesterday.", "paid_scammer"], ["I paid a fraudster yesterday.", "paid_scammer"],
     ["I received only part of my money back.", "partial_recovery"], ["I got 2k back.", "partial_recovery"],
-    ["Mere 10000 rupaye chale gaye.", "lost_money"], ["मेरी जानकारी के बिना पैसे कट गए", "unauthorised_debit"],
+    ["Mere 10000 rupaye chale gaye.", "lost_money"], ["I lost ₹18,400 to a fake refund request", "lost_money"],
+    ["The bank refunded ₹3,000", "partial_recovery"], ["I got a partial refund", "partial_recovery"], ["मेरी जानकारी के बिना पैसे कट गए", "unauthorised_debit"],
     ["बैंक ने मेरी शिकायत अस्वीकार कर दी", "bank_rejected"], ["what is the weather", "unknown"],
   ];
   for (const [text, intent] of cases) assert.equal(startGuide(text, AS_OF).intent, intent, text);
@@ -187,4 +189,22 @@ test("handoff sync sends only what changed since the workspace took over", () =>
 test("undo steps back one question", () => {
   const g = must(must(startGuide("lost", AS_OF), "ncrp", { done: false }), "bank", { done: false });
   assert.equal(nextQuestion(undo(g))?.id, "bank");
+});
+
+test("complaint draft states debits after the report only when the engine finds them", () => {
+  const facts = {
+    transactions: [
+      { id: "T1", occurredAt: "2026-11-26T19:10:00+05:30", amountPaise: 1840000, bankAlertAt: "2026-11-26T19:10:00+05:30" },
+      { id: "T2", occurredAt: "2026-11-27T11:05:00+05:30", amountPaise: 600000, bankAlertAt: "2026-11-27T11:05:00+05:30" }],
+    bankCategory: "commercial" as const, accountType: "savings" as const, holderType: "individual" as const, fault: "customer" as const,
+    reportedToBankAt: "2026-11-26T21:20:00+05:30",
+  };
+  const draft = (reported: string) => {
+    const f = { ...facts, reportedToBankAt: reported };
+    return buildDraft("complaint", { model: newModel(f, AS_OF), assessment: assess(f, AS_OF), contradictions: [], lang: "en", today: "2026-11-29" }).text;
+  };
+  const early = draft("2026-11-26T21:20:00+05:30");
+  assert.match(early, /Debited after I reported to the bank: T2 \(₹6,000/);
+  assert.match(early, /para 7\(i\)/);
+  assert.doesNotMatch(draft("2026-11-27T14:00:00+05:30"), /Debited after I reported/);
 });

@@ -29,6 +29,7 @@ Use the current-law Meera case from `wapas/artifacts/workspace/DEMO_SCENARIO_V2.
 - Recording URL: `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP` — replace `DEMO_TIMESTAMP` on recording day.
 - Facts: synthetic customer-fault UPI collect **₹18,400 at 19:10** on `T−3`, second collect **₹1,930 at 21:05**, NCRP at `T−3 21:05`, acknowledgement `31511260012345`, later remembered as **₹20,000**.
 - `T−3` means three days before recording day. Do not hard-code a calendar date from an older deck.
+- **Final build (30 Nov):** the main path is now the guided flow plus the report-time signature conflict; follow `07_THREE_MINUTE_DEMO_SCRIPT.md`. The line below describes the earlier build.
 - Main path: `Start recovery` → labelled synthetic sample → suggest/confirm → manual `₹20,000` → current-law questions → workspace verdict → contradiction → resolve to `₹18,400` → future twin/day 6 → rejected bank reply/appeal → helper invite → `.ics` + packet → closing card.
 - Exact beats and selectors: `wapas/submission/07_THREE_MINUTE_DEMO_SCRIPT.md`.
 
