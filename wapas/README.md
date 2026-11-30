@@ -2,7 +2,7 @@
 
 **A calm, deterministic companion for people dealing with an unauthorised digital payment in India.**
 
-Wapas turns a confusing fraud-reporting process into five visible steps: understand what to do now, give the facts, answer a few questions, see a rights timeline, and build a case packet. It does **not** promise a refund and does **not** let a language model decide a person's rights.
+Wapas is a plan-first guided recovery assistant. It shows the urgent action before asking questions, understands a limited set of informal Hindi/English/Hinglish patterns, confirms every proposed fact, asks one relevant question at a time, and keeps the resulting recovery home, evidence conflicts, deadlines and documents in sync. It does **not** promise a refund and does **not** let a language model decide a person's rights.
 
 > **Development status: FROZEN for submission.** Production runs `6757d535e39544243c43b3e3aecafc22f44a478a`; the documentation/evidence checkpoint changes no application code. No redeployment, public push, or automatic submission is planned.
 
@@ -202,4 +202,4 @@ Sensitive identifiers (Team ID and member email addresses) are intentionally not
 
 Wapas provides information, not legal advice. It never claims that money will be returned. The bank decides the outcome. Screenshot images stay in the browser; typed text goes only to the deterministic field parser; helper invitations travel in a URL fragment and are exchanged once for a short-lived scoped token. Case records expire after 30 days and evidence objects after one day.
 
-The repository remains **private**. Do not push publicly or submit automatically without explicit approval.
+The repository is public for competition review. Production remains frozen; do not redeploy or submit automatically without explicit approval.
