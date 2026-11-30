@@ -101,12 +101,14 @@ def _save_case(case: dict, *, create: bool = False) -> None:
     case[CASE_VERSION] = 1 if create else expected + 1
     table = _dynamo()
     if table is not None:
-        names = {"#id": "case_id"}
+        names: dict[str, str] = {}
         values: dict[str, Any] = {}
         if create:
             cond = "attribute_not_exists(#id)"
+            names["#id"] = "case_id"
         elif expected == 0:
             cond = "attribute_exists(#id) AND attribute_not_exists(#v)"
+            names["#id"] = "case_id"
             names["#v"] = CASE_VERSION
         else:
             cond = "#v = :expected"

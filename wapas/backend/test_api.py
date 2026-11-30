@@ -1132,6 +1132,9 @@ class _FakeTable:
         return {"Item": json.loads(json.dumps(item))} if item else {}
 
     def put_item(self, Item, ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues=None):
+        used_names = {name for name in ExpressionAttributeNames if name in ConditionExpression}
+        if used_names != set(ExpressionAttributeNames):
+            raise AssertionError(f"unused expression names: {set(ExpressionAttributeNames) - used_names}")
         cur = self.items.get(Item["case_id"])
         if ConditionExpression == "attribute_not_exists(#id)":
             ok = cur is None
