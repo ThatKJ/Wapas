@@ -4,7 +4,7 @@
 
 ## Setup
 
-- **Build:** local preview of the release commit (`python3 scripts/dev_server.py 8766`), on a phone-sized browser (390×844) and on the participant's own phone if possible.
+- **Build:** verified production `6757d53` at `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/`, on a phone-sized browser (390×844) and on the participant's own phone if possible.
 - **Participants:** five adults who have **not** seen Wapas. Aim for at least one person over 60, one most comfortable in Hindi, and one student. None should be a team member or a banking professional.
 - **Consent** (read aloud): "This is a test of the app, not of you. It uses made-up cases; please don't enter your own bank details. We will note what you do and how long it takes. You can stop at any time." Record verbal consent on the sheet.
 - **Facilitator rules:** give the scenario card, then stay silent. No hints, no pointing. If the participant is stuck for 60 seconds or asks for help, say "What would you do if you were alone?" once. If they are still stuck, record "assisted" and move on.

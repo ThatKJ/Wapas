@@ -24,7 +24,7 @@ wapas/
 │   ├── bank_reply.py             # deterministic bank-reply classifier
 │   ├── extract.py                # Bedrock/manual extraction boundary
 │   ├── voice.py                  # typed-text parser + Transcribe adapter
-│   ├── public_assets.py          # 11-file static allowlist, MIME types, security headers
+│   ├── public_assets.py          # 15-path static allowlist, MIME types, security headers
 │   ├── remind.py                 # ICS generation and optional EventBridge/SES reminders
 │   ├── rules/packs.json          # generated rule packs
 │   └── test_*.py                 # engine, bank-reply and API tests
@@ -33,7 +33,7 @@ wapas/
 │   ├── rules/                    # source packs
 │   └── test/                     # fixtures, holdout, invariants, snapshots, frozen hashes
 ├── web/
-│   ├── index.html                # five-step app with preserved selectors
+│   ├── index.html                # landing, guided recovery and advanced workspace shell
 │   ├── app.js                    # i18n, intake, OCR, timeline, helper and packet UI
 │   ├── styles.css                # approved visual system
 │   ├── tests.html / tests.js     # public rule-test page
@@ -45,7 +45,7 @@ wapas/
 │   ├── build_engine.mjs          # regenerates browser engine and backend packs
 │   ├── stage_public.py           # stages only allowlisted web files
 │   ├── validate_infra.py         # offline YAML/resource/package checks
-│   ├── verify_live.py            # 48 live API/static/security checks
+│   ├── verify_live.py            # 56 live API/static/security/concurrency checks
 │   └── collect_usage.py          # CloudWatch usage collection (needs boto3/AWS)
 ├── tests/
 │   ├── browser_journey.py        # local or live real-browser journey
@@ -86,14 +86,14 @@ This runs, in order:
 
 1. `npm run test` — TypeScript engine fixtures plus Python parity, holdout and invariants.
 2. `npm run test:bank-reply` — 13 TS bank-reply fixtures plus 2 Python parity checks.
-3. `npm run test:api` — 55 API/security router tests.
+3. `npm run test:api` — 59 API/security router tests.
 4. `npm run build:engine` — regenerate `web/engine/` and `backend/rules/packs.json`.
 5. `npm run stage:public` — copy only the allowlisted files into `backend/public/`.
 6. `npm run validate:infra` — offline CloudFormation structure, resource and dependency checks.
 7. `npm run typecheck` — TypeScript typecheck.
 8. `npm run test:browser` — real Chromium journey at desktop and mobile widths.
 9. `npm run test:ui` — contrast, typography, touch targets, overflow and UI states.
-10. `npm run test:eval` — synthetic structured-proposal and transcript-text evaluation.
+10. workspace, simplicity, guide and synthetic evaluation suites complete the run.
 
 Result recorded at the frozen checkpoint: **passed**, with 0 browser issues and 0 UI issues.
 

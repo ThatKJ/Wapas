@@ -1,12 +1,12 @@
 # Wapas — judge readiness card
 
-Preparation document for the finals. Do not commit, push, deploy or auto-submit from this file. Work is anchored at acknowledged checkpoint `7311f94` (`git HEAD 7311f946f4240182c6676c773a96697f3b0d3a7c`).
+Preparation document for the finals. Production is frozen at `6757d535e39544243c43b3e3aecafc22f44a478a`. Do not push, redeploy or auto-submit from this file.
 
 ## 1. Finals format and scoring
 
 - **Format:** 3-minute demo + 2 minutes Q&A.
 - **Official rubric only:** Impact **30** / Working AWS Build **25** / Innovation **25** / Demo **20**. Do not invent judge personas or tie-breakers.
-- **Target recording length:** 2:40 of action plus a closing card, leaving headroom inside three minutes.
+- **Target recording length:** 2:50–2:57, leaving headroom inside three minutes.
 - **Rubric evidence:** see `wapas/submission/13_RUBRIC_TO_EVIDENCE.md`.
 
 ## 2. The two spoken assets
@@ -17,20 +17,19 @@ Preparation document for the finals. Do not commit, push, deploy or auto-submit 
 
 ### 30-second elevator pitch
 
-“Unauthorised UPI collect requests leave people with a screenshot, a round-number memory and no idea which rule or deadline applies. Wapas keeps the decision path deterministic: the user confirms extracted fields, the workspace flags contradictions, and the app shows the current-law route, the bank's likely next move, a deadline calendar and a packet they can hand to the bank. A clearly labelled future simulation shows how a possible part-compensation would differ — never as today's entitlement. The deployed AWS build has 48/48 API, static and security checks and 16/16 feature checks. Wapas does not decide liability or guarantee money back; it helps a person act before a window closes.”
+“Unauthorised UPI collect requests leave people with a screenshot, a round-number memory and no idea which rule or deadline applies. Wapas keeps the decision path deterministic: the user confirms extracted fields, the workspace flags contradictions, and the app shows the current-law route, the bank's likely next move, a deadline calendar and a packet they can hand to the bank. A clearly labelled future simulation shows how a possible part-compensation would differ — never as today's entitlement. The deployed AWS build has 56/56 API, static and security checks and 16/16 feature checks. Wapas does not decide liability or guarantee money back; it helps a person act before a window closes.”
 
 Substantiation: `wapas/artifacts/live_aws_report.json`, `wapas/artifacts/live_features_report.json`, `wapas/artifacts/local_verification.txt`.
 
 ## 3. Demo spine
 
-Use the current-law Meera case from `wapas/artifacts/workspace/DEMO_SCENARIO_V2.md`.
+Use the plan-first Riya guide followed by the labelled current-law signature case.
 
 - Live URL: `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/`
 - Recording URL: `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP` — replace `DEMO_TIMESTAMP` on recording day.
-- Facts: synthetic customer-fault UPI collect **₹18,400 at 19:10** on `T−3`, second collect **₹1,930 at 21:05**, NCRP at `T−3 21:05`, acknowledgement `31511260012345`, later remembered as **₹20,000**.
-- `T−3` means three days before recording day. Do not hard-code a calendar date from an older deck.
-- **Final build (30 Nov):** the main path is now the guided flow plus the report-time signature conflict; follow `07_THREE_MINUTE_DEMO_SCRIPT.md`. The line below describes the earlier build.
-- Main path: `Start recovery` → labelled synthetic sample → suggest/confirm → manual `₹20,000` → current-law questions → workspace verdict → contradiction → resolve to `₹18,400` → future twin/day 6 → rejected bank reply/appeal → helper invite → `.ics` + packet → closing card.
+- Guide facts: `I lost 10k yesterday bro help me.`; confirm only what the user knows and allow unknown time.
+- Signature facts: report at 21:20 versus bank receipt at 14:00 next day; a second ₹6,000 payment makes the chosen time decision-changing under para 7(i). The ₹18,400/₹20,000 conflict is the harmless comparison.
+- Main path: guide → immediate 1930 action → recovery home → Hindi → signature conflict → resolve value → updated plan/history → AWS architecture → close.
 - Exact beats and selectors: `wapas/submission/07_THREE_MINUTE_DEMO_SCRIPT.md`.
 
 ## 4. Interactive two-minute challenge
@@ -47,10 +46,10 @@ Full run sheet: `wapas/submission/09_JUDGE_Q_AND_A.md`, section “Two-minute in
 
 | Claim | Exact wording | Source |
 |---|---|---|
-| Live deployment health | 48/48 API, static and security checks | `wapas/artifacts/live_aws_report.json` |
-| Live product features | 16/16 checks; OCR 3/3 fields in 4340 ms; typed Hindi 3/3; helper read `200`, write `403` | `wapas/artifacts/live_features_report.json` |
-| Health latency | p50 **174.2 ms**, p95 **216.5 ms**, max **269.9 ms**, 20/20 OK — point-in-time `/health`, not end-to-end latency | `wapas/artifacts/live_aws_report.json` |
-| Local regression | 156 tests, 55 workspace journey checks, 2,470 visual assertions, 55 API tests | `wapas/artifacts/local_verification.txt` |
+| Live deployment health | 56/56 API, static and security checks | `wapas/artifacts/live_aws_report.json` |
+| Live product features | 16/16 checks; OCR 3/3 fields in 1338 ms; typed Hindi 3/3; helper read `200`, write `403` | `wapas/artifacts/live_features_report.json` |
+| Production request latency | root median **118.4 ms**; case-load median **180.7 ms** — small point-in-time samples, not an SLA | `wapas/artifacts/deploy/2026-11-30-production-verification.json` |
+| Local regression | 169 engine tests, 59 API tests, 27 workspace holdouts, 2,470 visual assertions | local verification artifacts |
 | Fresh browser sanity | 25/25 cache-free checks | `wapas/artifacts/live_aws_report.json` |
 | Engine contract | 120 development fixtures, 12 blind holdout fixtures, 10,000 invariants per language | `wapas/engine/test/fixtures/FROZEN.md`, `wapas/artifacts/local_verification.txt` |
 | Human feedback | Informal concept sharing with 20 friends; qualitatively positive; no study, percentages, timings or recovery outcomes | `wapas/docs/HUMAN_FEEDBACK.md` |
@@ -80,7 +79,7 @@ Do **not** use the stale Q&A latency `165.3/206.8/209.4 ms`, the older `136/136`
 - [ ] Future twin shows ₹15,640 with the explicit “Not your current legal position” warning.
 - [ ] Appeal draft contains `UPI634100218893`; no `76S`, no `para 7(i)`, no future paragraph for a 2017 case.
 - [ ] Helper token not shown in a saved screenshot; link limitations stated if asked.
-- [ ] Recording ends at or before 2:40 with the closing card.
+- [ ] Recording ends before 3:00 with the closing card.
 - [ ] Demo video stored locally; no public upload without approval.
 - [ ] Team name **CaffeineComplete**, submitter **Kirtan**, competition **Campus to Cloud Hackathon — AWS × Techfest, IIT Bombay**.
 - [ ] Public URL confirmed live through **2026-12-17**.

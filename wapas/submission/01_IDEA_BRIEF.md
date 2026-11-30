@@ -57,9 +57,10 @@ The rule engine has a TypeScript reference implementation and an exact Python po
 - Final deployment: stack `wapas`, `UPDATE_COMPLETE`, region `ap-south-1`, URL preserved.
 - Final cache-free production sanity: **25/25**.
 - Local verification: `npm run verify:all` passed.
-- Live API/static/security: **48/48**; live features: **16/16**.
+- Production commit: `6757d535e39544243c43b3e3aecafc22f44a478a`.
+- Live API/static/security and real DynamoDB concurrency: **56/56**; live features: **16/16**; deployed guide/signature journey: **10/10**.
 - Synthetic local evaluation: 12/12 cases and 72/72 fields for **structured-proposal validation and transcript-text parsing only**.
-- Browser-local OCR: 3/3 exact fields on a labelled synthetic receipt in 4340 ms; image never uploaded.
+- Browser-local OCR: 3/3 exact fields on one labelled synthetic receipt in 1,338 ms; image never uploaded.
 - Bedrock, Transcribe and CloudFront were unavailable on this account and are not in the live decision path.
 
 ## What is not claimed

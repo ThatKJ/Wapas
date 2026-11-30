@@ -6,9 +6,9 @@ Every number below is tied to a local artifact or a live report. Where a service
 
 | Check | Result | Evidence | Limit |
 |---|---:|---|---|
-| Stack deployment | `wapas`, `UPDATE_COMPLETE`, URL preserved | [`../artifacts/deploy/2026-11-29-final-evidence.json`](../artifacts/deploy/2026-11-29-final-evidence.json) | Final evidence records deployed app commit `1725a71`; evidence checkpoint is `6b45050` |
+| Stack deployment | `wapas`, `UPDATE_COMPLETE`, URL preserved | [`../artifacts/deploy/2026-11-30-production-verification.json`](../artifacts/deploy/2026-11-30-production-verification.json) | Production commit `6757d535`; in-place update, no infrastructure replacement |
 | Final cache-free production sanity | **25/25**, 0 issues | [`../artifacts/sanity/cache_free_sanity.json`](../artifacts/sanity/cache_free_sanity.json) | One fresh check on 2026-11-29, not longitudinal monitoring |
-| Live API/static/security | **48/48** | [`../artifacts/live_aws_report.json`](../artifacts/live_aws_report.json) | Point-in-time checks |
+| Live API/static/security | **56/56** | [`../artifacts/live_aws_report.json`](../artifacts/live_aws_report.json) | Point-in-time checks |
 | Live feature journey | **16/16** | [`../artifacts/live_features_report.json`](../artifacts/live_features_report.json) | Uses synthetic inputs |
 | Live browser console/page errors | 0 / 0 | Final evidence + live browser report | Point-in-time |
 | Health reliability | 20/20 OK, p50 165.3 ms, p95 206.8 ms, max 209.4 ms | [`../docs/AWS_READINESS.md`](../docs/AWS_READINESS.md) | Latency for `/health`, not end-to-end decision latency |
@@ -44,7 +44,7 @@ The harness is local-only: no `boto3`, no AWS calls, no network. Inputs are synt
 
 | Measurement | Result | Evidence | Limit |
 |---|---:|---|---|
-| Browser OCR | Tesseract.js 5.1.1, **3/3** exact fields, **4340 ms** | `artifacts/live_features_report.json` | One labelled synthetic receipt; not general OCR accuracy |
+| Browser OCR | Tesseract.js 5.1.1, **3/3** exact fields, **1,338 ms** | `artifacts/live_features_report.json` | One labelled synthetic receipt; not general OCR accuracy |
 | OCR privacy | Image decoded in browser; no image upload | Same report | Tesseract.js is loaded from jsDelivr, so the CDN is a dependency |
 | Typed Hindi intake | **3/3** exact fields | Same report | Deterministic parser; no speech model |
 | Confirmation flow | OCR and typed suggestions populate the case only after confirmation | Same report | Confirmation is manual by design |

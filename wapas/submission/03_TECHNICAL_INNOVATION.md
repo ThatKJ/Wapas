@@ -67,7 +67,7 @@ Live checks covered fresh-context exchange, read-only view, fragment clearing, s
 ## 8. Verification as part of the design
 
 - Local: `npm run verify:all` passed; engine, bank reply, API, build, staging, infra, typecheck, browser, UI and synthetic evaluation all covered.
-- Live: 48/48 API/static/security checks and 16/16 feature checks.
+- Live: 56/56 API/static/security checks and 16/16 feature checks.
 - Final cache-free production sanity: 25/25 with cache-busted HTTP and a fresh browser context.
 - Health latency measured 20/20 OK with p50 165.3 ms, p95 206.8 ms and max 209.4 ms.
 

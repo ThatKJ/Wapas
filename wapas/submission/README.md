@@ -8,7 +8,7 @@ Competition: **Campus to Cloud Hackathon — AWS × Techfest, IIT Bombay**
 Authorised submitter: **Kirtan**  
 Live URL: <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/>
 
-Development is frozen at acknowledged checkpoint `6b45050`; the deployed application commit recorded in the final evidence file is `1725a71`. Later local fixes and documentation are not deployed and do not change the live URL.
+Development is frozen. Production runs `6757d535e39544243c43b3e3aecafc22f44a478a`; this documentation/evidence checkpoint changes no application functionality.
 
 ## Documents
 
@@ -26,13 +26,19 @@ Development is frozen at acknowledged checkpoint `6b45050`; the deployed applica
 | 10 | Beginner-friendly explanation | [`08_BEGINNER_EXPLANATION.md`](08_BEGINNER_EXPLANATION.md) |
 | 11 | 50 challenging judge Q&As | [`09_JUDGE_Q_AND_A.md`](09_JUDGE_Q_AND_A.md) |
 | 12 | Final submission checklist | [`10_FINAL_SUBMISSION_CHECKLIST.md`](10_FINAL_SUBMISSION_CHECKLIST.md) |
+| 13 | Rubric-to-evidence matrix | [`13_RUBRIC_TO_EVIDENCE.md`](13_RUBRIC_TO_EVIDENCE.md) |
+| 14 | Shot-by-shot recording guide | [`14_RECORDING_GUIDE.md`](14_RECORDING_GUIDE.md) |
+| 15 | Alternatives comparison | [`15_COMPARISON.md`](15_COMPARISON.md) |
+| 16 | Repository submission instructions | [`16_REPOSITORY_SUBMISSION.md`](16_REPOSITORY_SUBMISSION.md) |
+| 17 | Adversarial judge review | [`17_ADVERSARIAL_REVIEW.md`](17_ADVERSARIAL_REVIEW.md) |
+| 18 | Final requirements and team handoff | [`18_FINAL_HANDOFF.md`](18_FINAL_HANDOFF.md) |
 
 ## Authoritative evidence used
 
 - [`../artifacts/local_verification.txt`](../artifacts/local_verification.txt) — final local `verify:all` run after workspace, simplicity and motion work (local only; not deployed)
-- [`../artifacts/deploy/2026-11-29-final-evidence.json`](../artifacts/deploy/2026-11-29-final-evidence.json) — deployment and verification summary
+- [`../artifacts/deploy/2026-11-30-production-verification.json`](../artifacts/deploy/2026-11-30-production-verification.json) — deployed commit, stack status, latency and verification summary
 - [`../artifacts/sanity/cache_free_sanity.json`](../artifacts/sanity/cache_free_sanity.json) — final cache-free production sanity, 25/25
-- [`../artifacts/live_aws_report.json`](../artifacts/live_aws_report.json) — 48/48 live API/static/security checks
+- [`../artifacts/live_aws_report.json`](../artifacts/live_aws_report.json) — 56/56 live API/static/security and concurrency checks
 - [`../artifacts/live_features_report.json`](../artifacts/live_features_report.json) — 16/16 live feature checks, OCR and typed intake
 - [`../docs/AWS_READINESS.md`](../docs/AWS_READINESS.md) — live architecture, blockers, cost gates and deployment commands
 - [`../docs/ENGINE_CONTRACT.md`](../docs/ENGINE_CONTRACT.md) — normative rule interpretation

@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-11-30T15:15:00+05:30",
+  "commit": "6757d535e39544243c43b3e3aecafc22f44a478a",
+  "url": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/",
+  "stack_status": "UPDATE_COMPLETE",
+  "infrastructure_replaced": false,
+  "live_api": {"passed": 56, "total": 56},
+  "live_features": {"passed": 16, "total": 16, "ocr_fields": "3/3", "ocr_ms": 1338},
+  "guided_and_signature": {"passed": 10, "total": 10},
+  "latency_ms": {
+    "root_median": 118.4,
+    "root_max_of_7": 152.5,
+    "case_create": 103.7,
+    "case_load_median": 180.7,
+    "case_load_max_of_7": 209.3,
+    "case_delete": 360.8
+  },
+  "rollback_target": "1725a71",
+  "rollback_required": false
+}

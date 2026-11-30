@@ -10,9 +10,9 @@
 | Public URL | <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/> (also `/dev`) |
 | API ID | `p26f7xi088` |
 | Stack status | `UPDATE_COMPLETE` |
-| Last updated | `2026-11-28T23:00:17.487000+00:00` |
-| Deployed application commit in final evidence | `1725a71d5f8da188474231a40f62e84d1bba35e8` |
-| Evidence checkpoint | `6b45050` |
+| Last updated | `2026-11-30T09:39:03.621000+00:00` |
+| Deployed application commit | `6757d535e39544243c43b3e3aecafc22f44a478a` |
+| Production evidence | `artifacts/deploy/2026-11-30-production-verification.json` |
 | Rollback checkpoint | `1725a71d5f8da188474231a40f62e84d1bba35e8` |
 | CloudFront parameter | `IncludeCloudFront=false` |
 | Pushed publicly | No |
@@ -22,7 +22,7 @@
 ```text
 Browser
   └─ HTTPS GET /dev[/] → API Gateway REST API p26f7xi088
-       ├─ / and 10 other allowlisted files → Lambda wapas-dev
+       ├─ 15 allowlisted public paths → Lambda wapas-dev
        └─ JSON routes → same Lambda
             ├─ DynamoDB CasesTable (on demand, 30-day TTL)
             ├─ S3 EvidenceBucket (private, AES256, 2 MB cap, 1-day lifecycle)
@@ -36,12 +36,12 @@ Browser
 - One `AWS::Serverless::Function`, handler `app.lambda_handler`, Python 3.12, 512 MB, 25 s timeout.
 - No reserved concurrency: the account's `ap-south-1` limit is 10, which must leave 10 unreserved executions.
 - The same Lambda serves static files and the JSON API; `base_path` derived from `requestContext.path` keeps `/dev` and `/dev/` working.
-- Live evidence: 48/48 API/static/security checks, 20/20 health reliability checks.
+- Live evidence: 56/56 API/static/security checks, including 16 simultaneous DynamoDB PATCHes with every acknowledged update retained.
 
 ### Static frontend
 
 - Staged from `web/` into `backend/public/` by `scripts/stage_public.py` using the explicit allowlist in `backend/public_assets.py`.
-- 11 public paths: `/`, `/index.html`, `/app.js`, `/styles.css`, `/tests.html`, `/tests.js`, `/engine/index.js`, `/engine/bank_reply.js`, `/engine/types.js`, `/rules/packs.json`, `/fixtures/cases.json`.
+- 15 public paths, including the app shell, guide/workspace modules, generated engines, rule packs and fixtures. The canonical list is `backend/public_assets.py`.
 - Verified: correct MIME types, no backend source leak, backend source 404, `no-referrer`, `nosniff`, static `max-age=300`, API `no-store`.
 
 ### Data and evidence
@@ -62,9 +62,9 @@ Browser
 
 | Service / capability | Status | Evidence / consequence |
 |---|---|---|
-| API Gateway | Working | Live URL serves app and API; 48/48 checks |
+| API Gateway | Working | Live URL serves app and API; 56/56 checks |
 | Lambda | Working | Python 3.12 router; 20/20 health reliability |
-| DynamoDB | Working | Persistence, auth isolation, TTL config, atomic AI counters in code |
+| DynamoDB | Working | Persistence, auth isolation, TTL, conditional revision writes; 16/16 concurrent PATCHes returned 200 and were retained |
 | S3 private evidence | Working | Upload, digest, 2 MB cap, delete cleanup verified live |
 | IAM | Working | Scoped policies and Scheduler role in template |
 | CloudWatch | Observed | Usage collected: Lambda 314 invocations, 2 errors in the observed window; final live runs had 0 errors |
@@ -77,13 +77,13 @@ Browser
 
 ## Cost and account controls
 
-- User verified Free Plan, $139.97 credits, 111 days remaining, expiry 2027-03-18.
+- Before deployment, AWS APIs reported enabled credits with approximately $139.97 remaining in aggregate. This is a point-in-time gate, not a spending guarantee.
 - Internal target: ≤ $5 through Demo Day.
 - Application caps: `AI_DAILY_CAP=20`, `AI_PER_CASE_CAP=3`.
 - 2 MB evidence cap, 3 MB request-body cap, DynamoDB TTL, 1-day evidence lifecycle, low Lambda memory/time.
 - AWS Budget `wapas-demo-day-5usd`: monthly $5, 80% actual-spend notification to SNS topic `wapas-cost-alerts`. This is **visibility only**, not a hard limit; no email subscriber is configured.
 - Budget reported `ActualSpend = 0.0 USD` and `HEALTHY`. Cost Explorer is denied. Observed request counts are **not** a cost figure.
-- Deployment used root identity `arn:aws:iam::623234913135:root`. Future deployment should use a scoped identity with temporary credentials.
+- Deployment used the account's root identity. No account identifier or credential is included here; future deployment should use a scoped identity with temporary credentials.
 
 ## Observed resource consumption
 
@@ -99,11 +99,12 @@ These counts are evidence of usage, not a spend calculation.
 ## Verification performed on the deployed build
 
 - Final evidence: local `npm run verify:all` passed; browser 0 issues; UI 0 issues; capture 40 screens / 0 issues.
-- Live API: 48/48.
+- Live API: 56/56, including real DynamoDB concurrency, helper authorization/revocation, isolation, persistence, evidence upload and deletion.
 - Live browser: 0 issues, 0 console errors, 0 page errors.
-- Live features: 16/16, including OCR confirmation, typed Hindi intake, helper isolation and scoped token behavior.
+- Live features: 16/16, including actual Tesseract OCR, typed Hindi/English intake, helper isolation and scoped token behavior.
+- Deployed guided recovery and signature interaction: 10/10 focused checks.
 - Final cache-free production sanity: 25/25 with cache-busted HTTP and fresh browser context.
 
 ## Do not redo during final review
 
-No redeployment, no new AWS resource creation, no Bedrock/Transcribe retry, no public push, and no automatic competition submission. The URL must simply remain live through 2026-12-17.
+Development is frozen: no redeployment, new AWS resources, Bedrock/Transcribe retry, public push, or automatic competition submission. Keep the verified URL live through 2026-12-17.

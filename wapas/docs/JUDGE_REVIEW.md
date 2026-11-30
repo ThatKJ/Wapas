@@ -6,7 +6,7 @@
 
 | Weakness | User impact | Marks at stake | Effort | Release risk | Evidence strength now | Feasible before 21:00? | Status |
 |---|---|---|---|---|---|---|---|
-| Live AWS build is 5+ releases behind (no guide, no conditional writes) | — | AWS 5–8 | Low (runbook ready) | Medium | Local only | Yes, **needs owner login + approval** | Runbook + live verifier ready |
+| Live AWS build was behind | — | AWS 5–8 | Completed | Medium | 56/56 API + 16/16 browser | Done | **Fixed and live** |
 | No human usability evidence | — | Impact 3–6 | Team hours | None | None | Partly (team) | Protocol ready |
 | Signature conflict was not decision-changing under current law | Medium | Innovation 3, Demo 2 | Medium | Low | **Fixed and tested** | Done | **Fixed** |
 | Engine said "affects", but users couldn't see what each value leads to | Medium | Innovation 1–2 | Low | Low | Fixed | Done | **Fixed** |
@@ -29,13 +29,11 @@
   - One payment per guided case (−1).
   - No comparison against manual research yet (−2). That task is in the protocol.
 
-### Judge B — Working AWS Build (25): **15** (estimated 19–21 if the redeploy verifies)
-- **Strengths:** a real serverless stack at a public URL (API Gateway, Lambda, on-demand DynamoDB with TTL, private S3 with a 1-day lifecycle, scoped IAM, CloudWatch). There were 48/48 live checks on `1725a71`. Fallbacks are honest. The runbook gives exact commands and rollback.
+### Judge B — Working AWS Build (25): **20**
+- **Strengths:** commit `6757d53` is live on the serverless stack (API Gateway, Lambda, on-demand DynamoDB with TTL and compare-and-set writes, private S3 with a 1-day lifecycle, scoped IAM, CloudWatch). Live verification passed 56/56 API checks and 16/16 browser feature checks. Fallbacks are honest.
 - **Deductions:**
-  - The deployed build is old; the guide and conditional writes are unverified on AWS (−5). Evidence needed: `verify_live.py` on the redeployed stage. Effort: about 30 min after login. Risk: medium (rollback ready). Feasible: yes, with approval.
   - Bedrock and Transcribe denied, no CloudFront (−3). These are account limits, stated honestly.
-  - The credit balance has not been rechecked (−1). Effort: 2 min.
-  - Little operational evidence, such as latency or error dashboards (−1).
+  - Operational evidence is a point-in-time release check, not continuous monitoring (−2).
 
 ### Judge C — Innovation and depth (25): **19**
 - **Strengths:**
@@ -53,9 +51,9 @@
 - **Deductions:**
   - The video is not recorded yet (−3).
   - The demo switches to a second synthetic case for the signature moment (−1). It is labelled, but it is a seam.
-  - Live numbers can't be quoted until the redeploy (−1).
+  - The final recording and submission confirmation still need human completion (−1).
 
-**Simulated total: 69/100.** If the redeploy verifies, the user test is run and the video is recorded well, this becomes about 78–82. Reaching 100 would need evidence we do not have: measured user outcomes, working AI services and legal review.
+**Simulated total: 74/100.** User testing and a well-recorded video could raise this further. Reaching 100 would need evidence we do not have: measured user outcomes, working AI services and legal review.
 
 ## 3. Internal quality scorecard (/10)
 
@@ -79,11 +77,11 @@
 | OCR reliability | 5 | 10-case synthetic benchmark (`docs/OCR_BENCHMARK.md`) | Synthetic only | Real-screenshot sample | Partly |
 | Recovery orchestration | 8 | Plan-first guide, home, updates, workspace sync | One payment per guided case | — | Tested |
 | Document preparation | 7 | Drafts from confirmed facts; post-report line; blocked while disputed | No bank-specific formats | — | Tested |
-| Security | 8 | Red team 19/19; bearer-only; scoped helpers; CAS writes | CAS not yet live | Redeploy + live check | Local |
+| Security | 8 | Red team 19/19; bearer-only; scoped helpers; live CAS writes | Point-in-time verification | Monitor if retained beyond demo | Live |
 | Privacy | 8 | Guide state in the tab; images on device; 1-day evidence | Cases stored 30 days | — | Design |
 | Misuse resistance | 7 | Injection inert; no fake acknowledgements; "confirmed ≠ verified" | Can't detect believable lies | — | Tested |
 | Backend reliability | 7 | Local suite green; CAS retry | Not verified live | Redeploy | Local |
-| AWS integration | 5 | Core stack live (old build) | AI services denied; new build undeployed | Redeploy | Live (old) |
+| AWS integration | 8 | Production `6757d53`; 56/56 API and 16/16 browser checks | Optional AI services denied | Keep verified URL live | Live |
 | Cost efficiency | 8 | On-demand everything, TTL, lifecycle, caps | Credits not rechecked | Billing check | Design |
 | Human validation | 2 | 20 friends, informal only | No structured test | Run protocol | No |
 | Demonstration quality | 6 | Script 2:55, signature moment, live challenge | Not recorded | Record | No |
@@ -105,7 +103,7 @@
 ## 5. Remaining limitations
 
 - No observed user results.
-- The final build is not yet deployed; live claims refer to `1725a71`.
+- Commit `6757d53` is deployed and verified; production evidence is point-in-time, not continuous monitoring.
 - Fixed-pattern text understanding; one payment per guided case.
 - No legal review of the regulatory interpretation.
 - Bedrock, Transcribe, CloudFront and SES are unavailable on this account.

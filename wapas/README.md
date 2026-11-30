@@ -4,7 +4,7 @@
 
 Wapas turns a confusing fraud-reporting process into five visible steps: understand what to do now, give the facts, answer a few questions, see a rights timeline, and build a case packet. It does **not** promise a refund and does **not** let a language model decide a person's rights.
 
-> **Development status: FROZEN for final review.** The acknowledged deployment checkpoint is `6b45050`; the deployed application commit recorded in the final evidence file is `1725a71`. Later local fixes and documentation are **not deployed**: the production URL remains on the acknowledged build. No redeployment, public push, or automatic submission is planned.
+> **Development status: FROZEN for submission.** Production runs `6757d535e39544243c43b3e3aecafc22f44a478a`; the documentation/evidence checkpoint changes no application code. No redeployment, public push, or automatic submission is planned.
 
 **Live public URL:** <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/>
 
@@ -42,15 +42,15 @@ The owner shared the Wapas concept with 20 friends. Feedback was qualitatively p
 | Final deployment | Stack `wapas`, `UPDATE_COMPLETE`, public URL preserved | [`artifacts/deploy/2026-11-29-final-evidence.json`](artifacts/deploy/2026-11-29-final-evidence.json) |
 | Final cache-free production sanity | **25/25 checks, 0 issues** | [`artifacts/sanity/cache_free_sanity.json`](artifacts/sanity/cache_free_sanity.json), screenshot in same folder |
 | Local verification | `npm run verify:all` passed | [`artifacts/local_verification.txt`](artifacts/local_verification.txt) (final run) |
-| Live API, static host and security | **48/48** | [`artifacts/live_aws_report.json`](artifacts/live_aws_report.json) |
+| Live API, static host, security and real DynamoDB concurrency | **56/56** | [`artifacts/live_aws_report.json`](artifacts/live_aws_report.json) |
 | Live feature journey | **16/16**, 0 console/page errors | [`artifacts/live_features_report.json`](artifacts/live_features_report.json) |
 | Local browser + UI audit | 0 issues each | [`artifacts/browser_report.json`](artifacts/browser_report.json), [`artifacts/ui_audit.json`](artifacts/ui_audit.json) |
 | Workspace journey | 55 checks, 0 issues | [`artifacts/workspace_journey.json`](artifacts/workspace_journey.json) |
 | Simplicity and motion acceptance | 30/30 targets met | [`artifacts/simplicity_acceptance.json`](artifacts/simplicity_acceptance.json) |
 | Visual regression | 2470 assertions, 0 issues | [`artifacts/visual_regression.json`](artifacts/visual_regression.json) |
-| Local engine suites | 136 Node engine tests, 8 Python engine tests, 13 bank-reply fixtures + 2 parity checks, 55 API tests | [`artifacts/local_verification.txt`](artifacts/local_verification.txt), [`docs/AWS_READINESS.md`](docs/AWS_READINESS.md) |
+| Local regression suites | 169 engine tests, 59 API tests, 27 workspace holdouts, 2,470 visual assertions | [`artifacts/local_verification.txt`](artifacts/local_verification.txt), [`docs/AWS_READINESS.md`](docs/AWS_READINESS.md) |
 | Synthetic local evaluation | 12/12 cases and 72/72 fields for **proposal validation / transcript parsing only** | [`eval/README.md`](eval/README.md), [`eval/eval_results.json`](eval/eval_results.json) |
-| Live browser OCR | Tesseract.js 5.1.1, 3/3 checked fields exact, 4340 ms on a labelled synthetic receipt; image not uploaded | [`artifacts/live_features_report.json`](artifacts/live_features_report.json) |
+| Live browser OCR | Tesseract.js 5.1.1, 3/3 checked fields exact, 1,338 ms on one labelled synthetic receipt; image not uploaded | [`artifacts/live_features_report.json`](artifacts/live_features_report.json) |
 | Live typed intake | Deterministic parser, 3/3 exact fields; no speech model | [`artifacts/live_features_report.json`](artifacts/live_features_report.json) |
 | Live health latency | p50 165.3 ms, p95 206.8 ms, max 209.4 ms, 20/20 OK | [`docs/AWS_READINESS.md`](docs/AWS_READINESS.md) |
 
@@ -86,7 +86,7 @@ wapas/
 └── submission/                   # final competition-review kit
 ```
 
-The only public web files are the 11 entries in [`backend/public_assets.py`](backend/public_assets.py). No backend source, evidence object, research file or directory listing is served.
+The only public web files are the 15 entries in [`backend/public_assets.py`](backend/public_assets.py). No backend source, evidence object, research file or directory listing is served.
 
 ---
 
@@ -141,7 +141,7 @@ python3 tests/browser_journey.py --base https://p26f7xi088.execute-api.ap-south-
 python3 tests/live_features.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev
 ```
 
-Full deployment commands and account gates are recorded in [`docs/AWS_READINESS.md`](docs/AWS_READINESS.md). Do not redeploy as part of final review.
+Deployment commands, rollback instructions and the verified production state are recorded in [`docs/RELEASE_RUNBOOK.md`](docs/RELEASE_RUNBOOK.md). Do not redeploy as part of final review.
 
 ---
 

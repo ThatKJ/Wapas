@@ -110,7 +110,7 @@ The server stores extracted fields with `user_confirmed: false`; only confirmed 
 ## Extraction, OCR and AWS model services
 
 ### 28. What exactly did live OCR measure?
-Tesseract.js 5.1.1 ran in headless Chromium on one labelled synthetic receipt. It produced 3/3 checked exact fields — UTR, amount in paise and timestamp — in 4340 ms. The image was decoded in the browser and never uploaded.
+Tesseract.js 5.1.1 ran in headless Chromium on one labelled synthetic receipt. It produced 3/3 checked exact fields — UTR, amount in paise and timestamp — in 1338 ms. The image was decoded in the browser and never uploaded.
 
 ### 29. Is that an AWS service or an accuracy benchmark?
 Neither. It is a browser-local capability check on one synthetic input, not general OCR accuracy and not an Amazon service.
@@ -226,16 +226,16 @@ No. The modelled pathway is conditional on holder type, prior compensation, both
 The answer would depend on stable dates, citations and caps. A model can fluently invent a section number or turn a conditional pathway into a promise. Wapas recomputes from confirmed facts with a deterministic engine and shows the citation and conditions behind the result.
 
 ### 54. Is the recorded demo showing real OCR?
-No. The recorded path loads a labelled synthetic sample whose fields are already available and asks the user to confirm them. Live browser OCR was separately measured: Tesseract.js 5.1.1 extracted 3/3 checked fields from one labelled synthetic receipt in 4340 ms, reported in `wapas/artifacts/live_features_report.json`. That is a capability check, not general OCR accuracy.
+No. The recorded path loads a labelled synthetic sample whose fields are already available and asks the user to confirm them. Live browser OCR was separately measured on the deployed app: Tesseract.js 5.1.1 extracted 3/3 checked fields from one labelled synthetic receipt in 1338 ms, reported in `wapas/artifacts/live_features_report.json`. That is a capability check, not general OCR accuracy.
 
 ### 55. What is actually running on AWS in the deployed build?
-API Gateway and Lambda serve the app and API from one HTTPS origin; DynamoDB stores confirmed cases with a 30-day TTL; private S3 holds evidence with a one-day lifecycle; IAM scopes access and CloudWatch records logs. The live checks are 48/48 in `wapas/artifacts/live_aws_report.json` and 16/16 in `wapas/artifacts/live_features_report.json`.
+API Gateway and Lambda serve the app and API from one HTTPS origin; DynamoDB stores confirmed cases with a 30-day TTL and atomic revision checks; private S3 holds evidence with a one-day lifecycle; IAM scopes access and CloudWatch records logs. Commit `6757d53` is live. The checks are 56/56 in `wapas/artifacts/live_aws_report.json` and 16/16 in `wapas/artifacts/live_features_report.json`.
 
 ### 56. Which checks were not executed, and why does that matter?
 Bedrock invocation was denied with `ValidationException: Operation not allowed`; Transcribe returned `SubscriptionRequiredException`; SES was not exercised; CloudFront creation was denied; Cost Explorer access was denied. Therefore there is no claim about model quality, speech accuracy, email delivery or a measured AWS cost figure. See `research/RUN_STATE.md` and the artifact reports.
 
 ### 57. How strong is the local verification evidence?
-`wapas/artifacts/local_verification.txt` records 156 tests, 55 workspace journey checks, 2,470 visual assertions and 55 API tests. The engine also has 120 development fixtures, 12 blind holdout fixtures and 10,000 invariants. These are regression checks against the implemented rule contract, not evidence of real-world recovery.
+The final local run records 169 engine tests, 59 API tests, 27 workspace holdouts, 60 guided-journey checks and 2,470 visual assertions. The engine also executes 10,000 deterministic invariants. These are regression checks against the implemented rule contract, not evidence of real-world recovery.
 
 ### 58. Why is the helper invitation in a URL fragment?
 So the raw invitation is not sent in the HTTP request or access logs. The server hashes it, exchanges it once for a 15-minute invitation window, issues a 30-minute scoped bearer token and hashes tokens before comparison. A read-scoped helper returned `200`; a write attempt returned `403`. The link is not permanent.
@@ -279,7 +279,7 @@ No. “Confirmed” means the user chose that value. Wapas does not authenticate
 The letter only restates what the user confirmed, separates their account from rule outcomes, contains no bank or government branding, and has to be sent by the user. Wapas cannot detect a believable false story — no tool can without the bank's records — and it doesn't pretend to.
 
 ### 70. Was the latest build tested on AWS?
-Be exact: the deployed stage runs commit `1725a71` (48/48 live checks recorded). The final build, with the guided flow, the conditional-write fix and the signature conflict, is verified locally, and the live verifier (now including real concurrent writes) is ready. It will only be claimed as live once `scripts/verify_live.py` passes on the redeployed stage.
+Yes. The deployed stage runs `6757d535e39544243c43b3e3aecafc22f44a478a`. Live API verification passed 56/56, including real DynamoDB concurrent writes, helper authorization, cross-case isolation, persistence and deletion. Live browser verification passed 16/16, including actual on-device OCR and Hindi/English intake. The guided recovery and signature journeys passed 10/10 additional deployed checks.
 
 ### 71. What remains imperfect?
 No structured user test has been run yet; free-text understanding is limited to fixed patterns; one payment per guided case; Bedrock and Transcribe are unavailable on our account; the advanced workspace is still dense; regulatory interpretation has not had independent legal review.

@@ -2,7 +2,7 @@
 
 One victim, one journey. Every outcome on screen is computed by the engine from the facts shown. Both cases are **synthetic and labelled**; no real person, bank record or recovery is shown.
 
-**Record on:** the deployed URL `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP` **after** the approved redeploy (`docs/RELEASE_RUNBOOK.md`). Until then, record the local preview (`python3 scripts/dev_server.py 8766`) and say "local build" in the caption. Phone viewport 390×844 for the first half; desktop for the signature moment.
+**Record on:** the verified deployed URL `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/?_cb=DEMO_TIMESTAMP` (commit `6757d53`). Phone viewport 390×844 for the first half; desktop for the signature moment.
 
 ## 15-second explanation
 
@@ -35,7 +35,7 @@ One victim, one journey. Every outcome on screen is computed by the engine from 
 - Keep "Synthetic demo case — not real data" visible during the signature segment.
 - Never say Wapas recovers money, confirms liability, or files anything.
 - Name the paragraph only where the screen shows it (para 7(i) appears in the draft's citation).
-- If recording before redeploy, caption "Local build of commit <final SHA>".
+- Keep `LIVE ON AWS · 6757d53 · SYNTHETIC CASE` visible at the opening or in the first caption.
 
 ## Two-minute live challenge (finals)
 

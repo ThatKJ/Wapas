@@ -1,16 +1,16 @@
 # Release runbook — final submission build
 
-**Status: prepared, NOT executed.** Deploying needs (1) the owner to run `aws login` and (2) explicit approval. Nothing here creates new resources: it updates the existing `wapas` stack in place, with the same parameters, URL, table and bucket.
+**Status: executed and verified 30 Nov 2026.** Commit `6757d535e39544243c43b3e3aecafc22f44a478a` is live. The existing `wapas` stack was updated in place; the URL, table, bucket and stored data were preserved. Live API verification passed 56/56 and live browser features passed 16/16.
 
 | Item | Value |
 |---|---|
 | Stack / region / stage | `wapas` / `ap-south-1` / `dev` |
 | Public URL (unchanged) | `https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/` |
-| Currently live commit | `1725a71` (from `artifacts/deploy/2026-11-29-final-evidence.json`) |
-| Release candidate | the final local commit reported with this runbook |
+| Currently live commit | `6757d535e39544243c43b3e3aecafc22f44a478a` |
+| Release candidate | deployed and verified |
 | Rollback target | `1725a71` (known-good live build) |
 | Tooling on this Mac | AWS CLI 2.36.47; SAM CLI 1.174.1 at `~/Library/Python/3.14/bin/sam` |
-| Blocker | `aws sts get-caller-identity` → session expired; run `aws login` |
+| Blocker | none; AWS Free Tier/credit gate verified before deployment |
 
 ## Why this architecture (and nothing more)
 
@@ -44,7 +44,7 @@ npm run verify:all
 TMP="$(mktemp -d /tmp/wapas-release.XXXXXX)"
 sam build --template infra/template.yaml --build-dir "$TMP/build"
 sam package --template-file "$TMP/build/template.yaml" --output-template-file "$TMP/packaged.yaml" \
-  --s3-bucket wapas-sam-artifacts-623234913135-ap-south-1 --region ap-south-1
+  --s3-bucket <SAM_ARTIFACT_BUCKET> --region ap-south-1
 
 # 3. Deploy in place, same parameters
 sam deploy --template-file "$TMP/packaged.yaml" --stack-name wapas --capabilities CAPABILITY_IAM \
@@ -84,4 +84,4 @@ Never delete or replace the stack, table or bucket.
 - 3 MB body cap in Lambda and locally; uploads limited to 2 MB and image/audio MIME types.
 - Case TTL of 30 days; evidence lifecycle of 1 day.
 - The account's 10-execution concurrency limit is left unreserved, so no reserved concurrency is set.
-- The Free Plan / credit balance has **not been rechecked** in this session (requires login). Check it in the Billing console before deploying.
+- The Free Plan and sufficient credits were verified before the completed deployment. This is a point-in-time gate, not a spending guarantee.

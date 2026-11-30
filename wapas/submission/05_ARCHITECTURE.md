@@ -18,9 +18,9 @@ flowchart LR
   subgraph AWS["AWS ap-south-1 — deployed"]
     AGW["API Gateway REST API p26f7xi088<br/>stage /dev — / and /proxy+ ANY"]
     LAM["Lambda wapas-dev<br/>Python 3.12 · 512 MB · 25 s"]
-    ALLOW["Static allowlist (11 paths)<br/>HTML, JS, CSS, engine, packs, fixtures"]
+    ALLOW["Static allowlist (15 paths)<br/>HTML, JS, CSS, guide, workspace, engine, packs, fixtures"]
     ROUTER["JSON router<br/>/health /intake /assess /simulate /cases ..."]
-    DDB[("DynamoDB CasesTable<br/>on demand · 30-day TTL")]
+    DDB[("DynamoDB CasesTable<br/>on demand · 30-day TTL<br/>conditional revision writes")]
     S3[("S3 EvidenceBucket<br/>private · AES256 · 2 MB cap · 1-day lifecycle")]
     IAM["IAM roles/policies<br/>Lambda + Scheduler"]
     CW["CloudWatch logs and metrics"]
@@ -65,7 +65,7 @@ flowchart LR
 Phone or desktop browser
   └─ HTTPS → API Gateway REST API p26f7xi088, stage dev
        └─ Lambda wapas-dev
-            ├─ static allowlist (11 files) → five-step UI
+            ├─ static allowlist (15 paths) → guided recovery + workspace
             ├─ JSON router → /health, /intake, /assess, /simulate, /cases/*
             ├─ DynamoDB CasesTable (30-day TTL)
             ├─ S3 EvidenceBucket (private, 2 MB cap, 1-day lifecycle)
@@ -84,11 +84,11 @@ Cost Explorer (access denied).
 
 | Component | Deployment reality | Evidence |
 |---|---|---|
-| API Gateway | `AWS::Serverless::Api`, stage `dev`, serves `/` and `/{proxy+}` | [`../infra/template.yaml`](../infra/template.yaml), live 48/48 |
+| API Gateway | `AWS::Serverless::Api`, stage `dev`, serves `/` and `/{proxy+}` | [`../infra/template.yaml`](../infra/template.yaml), live 56/56 |
 | Lambda | One `wapas-dev` function, Python 3.12, handler `app.lambda_handler` | Template + final evidence |
 | Static frontend | 11 explicit paths from `backend/public_assets.py`, staged into `backend/public/` | Live static/MIME/leak checks |
 | Rule engine | TypeScript in browser, Python in API, same fixtures and digests | `npm run verify:all`, `/health` engine `1.0.0` |
-| Cases | DynamoDB on-demand, TTL `expires_at`, key `case_id` | Template + live persistence checks |
+| Cases | DynamoDB on-demand, TTL `expires_at`, key `case_id`, atomic compare-and-set revisions | Template + live persistence and 16-writer concurrency checks |
 | Evidence | S3 private bucket, AES256, public access blocks, 1-day expiry, 2 MB cap | Template + live upload/delete checks |
 | Reminders | `.ics` generated from engine deadlines; SES not exercised | Live reminders check |
 | Helper access | Fragment invitation, one-time exchange, hashed scoped bearer token | 16/16 live feature checks |

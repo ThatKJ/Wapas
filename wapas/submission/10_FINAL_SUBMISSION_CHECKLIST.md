@@ -1,22 +1,22 @@
 # Final submission checklist — Wapas
 
-Use this for final review only. Development is frozen at `6b45050`; the deployed application commit recorded in evidence is `1725a71`. Do not redeploy, push publicly, or submit automatically.
+Use this for final review only. Development is frozen at deployed commit `6757d535e39544243c43b3e3aecafc22f44a478a`. Do not redeploy, push publicly, or submit automatically.
 
 ## 0. Final build gate (30 Nov 2026) — supersedes the freeze note above
 
-The release candidate is the final local commit, which includes the guided flow, the signature conflict and the conditional-write fix. The deployed stage still runs `1725a71`. Sections 1–6 below describe that earlier frozen build; keep them as history.
+The release candidate is deployed and verified. It includes the guided flow, signature conflict and corrected DynamoDB conditional writes.
 
 **Feature freeze 13:00 IST · internal submit 21:00 IST · deadline 23:59 IST.**
 
 - [x] `npm run verify:all` green on the final commit (log saved as `artifacts/local_verification.txt`).
 - [x] Security red team 19/19; workspace holdout 27/27; `tests/signature_contradiction.py` OK.
 - [x] Guided journey (60 checks, desktop + mobile) covers the signature conflict.
-- [ ] **Owner:** `aws login`; check the Billing / Free Plan credit balance.
-- [ ] **Owner approval:** redeploy per `docs/RELEASE_RUNBOOK.md` (in-place update; same URL, table and bucket).
-- [ ] After deploy: `scripts/verify_live.py` all checks pass, including `guided_recovery_deployed` and `concurrent_patches_no_lost_update`; `tests/live_features.py` passes; manual phone checks 1–5 in the runbook recorded in `artifacts/deploy/`.
-- [ ] If any auth, isolation or data-safety check fails → roll back to `1725a71` (runbook) and submit with the live build described honestly.
+- [x] AWS Free Tier and credit balance verified before deployment.
+- [x] In-place deployment completed; same URL, table and bucket.
+- [x] `scripts/verify_live.py` 56/56; `tests/live_features.py` 16/16; deployed guide/signature checks 10/10.
+- [x] Critical live gates passed; rollback target remains historical known-good `1725a71`.
 - [ ] **Team:** run the five-user test (`docs/FIVE_USER_TEST.md`) if time allows; record only observed results. Otherwise say "protocol prepared, not run".
-- [ ] Record the video per `07_THREE_MINUTE_DEMO_SCRIPT.md` (under 3:00), on the deployed URL after a successful redeploy, otherwise on the local build with a caption.
+- [ ] Record the video per `07_THREE_MINUTE_DEMO_SCRIPT.md` and `14_RECORDING_GUIDE.md` on the deployed URL, under 3:00.
 - [ ] Every number in the video and slides is copied from a saved artifact (test logs, `live_aws_report.json`).
 - [ ] Repository access matches the organiser's requirement (currently private; no public push without approval).
 - [ ] Submit by 21:00 IST.
@@ -25,7 +25,7 @@ The release candidate is the final local commit, which includes the guided flow,
 
 - [x] Development frozen; no further feature work, redesign, research cycle or deployment.
 - [x] Live URL preserved: <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/>.
-- [x] Final evidence recorded: `artifacts/deploy/2026-11-29-final-evidence.json`.
+- [x] Final production evidence recorded: `artifacts/deploy/2026-11-30-production-verification.json`.
 - [x] Final cache-free production sanity recorded: `artifacts/sanity/cache_free_sanity.json`, 25/25.
 - [x] Existing approved visual foundation preserved (`db1d4e8` lineage); no redesign restart.
 - [x] Repository remains private; no public push performed.
@@ -39,7 +39,7 @@ Confirm these files are present and readable before review:
 - [ ] `docs/AWS_READINESS.md`
 - [ ] `docs/SUBMISSION.md`
 - [ ] `docs/ENGINE_CONTRACT.md`
-- [ ] `artifacts/deploy/2026-11-29-final-evidence.json`
+- [ ] `artifacts/deploy/2026-11-30-production-verification.json`
 - [ ] `artifacts/sanity/cache_free_sanity.json`
 - [ ] `artifacts/sanity/cache_free_sanity.png`
 - [ ] `artifacts/local_verification.txt`
@@ -54,7 +54,7 @@ Confirm these files are present and readable before review:
 - [ ] `eval/eval_results.json`
 - [ ] `eval/benchmarks/A_B_C_D.md`
 - [ ] `eval/benchmarks/COMPONENT_ABLATION.md`
-- [ ] `submission/` kit index and all 12 deliverables
+- [ ] `submission/` kit index and all 18 deliverables
 
 ## 3. Re-verification before submission (no deployment)
 
@@ -69,7 +69,7 @@ python3 tests/browser_journey.py --base https://p26f7xi088.execute-api.ap-south-
 python3 tests/live_features.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev
 ```
 
-Expected recorded results: local verification passed; live API 48/48; live browser 0 issues; live features 16/16; final cache-free sanity 25/25.
+Recorded results: local verification passed; live API 56/56; live features 16/16; deployed guide/signature 10/10; final cache-free sanity 25/25.
 
 - [ ] Open the URL in a fresh browser and confirm the app loads.
 - [ ] Confirm `/health` returns `ok: true`, engine `1.0.0`, packs `2026-11-28.1`.
@@ -83,7 +83,7 @@ Expected recorded results: local verification passed; live API 48/48; live brows
 - [ ] Use “deterministic rules, no model in the decision path”.
 - [ ] Say the bank decides; never promise money back.
 - [ ] Describe 12/12 and 72/72 only as structured-proposal validation and transcript-text parsing.
-- [ ] Describe live OCR only as Tesseract.js 5.1.1, 3/3 fields on one labelled synthetic receipt in 4340 ms.
+- [ ] Describe live OCR only as Tesseract.js 5.1.1, 3/3 fields on one labelled synthetic receipt in 1338 ms.
 - [ ] State that the image was not uploaded.
 - [ ] State that typed Hindi intake is a deterministic parser, not speech recognition.
 - [ ] Mark A/B/C, ABL-2, ABL-3, Bedrock, Transcribe, CloudFront and SES as not executed/blocked.
@@ -94,11 +94,11 @@ Expected recorded results: local verification passed; live API 48/48; live brows
 ## 5. Demo video
 
 - [ ] Record using `07_THREE_MINUTE_DEMO_SCRIPT.md`.
-- [ ] Duration 3:00 ± 5 seconds.
+- [ ] Duration is under 3:00; target 2:50–2:57.
 - [ ] Full live URL visible at start and end.
 - [ ] Synthetic sample only; no real PII or payment data.
-- [ ] Show field confirmation before the timeline.
-- [ ] Show counterfactual, trace, bank reply, packet and ICS download.
+- [ ] Show the immediate 1930 action, confirmation, recovery home and Hindi toggle.
+- [ ] Show the decision-changing ₹6,000 report-time conflict, harmless amount conflict and recorded resolution.
 - [ ] Include “bank decides” and “not legal advice”.
 - [ ] Captions/audio checked.
 - [ ] File stored locally; no public upload without approval.

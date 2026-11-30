@@ -19,22 +19,22 @@
     {
       "name": "browser_ocr_complete",
       "ok": true,
-      "detail": "{'utr': 'UPIREF123456789', 'amount_paise': '1850000', 'txn_at': '2027-01-10T10:00'}"
+      "detail": "{'utr': 'UPI634100218893', 'amount_paise': '18400', 'txn_at': '2026-11-27T19:10'}"
     },
     {
       "name": "browser_ocr_latency_recorded",
       "ok": true,
-      "detail": "4340 ms"
+      "detail": "1322 ms"
     },
     {
       "name": "ocr_confirmation_populates_case",
       "ok": true,
-      "detail": "UPIREF123456789"
+      "detail": "UPI634100218893"
     },
     {
       "name": "typed_hindi_intake",
       "ok": true,
-      "detail": "{'utr': 'UPIREF123456789', 'amount_paise': '1850000', 'txn_at': '2027-01-10T10:00'}"
+      "detail": "{'utr': 'UPIREF123456789', 'amount_paise': '18500', 'txn_at': '2027-01-10T10:00'}"
     },
     {
       "name": "typed_confirmation_populates_case",
@@ -57,7 +57,7 @@
       "detail": "xecute-api.ap-south-1.amazonaws.com/dev/"
     },
     {
-      "name": "helper_lands_on_timeline",
+      "name": "helper_lands_on_workspace",
       "ok": true,
       "detail": ""
     },
@@ -90,11 +90,11 @@
   "ocr": {
     "engine": "Tesseract.js 5.1.1 in headless Chromium",
     "image": "in-app labelled synthetic receipt (canvas PNG)",
-    "elapsed_ms": 4340,
+    "elapsed_ms": 1322,
     "fields": {
-      "utr": "UPIREF123456789",
-      "amount_paise": "1850000",
-      "txn_at": "2027-01-10T10:00"
+      "utr": "UPI634100218893",
+      "amount_paise": "18400",
+      "txn_at": "2026-11-27T19:10"
     },
     "exact_field_matches": 3,
     "fields_checked": 3,
@@ -104,7 +104,7 @@
   "typed_intake": {
     "fields": {
       "utr": "UPIREF123456789",
-      "amount_paise": "1850000",
+      "amount_paise": "18500",
       "txn_at": "2027-01-10T10:00"
     },
     "measurement": "deterministic text parser; no speech model",

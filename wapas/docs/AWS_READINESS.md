@@ -6,8 +6,8 @@
 
 ## Account and cost gate
 
-- User manually verified in the AWS Billing Console: account `thatkj`, **Free Plan**, **$139.97 USD** credits, **111 days** remaining, expiry **2027-03-18**. Only eligible Free Plan services were used.
-- AWS identity used for deployment: account `623234913135`, ARN `arn:aws:iam::623234913135:root`. Root credentials should not be used going forward; create an appropriately scoped deployment identity with temporary credentials.
+- Before deployment, the owner verified the AWS Free Plan and sufficient available credits. No account identifier or credential is stored in this submission package.
+- Deployment used the account's root identity. Root credentials should not be used again; use an appropriately scoped deployment identity with temporary credentials.
 - Internal project target: **≤ $5 through Demo Day**. Application-level controls: `AI_DAILY_CAP=20`, `AI_PER_CASE_CAP=3` in the Lambda environment; daily atomic DynamoDB counters; 2 MB evidence cap; 3 MB request-body cap.
 - An AWS Budget `wapas-demo-day-5usd` (monthly $5, 80% actual-spend notification to SNS topic `wapas-cost-alerts`) exists. This is a **visibility alert, not a hard spending limit**. No email subscriber is configured; the account owner must subscribe one to receive notifications.
 - Cost Explorer remains denied (`AccessDeniedException — User not enabled for cost explorer access`). The budget reports `ActualSpend = 0.0 USD` and `HEALTHY`; no cost figure is inferred from API call counts.
@@ -18,15 +18,15 @@
 ```text
 Browser (desktop / mobile)
   └─ HTTPS GET /dev[/] ──────► API Gateway REST API p26f7xi088 (edge endpoint, stage dev)
-       ├─ static assets ─────► Lambda wapas-dev (Python 3.12) — explicit 11-file allowlist
+       ├─ static assets ─────► Lambda wapas-dev (Python 3.12) — explicit 15-path allowlist
        └─ /health, /cases, /assess, … ─► same Lambda router
-                                  ├─ DynamoDB wapas-CasesTable-AG712X80TLL8 (on demand)
-                                  ├─ S3 wapas-evidencebucket-wp9hwt2wn7ht (evidence, presigned upload)
+                                  ├─ DynamoDB CasesTable (on demand)
+                                  ├─ S3 EvidenceBucket (private evidence, presigned upload)
                                   ├─ IAM roles + EventBridge/Scheduler role (ICS reminders)
                                   └─ CloudWatch metrics/logs
 ```
 
-- Stack `wapas`, `UPDATE_COMPLETE`, last updated `2026-11-28T21:00Z` (final env-cap deployment); region `ap-south-1`; 11 resources.
+- Stack `wapas`, `UPDATE_COMPLETE`, last updated `2026-11-30T09:39:03.621000+00:00`; region `ap-south-1`. The existing stack, URL, table, bucket and data were preserved.
 - `AWS::Serverless::Api` serves `/` and `/{proxy+}` with `ANY`; `BinaryMediaTypes` covers image assets. `IncludeCloudFront=false` keeps the optional conditional distribution out of the stack; no bypass was attempted.
 - Frontend files are staged from `web/` into gitignored `backend/public/` by `scripts/stage_public.py` using an explicit allowlist in `backend/public_assets.py`. No directory listing, no path derived from a request, no backend source, evidence object or research artifact is reachable.
 - HTML served at the stage root gets `<base href="/dev/">`, so both `/dev` and `/dev/` resolve relative modules and same-origin API calls. Helper invitations are stage-prefixed (`/dev/#helper=…&case=…`).
@@ -36,20 +36,20 @@ Browser (desktop / mobile)
 
 | Check | Result | Evidence |
 |---|---|---|
-| Live API + static host | **48/48** | `artifacts/live_aws_report.json` |
+| Live API + static host | **56/56** | `artifacts/live_aws_report.json` |
 | Live desktop + mobile browser journey | **0 issues**, 14 steps per viewport, 28 screenshots | `artifacts/live_browser_report.json`, `artifacts/live_screenshots/` |
 | Live OCR / typed intake / helper isolation | **16/16** | `artifacts/live_features_report.json` |
-| TypeScript engine + invariants | **136/136** (10,000 invariants per language) | `artifacts/local_verification.txt` |
-| Python engine / bank reply / API | **8/8**, **2/2**, **55/55** | `artifacts/local_verification.txt` |
+| Local engine regression | **169 tests**, plus 10,000 invariants per language | `artifacts/local_verification.txt` |
+| Local API / workspace holdout | **59/59**, **27/27** | `artifacts/local_verification.txt` |
 | Browser journey + UI audit (local) | 0 issues each | `artifacts/browser_report.json`, `artifacts/ui_audit.json` |
 | `cfn-lint`, `sam validate --lint`, infra validator | all clean | `artifacts/local_verification.txt` |
 | Synthetic eval (local deterministic proposals) | 12/12 cases, 72/72 fields | `eval/eval_results.json` |
 
 Live checks cover persistence in a fresh session, owner authorization and cross-case isolation, assess/simulate/packet/reminders/bank-reply, helper fragment → single-use exchange → scoped bearer → read-only write refusal → replay refusal → revoke, stage-prefixed helper URLs, static allowlist and MIME types, backend-source 404, typed Hindi intake, real S3 upload and case deletion cleanup, and 20-call reliability.
 
-**Measured live health latency:** p50 **165.3 ms**, p95 **206.8 ms**, max **209.4 ms**, 20/20 OK (final run). Earlier run: p50 230.2 ms, p95 252.9 ms, max 253.7 ms.
+**Measured production latency (release check):** root median **118.4 ms**, root max-of-7 **152.5 ms**; case create **103.7 ms**; case-load median **180.7 ms**, max-of-7 **209.3 ms**; delete **360.8 ms**. These are point-in-time route timings, not an uptime or end-to-end user SLA.
 
-**Measured screenshot-to-field extraction:** Tesseract.js 5.1.1 ran fully in headless Chromium on the labelled synthetic receipt; **3/3 checked fields exact** (`UTR=UPIREF123456789`, `Rs 18,500.00` → `1850000` paise, `2027-01-10T10:00`), **5.4 s** on the final run (3.9 s in the isolated feasibility benchmark). The image was never uploaded; OCR text only proposes fields and every field requires explicit user confirmation. An earlier benchmark on a second synthetic receipt also read VPA, bank and app.
+**Measured screenshot-to-field extraction:** Tesseract.js 5.1.1 ran fully in headless Chromium on one labelled synthetic receipt; **3/3 checked fields exact** (`UTR=UPI634100218893`, amount input `18400`, `2026-11-27T19:10`) in **1,338 ms** in the authoritative production record. The image was never uploaded; OCR text only proposes fields and every field requires explicit user confirmation. This is one synthetic sample, not a general OCR-accuracy claim.
 
 **Measured typed Hindi text intake:** the deterministic server parser returned **3/3 exact fields** in the live browser, with no speech model. Hindi typed text replaces unavailable Transcribe; audio upload is not used.
 
@@ -97,7 +97,7 @@ python3 scripts/stage_public.py
 sam build --template infra/template.yaml --build-dir "$TMP/wapas-sam-build"
 sam package --template-file "$TMP/wapas-sam-build/template.yaml" \
   --output-template-file "$TMP/wapas-packaged.yaml" \
-  --s3-bucket wapas-sam-artifacts-623234913135-ap-south-1 --region ap-south-1
+  --s3-bucket <SAM_ARTIFACT_BUCKET> --region ap-south-1
 sam deploy --template-file "$TMP/wapas-packaged.yaml" --stack-name wapas \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides Stage=dev SesSender=no-reply@wapas.invalid IncludeCloudFront=false \

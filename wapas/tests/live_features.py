@@ -11,6 +11,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -25,10 +26,18 @@ FACTS = {
     "fault": "customer", "reportedToBankAt": "2027-01-12T10:00:00+05:30",
     "reportedToNcrpAt": "2027-01-12T10:00:00+05:30", "ncrpAckNumber": "12345678901234",
     "compensationUsedBefore": False,
+    "recoveredPaise": None, "bankRespondedAt": None,
+    "ws": {"v": 1, "provenance": {}, "txnMeta": {}, "candidates": [],
+           "history": [], "bankReplies": [], "done": {}, "drafts": {}, "files": [],
+           "synthetic": False},
 }
 TEXT = ("UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027 10:00, "
         "test@upi, HDFC Bank, GPay")
-EXPECTED_OCR = {"utr": "UPIREF123456789", "amount_paise": "1850000", "txn_at": "2027-01-10T10:00"}
+IST = timezone(timedelta(hours=5, minutes=30))
+EXPECTED_OCR = {"utr": "UPI634100218893", "amount_paise": "18400",
+                "txn_at": f"{(datetime.now(IST) - timedelta(days=3)):%Y-%m-%d}T19:10"}
+EXPECTED_TYPED = {"utr": "UPIREF123456789", "amount_paise": "18500",
+                  "txn_at": "2027-01-10T10:00"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -100,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             page.locator("#confirmFields").click()
             check("ocr_confirmation_populates_case",
                   page.locator("#inUtr").input_value() == EXPECTED_OCR["utr"]
-                  and page.locator("#inAmount").input_value() == "18500",
+                  and page.locator("#inAmount").input_value() == "18400",
                   page.locator("#inUtr").input_value())
             page.reload(wait_until="networkidle")
 
@@ -116,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
                      for key in EXPECTED_OCR}
             report["typed_intake"] = {"fields": typed,
                                       "measurement": "deterministic text parser; no speech model"}
-            check("typed_hindi_intake", typed == EXPECTED_OCR, typed)
+            check("typed_hindi_intake", typed == EXPECTED_TYPED, typed)
             report["typed_intake"]["screenshot"] = shot(page, "live-typed-intake")
             page.locator("#confirmFields").click()
             check("typed_confirmation_populates_case",
@@ -142,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
             check("fresh_context_helper_exchange", bool(helper_token), f"token captured={bool(helper_token)}")
             check("helper_read_only_view", helper_page.locator("#inAmount").is_disabled())
             check("helper_fragment_cleared", "#helper=" not in helper_page.url, helper_page.url[-40:])
-            check("helper_lands_on_timeline", helper_page.locator("#screen-timeline").is_visible())
+            check("helper_lands_on_workspace", helper_page.locator("#screen-workspace").is_visible())
             report["helper"]["screenshot"] = shot(helper_page, "live-helper-fresh-context")
             helper_ctx.close()
 

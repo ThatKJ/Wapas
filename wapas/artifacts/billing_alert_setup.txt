@@ -1,6 +1,6 @@
 === billing alert attempt 2026-11-28T20:59:52Z ===
 sns create-topic: {
-    "TopicArn": "arn:aws:sns:us-east-1:623234913135:wapas-cost-alerts"
+    "TopicArn": "arn:aws:sns:us-east-1:<AWS_ACCOUNT_ID>:wapas-cost-alerts"
 }
 describe-budgets:
 {
