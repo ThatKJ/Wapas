@@ -1,0 +1,117 @@
+{
+  "base": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev",
+  "checks": [
+    {
+      "name": "bare_stage_root",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bare_stage_app",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bare_stage_no_console_errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "browser_ocr_complete",
+      "ok": true,
+      "detail": "{'utr': 'UPI634100218893', 'amount_paise': '18400', 'txn_at': '2026-11-27T19:10'}"
+    },
+    {
+      "name": "browser_ocr_latency_recorded",
+      "ok": true,
+      "detail": "1322 ms"
+    },
+    {
+      "name": "ocr_confirmation_populates_case",
+      "ok": true,
+      "detail": "UPI634100218893"
+    },
+    {
+      "name": "typed_hindi_intake",
+      "ok": true,
+      "detail": "{'utr': 'UPIREF123456789', 'amount_paise': '18500', 'txn_at': '2027-01-10T10:00'}"
+    },
+    {
+      "name": "typed_confirmation_populates_case",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fresh_context_helper_exchange",
+      "ok": true,
+      "detail": "token captured=True"
+    },
+    {
+      "name": "helper_read_only_view",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "helper_fragment_cleared",
+      "ok": true,
+      "detail": "xecute-api.ap-south-1.amazonaws.com/dev/"
+    },
+    {
+      "name": "helper_lands_on_workspace",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stranger_no_helper_banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stranger_no_owner_token",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "helper_token_scoped_read",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "helper_token_write_refused",
+      "ok": true,
+      "detail": "status=403"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "helper": {
+    "screenshot": "artifacts/live_screenshots/live-helper-fresh-context.png"
+  },
+  "ocr": {
+    "engine": "Tesseract.js 5.1.1 in headless Chromium",
+    "image": "in-app labelled synthetic receipt (canvas PNG)",
+    "elapsed_ms": 1322,
+    "fields": {
+      "utr": "UPI634100218893",
+      "amount_paise": "18400",
+      "txn_at": "2026-11-27T19:10"
+    },
+    "exact_field_matches": 3,
+    "fields_checked": 3,
+    "privacy": "image decoded in browser; no image upload",
+    "screenshot": "artifacts/live_screenshots/live-ocr-proposals.png"
+  },
+  "typed_intake": {
+    "fields": {
+      "utr": "UPIREF123456789",
+      "amount_paise": "18500",
+      "txn_at": "2027-01-10T10:00"
+    },
+    "measurement": "deterministic text parser; no speech model",
+    "screenshot": "artifacts/live_screenshots/live-typed-intake.png"
+  },
+  "summary": {
+    "total": 16,
+    "passed": 16
+  }
+}

@@ -1,0 +1,802 @@
+{
+  "api": "https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev",
+  "region": "ap-south-1",
+  "checks": [
+    {
+      "name": "health",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "engine_version",
+      "ok": true,
+      "detail": "1.0.0"
+    },
+    {
+      "name": "rule_packs",
+      "ok": true,
+      "detail": "2026-11-28.1"
+    },
+    {
+      "name": "no_store_cache_headers",
+      "ok": true,
+      "detail": "no-store"
+    },
+    {
+      "name": "referrer_policy",
+      "ok": true,
+      "detail": "no-referrer"
+    },
+    {
+      "name": "static/",
+      "ok": true,
+      "detail": "status=200, type=text/html; charset=utf-8"
+    },
+    {
+      "name": "static/index.html",
+      "ok": true,
+      "detail": "status=200, type=text/html; charset=utf-8"
+    },
+    {
+      "name": "static/app.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/workspace.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/guide.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/styles.css",
+      "ok": true,
+      "detail": "status=200, type=text/css; charset=utf-8"
+    },
+    {
+      "name": "static/tests.html",
+      "ok": true,
+      "detail": "status=200, type=text/html; charset=utf-8"
+    },
+    {
+      "name": "static/tests.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/engine/index.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/engine/bank_reply.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/engine/types.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/engine/workspace.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/engine/guide.js",
+      "ok": true,
+      "detail": "status=200, type=text/javascript; charset=utf-8"
+    },
+    {
+      "name": "static/rules/packs.json",
+      "ok": true,
+      "detail": "status=200, type=application/json; charset=utf-8"
+    },
+    {
+      "name": "static/fixtures/cases.json",
+      "ok": true,
+      "detail": "status=200, type=application/json; charset=utf-8"
+    },
+    {
+      "name": "stage_base/dev",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "stage_base/dev/",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "stage_base_href",
+      "ok": true,
+      "detail": "base href present in stage-root HTML"
+    },
+    {
+      "name": "ocr_and_typed_controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "guided_recovery_deployed",
+      "ok": true,
+      "detail": "guide engine and entry present"
+    },
+    {
+      "name": "no_backend_source_leak",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "backend_source_404",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "typed_intake",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "create_case_a",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "create_case_b",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "persistence_fresh_session",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "missing_token_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "cross_case_owner_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "concurrent_patches_no_lost_update",
+      "ok": true,
+      "detail": "statuses={200: 16} kept=True"
+    },
+    {
+      "name": "patch_case",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "assess",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "simulate",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "packet",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "reminders_ics_fallback",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "bank_reply",
+      "ok": true,
+      "detail": "UNCLASSIFIED_RULE_ONLY"
+    },
+    {
+      "name": "helper_invite_fragment",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "helper_url_stage_prefix",
+      "ok": true,
+      "detail": "/dev/"
+    },
+    {
+      "name": "invitation_not_direct_credential",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "query_helper_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "helper_exchange",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "helper_read",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "helper_cross_case_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "read_only_helper_no_write",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "invitation_no_replay",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "helper_revoke",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "revoked_helper_refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "screenshot_upload",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "delete_case",
+      "ok": true,
+      "detail": "status=204"
+    },
+    {
+      "name": "deleted_case_unavailable",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "delete_case_b",
+      "ok": true,
+      "detail": "status=204"
+    },
+    {
+      "name": "health_reliability",
+      "ok": true,
+      "detail": "20/20"
+    }
+  ],
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 498.9
+    },
+    {
+      "method": "GET",
+      "path": "/rules/packs",
+      "status": 200,
+      "ms": 119.8
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "ms": 162.0
+    },
+    {
+      "method": "GET",
+      "path": "/index.html",
+      "status": 200,
+      "ms": 131.7
+    },
+    {
+      "method": "GET",
+      "path": "/app.js",
+      "status": 200,
+      "ms": 186.4
+    },
+    {
+      "method": "GET",
+      "path": "/workspace.js",
+      "status": 200,
+      "ms": 209.6
+    },
+    {
+      "method": "GET",
+      "path": "/guide.js",
+      "status": 200,
+      "ms": 92.8
+    },
+    {
+      "method": "GET",
+      "path": "/styles.css",
+      "status": 200,
+      "ms": 146.9
+    },
+    {
+      "method": "GET",
+      "path": "/tests.html",
+      "status": 200,
+      "ms": 93.3
+    },
+    {
+      "method": "GET",
+      "path": "/tests.js",
+      "status": 200,
+      "ms": 165.5
+    },
+    {
+      "method": "GET",
+      "path": "/engine/index.js",
+      "status": 200,
+      "ms": 88.6
+    },
+    {
+      "method": "GET",
+      "path": "/engine/bank_reply.js",
+      "status": 200,
+      "ms": 79.6
+    },
+    {
+      "method": "GET",
+      "path": "/engine/types.js",
+      "status": 200,
+      "ms": 94.9
+    },
+    {
+      "method": "GET",
+      "path": "/engine/workspace.js",
+      "status": 200,
+      "ms": 126.2
+    },
+    {
+      "method": "GET",
+      "path": "/engine/guide.js",
+      "status": 200,
+      "ms": 180.1
+    },
+    {
+      "method": "GET",
+      "path": "/rules/packs.json",
+      "status": 200,
+      "ms": 91.5
+    },
+    {
+      "method": "GET",
+      "path": "/fixtures/cases.json",
+      "status": 200,
+      "ms": 132.6
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "ms": 104.2
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "ms": 143.0
+    },
+    {
+      "method": "GET",
+      "path": "/backend/app.py",
+      "status": 404,
+      "ms": 74.3
+    },
+    {
+      "method": "POST",
+      "path": "/intake",
+      "status": 200,
+      "ms": 146.9
+    },
+    {
+      "method": "POST",
+      "path": "/cases",
+      "status": 201,
+      "ms": 1302.1
+    },
+    {
+      "method": "POST",
+      "path": "/cases",
+      "status": 201,
+      "ms": 139.6
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 148.2
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 401,
+      "ms": 127.9
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 401,
+      "ms": 158.0
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 214.7
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 352.3
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 264.1
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 315.0
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 330.8
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 1378.2
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 303.0
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 261.8
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 1789.5
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 1791.0
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 285.3
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 1958.7
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 2037.1
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 1916.3
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 2267.8
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 794.4
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 119.6
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 234.4
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/assess",
+      "status": 200,
+      "ms": 187.7
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/simulate",
+      "status": 200,
+      "ms": 160.3
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/packet",
+      "status": 200,
+      "ms": 171.7
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/reminders",
+      "status": 200,
+      "ms": 141.4
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/bank-reply",
+      "status": 200,
+      "ms": 170.9
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/helpers",
+      "status": 200,
+      "ms": 254.4
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 401,
+      "ms": 139.1
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 401,
+      "ms": 128.9
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/helper-exchange",
+      "status": 200,
+      "ms": 208.1
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 200,
+      "ms": 150.1
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3a9820df33eeb318",
+      "status": 401,
+      "ms": 116.3
+    },
+    {
+      "method": "PATCH",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 403,
+      "ms": 131.4
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/helper-exchange",
+      "status": 401,
+      "ms": 230.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/cases/3b8970ba8ee486e2/helpers",
+      "status": 200,
+      "ms": 209.9
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 401,
+      "ms": 202.1
+    },
+    {
+      "method": "POST",
+      "path": "/cases/3b8970ba8ee486e2/uploads",
+      "status": 200,
+      "ms": 520.5
+    },
+    {
+      "method": "DELETE",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 204,
+      "ms": 434.2
+    },
+    {
+      "method": "GET",
+      "path": "/cases/3b8970ba8ee486e2",
+      "status": 404,
+      "ms": 225.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/cases/3a9820df33eeb318",
+      "status": 204,
+      "ms": 272.9
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 170.3
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 93.2
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 79.8
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 97.6
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 100.8
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 160.0
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 86.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 74.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 80.5
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 93.1
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 182.2
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 81.8
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 91.8
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 90.6
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 91.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 191.0
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 91.9
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 95.7
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 81.4
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 175.0
+    }
+  ],
+  "not_executed": {
+    "bedrock_extraction": "NOT EXECUTED — invoke denied by AWS; manual fallback retained",
+    "amazon_transcribe": "NOT EXECUTED — subscription required; typed Hindi intake replaces it",
+    "ses_email": "NOT EXECUTED — no verified sender; ICS reminder fallback"
+  },
+  "latency": {
+    "samples": 20,
+    "ok": 20,
+    "p50_ms": 93.1,
+    "p95_ms": 182.2,
+    "max_ms": 191.0
+  },
+  "summary": {
+    "total": 56,
+    "passed": 56
+  }
+}
