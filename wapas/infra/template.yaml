@@ -41,6 +41,15 @@ Resources:
     Type: AWS::Serverless::Api
     Properties:
       StageName: !Ref Stage
+      Name: !Sub 'wapas-${Stage}'
+      # Stage-wide throttle: one client cannot burn the Bedrock/Polly daily caps or
+      # the Lambda concurrency. Legitimate use is a few requests per person per minute.
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 20
+          ThrottlingBurstLimit: 40
+          MetricsEnabled: true
       # Binary responses are base64-decoded by API Gateway if binary assets are
       # ever added to the public allowlist. Current assets are UTF-8 text only.
       BinaryMediaTypes:
@@ -286,7 +295,23 @@ Resources:
             Condition:
               StringEquals: { AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}' }
 
+  OpsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub 'wapas-${Stage}'
+      DashboardBody: !Sub |
+        {"widgets":[
+          {"type":"text","x":0,"y":0,"width":24,"height":2,"properties":{"markdown":"## Wapas (${Stage}) live health\nAPI Gateway, Lambda and DynamoDB in ap-south-1. Bedrock and Polly calls are capped per day in the app and fall back to rules or browser voice."}},
+          {"type":"metric","x":0,"y":2,"width":8,"height":6,"properties":{"title":"API requests and errors","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/ApiGateway","Count","ApiName","wapas-${Stage}","Stage","${Stage}"],[".","4XXError",".",".",".","."],[".","5XXError",".",".",".","."]]}},
+          {"type":"metric","x":8,"y":2,"width":8,"height":6,"properties":{"title":"API latency (p50 / p95, ms)","region":"${AWS::Region}","period":300,"metrics":[["AWS/ApiGateway","Latency","ApiName","wapas-${Stage}","Stage","${Stage}",{"stat":"p50"}],["...",{"stat":"p95"}]]}},
+          {"type":"metric","x":16,"y":2,"width":8,"height":6,"properties":{"title":"Lambda invocations, errors, throttles","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/Lambda","Invocations","FunctionName","wapas-${Stage}"],[".","Errors",".","."],[".","Throttles",".","."]]}},
+          {"type":"metric","x":0,"y":8,"width":12,"height":6,"properties":{"title":"Lambda duration (p50 / p95, ms)","region":"${AWS::Region}","period":300,"metrics":[["AWS/Lambda","Duration","FunctionName","wapas-${Stage}",{"stat":"p50"}],["...",{"stat":"p95"}]]}},
+          {"type":"metric","x":12,"y":8,"width":12,"height":6,"properties":{"title":"DynamoDB: writes and rejected stale writes","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/DynamoDB","ConsumedWriteCapacityUnits","TableName","${CasesTable}"],[".","ConditionalCheckFailedRequests",".","."]]}}
+        ]}
+
 Outputs:
+  DashboardUrl:
+    Value: !Sub 'https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=wapas-${Stage}'
   ApiUrl: { Value: !Sub 'https://${WapasApi}.execute-api.ap-south-1.amazonaws.com/${Stage}' }
   WebUrl:
     Condition: WithCloudFront

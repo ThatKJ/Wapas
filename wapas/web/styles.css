@@ -2531,3 +2531,5 @@ details.technical { background: var(--white); border: 0; }
 .hero-next { text-align: left; border: 0; }
 .ws-action.cls-clarify, .ws-action.cls-evidence, .ws-action.cls-parallel, .ws-changes .chg-next { border-left-color: var(--yellow-deep); }
 .ws-action.cls-now { border-left-color: var(--coral); }
+.study-badge { position: fixed; left: 12px; bottom: 12px; z-index: 300; padding: 8px 14px; border-radius: 999px; background: var(--charcoal); color: var(--yellow); font-size: .8rem; font-weight: 700; box-shadow: 0 8px 24px rgba(28, 28, 28, .25); }
+@media print { .study-badge { display: none; } }

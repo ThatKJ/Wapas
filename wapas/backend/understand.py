@@ -21,7 +21,7 @@ MODEL_ID = os.environ.get("UNDERSTAND_MODEL_ID", "apac.amazon.nova-micro-v1:0")
 MAX_TEXT = 1000
 MAX_PAISE = 1_000_000_000  # ₹1 crore, same cap as the guide
 BANKS = ("sbi", "hdfc", "icici", "axis", "kotak", "pnb", "bob", "canara", "union", "payments_bank", "other")
-HOWS = ("paid_myself", "shared_otp", "without_me", "bank_error", "unsure")
+HOWS = ("paid_myself", "forced", "shared_otp", "without_me", "bank_error", "unsure")
 IST = timezone(timedelta(hours=5, minutes=30))
 
 SYSTEM = """You read short messages from people in India who lost money in a digital payment fraud.
@@ -31,9 +31,26 @@ Return ONLY one JSON object, no prose, with exactly these keys:
   "amount_rupees": total money lost as a number, or null if not stated ("25k" = 25000, "1.5 lakh" = 150000, "do hazaar" = 2000)
   "when": the date (YYYY-MM-DD) or date-time (YYYY-MM-DDTHH:MM, India time) the money was taken, resolved against TODAY; null if not stated. "kal"/"yesterday" = TODAY minus 1 day; "kal raat" = yesterday night
   "bank": one of sbi, hdfc, icici, axis, kotak, pnb, bob, canara, union, payments_bank, other; null if no bank is named. A UPI app name (PhonePe, GPay, Paytm) is not a bank
-  "how": one of paid_myself (they sent money / approved a request / scanned a QR), shared_otp (they told someone an OTP or PIN), without_me (money went without them sharing or doing anything), bank_error (failed or double debit); null if unclear
+  "how": one of paid_myself (they freely sent money / approved a request / scanned a QR), forced (they paid because they were threatened or coerced, e.g. fake police, CBI or customs, "digital arrest", blackmail), shared_otp (they told someone an OTP or PIN), without_me (money went without them sharing or doing anything), bank_error (failed or double debit); null if unclear
   "debits": number of separate debits if more than one is described, else null
 """
+
+
+# Identifiers never leave for the model: emails, UPI IDs, phone numbers, card/account
+# numbers (9+ digits, spaces or dashes allowed), IFSC codes. Amounts like "25000",
+# "1,00,000" or "25k" and dates stay, because they are what the reader needs.
+_REDACT = [
+    (re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)*"), "[id]"),                       # email or UPI ID
+    (re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b", re.I), "[ifsc]"),
+    (re.compile(r"(?<!\d)(?<!\d[,.])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d|[,.]\d)"), "[phone]"),
+    (re.compile(r"(?<!\d)(?<!\d[,.])(?:\d{4}(?:[\s-]\d{4}){2,4}|\d{9,18})(?!\d|[,.]\d)"), "[number]"),  # card / account / reference
+]
+
+
+def redact(text: str) -> str:
+    for pattern, label in _REDACT:
+        text = pattern.sub(label, text)
+    return text
 
 
 def _today(as_of: str | None) -> date:
@@ -103,7 +120,7 @@ def enabled() -> bool:
 def understand(text: str, as_of: str | None = None, *, call: Callable[..., str] | None = None,
                region: str = "ap-south-1") -> dict[str, Any]:
     """Return {"source": "bedrock", "model", "fields"} or {"source": "rules"} on any problem."""
-    text = (text or "").strip()[:MAX_TEXT]
+    text = redact((text or "").strip()[:MAX_TEXT])
     if not text or (call is None and not enabled()):
         return {"source": "rules", "fields": {}}
     try:

@@ -149,5 +149,31 @@ class Speak(unittest.TestCase):
             speak._synthesize = original
 
 
+class Redaction(unittest.TestCase):
+    """Identifiers never reach the model; amounts and dates do."""
+
+    def test_identifiers_are_masked(self):
+        text = "call from +91 98765 43210, UPI riya@okaxis, card 4111 1111 1111 1111, acct 123456789012, IFSC SBIN0001234"
+        out = understand.redact(text)
+        for secret in ("98765", "riya@okaxis", "4111", "123456789012", "SBIN0001234"):
+            self.assertNotIn(secret, out)
+
+    def test_amounts_and_dates_survive(self):
+        text = "25000 kat gaye, phir 25000 25000 do baar, ₹1,00,000 total, 25k, on 2026-12-07 22:30"
+        self.assertEqual(understand.redact(text), text)
+
+    def test_model_never_sees_the_phone_number(self):
+        seen = {}
+        def fake(text, today, *, region):
+            seen["text"] = text
+            return '{"amount_rupees": 25000}'
+        out = understand.understand("9876543210 se call aaya, 25000 kat gaye", "2026-12-08T10:00:00+05:30", call=fake)
+        self.assertNotIn("9876543210", seen["text"])
+        self.assertEqual(out["fields"]["amount_paise"], 2500000)
+
+    def test_forced_is_an_allowed_how(self):
+        self.assertEqual(understand.validate({"how": "forced"}), {"how": "forced"})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

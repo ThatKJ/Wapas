@@ -85,6 +85,8 @@ Hand over the phone: "Type or say what happened, any way you like." Reader cover
 
 ## 6. Q&A bank: additions for the finals
 
+0. **"What about 'digital arrest' scams? The victim paid."** RBI's 2026 directions, para 4(15A), count an approval given "under coercion or duress" as a fraudulent transaction, so the victim is in the 76N/76T compensation route, not simply "at fault". Wapas asks the question, cites the paragraph, and still never promises: the bank classifies under 76K. A payment made freely (a fake seller) is not named in 4(15A), so we show no amount there.
+
 The 50 core answers are in `wapas/submission/final-package/06_JUDGE_Q_AND_A.md`. New ones:
 
 1. **"You said AI isn't in the decision. Then why Bedrock at all?"** People don't write "₹25,000 on 2026-12-07 22:30". They say "kal raat 25 hazaar kat gaye". Nova turns that into proposed values. The server and the browser both drop anything outside an allowlist. Every value is shown for confirmation, and the rules compute rights from confirmed facts only. A prompt-injection test is in `backend/test_understand.py`.
@@ -104,6 +106,8 @@ The 50 core answers are in `wapas/submission/final-package/06_JUDGE_Q_AND_A.md`.
 ---
 
 ## 7. The single most valuable thing left: a real timed test (by 14 Dec)
+
+**Ready to run:** printable case cards, the results table and the honest-reporting rules are in `wapas/docs/USER_TEST_KIT.md`. Open the app with `#study` and a local timer shows "first step shown" and "full plan ready" for each person.
 
 Judges discount "20 friends said it's good". A small, honest, timed test is concrete Bharat-Impact evidence and costs one afternoon.
 
@@ -128,7 +132,7 @@ Optional extra if anyone has a contact: a 10-minute call with a college or distr
 | **8–9 Dec** | Review and merge `finals-upgrade`. Account owner runs the Bedrock/Polly checks and deploys (`docs/FINALS_UPGRADE_DEPLOY.md`). Re-run `verify_live.py`. Ask the Techfest **Doubt** section if Bedrock needs a Paid plan | Lead + AWS owner |
 | 9–10 Dec | Rehearse the §5 script 5 times with a stopwatch. Record a **backup video** of the same flow on the deployed URL | Speaker + driver |
 | 10–13 Dec | Timed user test (§7). Update the proof slide | Two members |
-| 11 Dec | **Legal check (see §10):** read RBI 4(15A) on coercion/duress against what the engine does for "I made the payment myself" | Rules owner |
+| 11 Dec | ~~Legal check 4(15A)~~ done and built (§10.1). Rehearse the "digital arrest" line in Q&A | Rules owner |
 | 12–14 Dec | Polish: phone hotspot plan, mic permission, Chrome on the demo phone, printed synthetic case cards, one-slide architecture, one-slide proof | Everyone |
 | 15 Dec | Freeze. No deploys after this. Budget alert confirmed. URL checked from mobile data | AWS owner |
 | 16 Dec | Travel. Two full rehearsals at the venue if possible. Check `/health` that night | Everyone |
@@ -147,7 +151,7 @@ Optional extra if anyone has a contact: a 10-minute call with a college or distr
 
 ## 10. Open items to verify (don't quote until checked)
 
-1. **Coercion clause, RBI 2026 directions, 4(15A).** Per the research, "fraudulent EBT" now explicitly includes transactions **approved under coercion or duress** and credentials obtained by fraud. The engine currently maps "I made the payment myself" to *customer* fault. If the primary text confirms 4(15A), victims of "digital arrest" and coercion scams may have a 2027 pathway the engine doesn't show. That would be a strong, timely finals addition. **Read the notification text first** (rbi.org.in, Notification Id 13543) and change rule packs only with a citation and tests.
+1. ✅ **Coercion clause, RBI 2026 directions, 4(15A): verified and built.** The notified text (RBI/2026-27/167, 24 Jun 2026) defines a "fraudulent EBT" as one executed with credentials "obtained from the customer through fraudulent means" or "by granting approval under coercion or duress", and/or an unauthorised EBT (4(26B)). Those fall under 76N and are eligible for 76T compensation. A payment approved *freely* is not named. Wapas now asks how it happened ("I was threatened or forced", "I shared an OTP", "I paid myself"), cites 4(15A) on the compensation pathway, and **never shows a compensation amount for a freely approved payment**: it tells the person the bank classifies it under 76K. This is our strongest new finals line: *"From 1 January, a 'digital arrest' victim isn't just negligent in RBI's eyes. Wapas is the only tool that knows that."* No paragraph expressly gives coerced or deceived customers zero liability, so we don't claim it.
 2. Cyber-fraud loss figures conflict (₹22,495 cr NCRP 2025 per ThePrint vs ₹19,813 cr I4C per Indian Express). Say "about ₹20,000 crore in 2025" or use the Lok Sabha UPI figure: **FY25: 12.64 lakh UPI fraud incidents, ₹981 crore** (FY26 to Nov: 10.64 lakh, ₹805 crore).
 3. Bedrock on the Free plan: the doc says "cross-region features not supported", but other teams report Nova Lite working from ap-south-1. Test on our account (step 1 of the deploy doc).
 4. No public finalist list yet. Re-check LinkedIn and techfest.org around 12–16 Dec and update §3.

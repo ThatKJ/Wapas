@@ -25,6 +25,11 @@
 /** Who was at fault, as the user believes. The BANK decides (2026 Dir. 76K). */
                                                                     
 
+/** When the customer is at fault: how the payment happened. Under the 2026 Directions
+ *  para 4(15A), credentials obtained by fraud and approvals given under coercion or duress
+ *  are "fraudulent EBTs"; a payment approved freely is not named there. */
+                                                                            
+
                               
                                                                                      
                                         
@@ -39,6 +44,7 @@
                            
                          
                
+                                                                                            
                                                                             
                                                                                       
                                                                  

@@ -3,7 +3,7 @@
 // shows the engine's plan at once (provisional while facts are missing), asks the most
 // urgent unanswered question, and builds the case from confirmed answers only.
 import { assess, istDate } from "./index.js";
-                                                                                                      
+                                                                                                                      
 import {
   buildStrategy, findContradictions, newModel, nextAction, parseEvidenceText, provKey, sameValue,
 } from "./workspace.js";
@@ -12,7 +12,7 @@ import {
                                                                                                                              
                                                                                                                                                           
 /** Plain facts about how the money left. The engine's fault category is derived, never asked. */
-                                                                                        
+                                                                                                   
                                                                                                                                     
 
                                                                                 
@@ -56,8 +56,10 @@ import {
 
 export const MAX_TEXT = 2000;
 const MAX_PAISE = 1_000_000_000; // ₹1 crore
-export const HOW_OPTIONS        = ["paid_myself", "shared_otp", "without_me", "bank_error", "unsure"];
-const HOW_FAULT                     = { paid_myself: "customer", shared_otp: "customer", without_me: "third_party", bank_error: "bank", unsure: "unknown" };
+export const HOW_OPTIONS        = ["paid_myself", "forced", "shared_otp", "without_me", "bank_error", "unsure"];
+const HOW_FAULT                     = { paid_myself: "customer", forced: "customer", shared_otp: "customer", without_me: "third_party", bank_error: "bank", unsure: "unknown" };
+/** 2026 Directions para 4(15A): which customer-fault situations are named as "fraudulent EBTs". */
+const HOW_ACTION                                       = { paid_myself: "voluntary", forced: "coerced", shared_otp: "shared_credentials" };
 export const BANK_OPTIONS             = ["sbi", "hdfc", "icici", "axis", "kotak", "pnb", "bob", "canara", "union", "payments_bank", "other"];
 const BANK_CATEGORY                                 = {
   sbi: "commercial", hdfc: "commercial", icici: "commercial", axis: "commercial", kotak: "commercial", pnb: "commercial",
@@ -78,7 +80,7 @@ const INTENT_RULES                     = [
   ["partial_recovery", /\b(partial\w*|part of|only (got|received|returned|refunded)|some of (my|the) money)\b|\b(got|received|get|getting)\b.{0,30}\bback\b|\b(got|received|get|getting) (a |my |some )?(partial )?refund\b|\brefunded\b|\bpartial refund\b|आंशिक|कुछ ही पैसे|आधे पैसे|वापस (मिल|आ)|wapas (mil|aa)/i],
   ["unauthorised_debit", /\bhack(ed|er|ers)?\b|\b(maine|mene) (nahi|nhi|nahin) kiya\b|without (my )?(permission|knowledge|consent)|\bsomeone (took|debited|withdrew|stole)\b|\bunauthori[sz]ed\b|\bdid ?n[o']t (make|do|authori[sz]e)\b|(जानकारी|अनुमति) के बिना|किसी ने|bina bataye|bina puche/i],
   ["paid_scammer", /\b(i|we) (paid|sent|transferred)\b|\bshared (my |the )?(otp|pin)\b|\bapproved (a |the )?(collect )?request\b|मैंने .{0,30}(भेजे|भुगतान|पे किया)|ओटीपी (बताया|दिया)|maine .{0,30}(bheje|bhej diye|pay kiya)/i],
-  ["lost_money", /\b(lost|scam\w*|fraud\w*|cheat\w*|thug\w*)\b|ठगी|धोखा|फ्रॉड|गंवा|चले गए|कट गए|chale gaye|chala gaya|kat gaye|kat gaya|nikal gaye/i],
+  ["lost_money", /\b(lost|scam\w*|fraud\w*|cheat\w*|thug\w*)\b|\bdigital(ly)? arrest\w*|डिजिटल अरेस्ट|ठगी|धोखा|फ्रॉड|गंवा|चले गए|कट गए|chale gaye|chala gaya|kat gaye|kat gaya|nikal gaye/i],
 ];
 /** Which reply the statement points to. A hint only: the user always confirms. */
 const HOW_HINT                               = { paid_scammer: "paid_myself", unauthorised_debit: "without_me" };
@@ -168,10 +170,13 @@ const BANK_HINTS                       = [
 const NO_OTP = /\b(otp|pin)\b.{0,12}\b(nahi|nahin|nhi|never|not)\b|\b(didn'?t|did not|never|not)\b.{0,10}\b(share|give|gave|tell|told)\b.{0,15}\b(otp|pin)\b|\bno (otp|pin)\b|\bwithout (sharing |giving )?(an? |any |the )?(otp|pin)\b|(ओटीपी|otp|पिन).{0,8}नहीं/i;
 const SHARED_OTP = /\b(shared|gave|told|entered|share kiya|bata diya|de diya)\b.{0,15}\b(otp|pin)\b|\b(otp|pin)\b.{0,12}\b(de diya|diya|bata diya|bataya|share kiya|shared|gave|told)\b|ओटीपी (बताया|दिया|बता दिया|दे दिया)/i;
 const PAID_MYSELF = /\b(i|we|maine|mene) (paid|sent|transferred|approved|invested|deposited|bheje|bhej diye|pay kiya)\b|\bapproved (a |the )?(collect )?request\b|\bscanned (a |the )?qr\b|मैंने .{0,30}(भेजे|भुगतान|पे किया)/i;
+// Coercion / "digital arrest": threatened, fake police/CBI/customs, blackmail. Checked before OTP and payment hints.
+const COERCED = /\bdigital(ly)? arrest\w*|\b(threat\w*|blackmail\w*|dhamk\w*|darr?a(ya|ke|kar)|dara diya)\b|\b(fake |nakli )?(police|cbi|customs|ed|narcotics|ncb|trai)\b.{0,25}\b(bankar|ban ?ke|banke|posing|pretend\w*|officer|wala|wale)\b|\b(arrest|giraftar|girftar|jail)\b.{0,30}\b(karne|kar denge|threat|dhamki|warrant|bola|said|told)\b|डिजिटल अरेस्ट|धमकी|धमका|डराकर|डरा कर|गिरफ्तार/i;
 const BANK_ERROR = /\b(debited twice|double debit|deducted twice|failed (transaction|payment)|technical (error|glitch))\b|\bpaisa kat gaya (par|lekin) (payment )?(fail|nahi)\b/i;
 const NOT_ME = /\bhack(ed|er|ers)?\b|\b(maine|mene) (nahi|nhi|nahin) kiya\b|\bdid ?n[o']t (make|do|authori[sz]e)\b|without (my )?(permission|knowledge|consent)|\bunauthori[sz]ed\b|bina bataye|bina puche|(जानकारी|अनुमति) के बिना/i;
 function howHint(s        )                  {
   if (BANK_ERROR.test(s)) return "bank_error";
+  if (COERCED.test(s)) return "forced";
   if (NO_OTP.test(s)) return "without_me";
   if (SHARED_OTP.test(s)) return "shared_otp";
   if (PAID_MYSELF.test(s)) return "paid_myself";
@@ -364,6 +369,7 @@ export function factsFrom(state            , answers          = state.answers)  
     accountType: a.accountType ?? "unknown",
     holderType: a.holderType ?? "unknown",
     fault: faultOf(a),
+    ...(a.how && HOW_ACTION[a.how] ? { customerAction: HOW_ACTION[a.how] } : {}),
     compensationUsedBefore: a.compensationUsedBefore ?? null,
     reportedToNcrpAt: a.ncrp?.done ? a.ncrp.at ?? null : null,
     ncrpAckNumber: a.ncrp?.done ? a.ncrp.ack ?? null : null,
@@ -439,7 +445,7 @@ export const showEmergency = (state                   ) => !state || state.answe
 export function changedFacts(state            )                                                                                                                 {
   const now = factsFrom(state), before = factsFrom(state, state.synced ?? {});
   const caseFields                     = {};
-  for (const k of ["bankCategory", "accountType", "holderType", "fault", "compensationUsedBefore", "reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt", "recoveredPaise"]         ) {
+  for (const k of ["bankCategory", "accountType", "holderType", "fault", "customerAction", "compensationUsedBefore", "reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt", "recoveredPaise"]         ) {
     if (JSON.stringify(now[k] ?? null) !== JSON.stringify(before[k] ?? null)) (caseFields                           )[k] = now[k] ?? null;
   }
   const txn                                                         = {};

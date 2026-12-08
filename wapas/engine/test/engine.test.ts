@@ -244,3 +244,45 @@ test("10,000 deterministic invariants: bounds, guidance, repeatability, rolled d
     count: INVARIANT_COUNT, simulateCount,
   }, EXPECTED_DIGESTS);
 });
+
+// Para 4(15A) of the 2026 Directions: credentials obtained by fraud and approvals given under
+// coercion or duress are "fraudulent EBTs" (so 76N + 76T apply); a freely approved payment is
+// not named, so no compensation amount is promised. Expectations authored from the RBI text.
+describe("fraudulent EBT classification (para 4(15A))", () => {
+  const r27 = (fixtures.profiles.r27.facts);
+  const AS_OF = fixtures.profiles.r27.asOf;
+  const run = (set: Partial<CaseFacts>) => assess({ ...structuredClone(r27), ...set } as CaseFacts, AS_OF);
+  const comp = (a: Assessment) => a.pathways.find(p => p.id === "R2027.compensation");
+  const CITE = "RBI RBC (CB) 3rd Amendment Directions 2026, para 4(15A)";
+
+  test("coerced approval ('digital arrest') is a fraudulent EBT: compensation stays likely", () => {
+    const c = comp(run({ fault: "customer", customerAction: "coerced" }))!;
+    assert.equal(c.status, "likely");
+    assert.equal(c.amountPaise, 1700000);
+    assert.deepEqual(c.conditions[0], { text: "You approved the payment under coercion or duress (a fraudulent EBT)", met: true, cite: CITE });
+    assert.equal(c.conditions.length, 6);
+  });
+  test("credentials obtained by fraud is a fraudulent EBT", () => {
+    const c = comp(run({ fault: "customer", customerAction: "shared_credentials" }))!;
+    assert.equal(c.status, "likely");
+    assert.equal(c.amountPaise, 1700000);
+    assert.equal(c.conditions[0].met, true);
+  });
+  test("a freely approved payment never shows a compensation amount", () => {
+    const a = run({ fault: "customer", customerAction: "voluntary" });
+    const c = comp(a)!;
+    assert.equal(c.status, "conditional");
+    assert.equal(c.amountPaise, undefined);
+    assert.equal(c.conditions[0].met, null);
+    assert.match(c.note ?? "", /para 76K/);
+    assert.ok(a.trace.some(t => t.ruleId === "R27-compensation" && (t.inputs as any).action === "voluntary"));
+  });
+  test("customerAction is ignored unless the customer is at fault, and unknown values are ignored", () => {
+    const tp = run({ fault: "third_party", customerAction: "coerced" });
+    assert.equal(comp(tp), undefined);
+    const base = comp(run({ fault: "customer" }))!;
+    const junk = comp(run({ fault: "customer", customerAction: "xyz" as any }))!;
+    assert.deepEqual(junk, base);
+    assert.equal(base.conditions.length, 5);
+  });
+});

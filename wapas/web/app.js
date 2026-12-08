@@ -620,6 +620,9 @@ const CONDITION_HI = {
   "Customer authorised or shared credentials": "ग्राहक ने अनुमति दी या क्रेडेंशियल साझा किए",
   "Customer shared credentials or authorised the payment": "ग्राहक ने क्रेडेंशियल साझा किए या भुगतान को अनुमति दी",
   "Compensation not claimed before": "मुआवज़ा पहले कभी नहीं लिया गया",
+  "Your card, OTP or PIN details were obtained by fraud (a fraudulent EBT)": "आपके कार्ड, OTP या PIN की जानकारी धोखे से ली गई (धोखाधड़ी वाला EBT)",
+  "You approved the payment under coercion or duress (a fraudulent EBT)": "आपने दबाव या धमकी में भुगतान मंज़ूर किया (धोखाधड़ी वाला EBT)",
+  "A payment you approved freely may not count as a fraudulent EBT": "अपनी मर्ज़ी से मंज़ूर किया गया भुगतान शायद धोखाधड़ी वाला EBT न माना जाए",
   "Holder is an individual or sole proprietor": "धारक व्यक्ति या एकल स्वामी है",
   "Gross loss is at most ₹50,000": "कुल नुकसान अधिकतम ₹50,000 है",
   "Reported in working days 4-7": "कार्यदिवस 4–7 में रिपोर्ट किया गया",
@@ -637,6 +640,10 @@ Object.assign(I18N.en, {
   "q.lede": "Only what matters for your case. If you are not sure, choose “Not sure” — we will still guide you.",
   "q.circumstance": "1 · What happened?", "q.fault": "What happened?",
   "q.customer": "I shared an OTP/PIN or approved a request", "q.third": "Money went without me sharing anything",
+  "q.action": "Which is closest? Under the 2027 rules this decides whether it counts as a fraudulent transaction.",
+  "q.action.otp": "Someone tricked me into sharing an OTP, PIN or card details",
+  "q.action.forced": "I was threatened or forced to pay (fake police, “digital arrest”)",
+  "q.action.paid": "I sent the money or approved the request freely",
   "q.bankFault": "The bank’s app or system failed", "q.unsure2": "I’m not sure",
   "q.reports": "2 · What have you done so far?", "q.didNcrp": "Have you reported it to 1930 or cybercrime.gov.in?",
   "q.notYet": "Not yet", "q.ncrpAt": "When did you report it?", "q.ack": "Acknowledgement number",
@@ -676,6 +683,10 @@ Object.assign(I18N.hi, {
   "q.lede": "सिर्फ़ वही जो आपके केस के लिए ज़रूरी है। पक्का न हो तो “पता नहीं” चुनें — हम फिर भी मार्गदर्शन करेंगे।",
   "q.circumstance": "1 · क्या हुआ?", "q.fault": "क्या हुआ?",
   "q.customer": "मैंने OTP/PIN बताया या अनुरोध स्वीकार किया", "q.third": "मेरे कुछ बताए बिना पैसा गया",
+  "q.action": "इनमें से कौन-सा सबसे सही है? 2027 के नियमों में इसी से तय होता है कि यह धोखाधड़ी वाला लेन-देन माना जाएगा या नहीं।",
+  "q.action.otp": "किसी ने धोखे से मुझसे OTP, PIN या कार्ड की जानकारी ले ली",
+  "q.action.forced": "मुझे डरा-धमकाकर पैसे भिजवाए गए (नकली पुलिस, “डिजिटल अरेस्ट”)",
+  "q.action.paid": "मैंने ख़ुद अपनी मर्ज़ी से पैसे भेजे या रिक्वेस्ट मंज़ूर की",
   "q.bankFault": "बैंक का ऐप या सिस्टम फ़ेल हुआ", "q.unsure2": "पता नहीं",
   "q.reports": "2 · आपने अब तक क्या किया?", "q.didNcrp": "क्या आपने 1930 या cybercrime.gov.in पर रिपोर्ट की?",
   "q.notYet": "अभी नहीं", "q.ncrpAt": "रिपोर्ट कब की?", "q.ack": "पावती संख्या",
@@ -1245,6 +1256,7 @@ function updateQuestions() {
   const r2027 = state.txnDate >= "2027-01-01";
   $("#qAccount").hidden = !(fault === "third_party" || fault === "unknown");
   $("#qAbout").hidden = !(r2027 && (fault === "customer" || fault === "unknown"));
+  $("#qAction").hidden = !(r2027 && fault === "customer");
   $("#ncrpDetails").hidden = $("input[name=didNcrp]:checked")?.value !== "yes";
   $("#bankDetails").hidden = $("input[name=didBank]:checked")?.value !== "yes";
 }
@@ -1278,6 +1290,7 @@ function buildCase() {
     accountType: $("#qAccount").hidden ? "unknown" : $("#inAccount").value,
     holderType: $("#qAbout").hidden ? "unknown" : $("#inHolder").value,
     fault: $("input[name=fault]:checked")?.value ?? "unknown",
+    ...($("#qAction").hidden ? {} : { customerAction: $("#inAction").value }),
     compensationUsedBefore: $("#qAbout").hidden || used === "null" ? null : used === "true",
     reportedToNcrpAt: toIso(ncrp), ncrpAckNumber: ack || null, reportedToBankAt: toIso(bank),
   };

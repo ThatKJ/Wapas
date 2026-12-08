@@ -284,3 +284,42 @@ test("judge-style inputs found in the finals sweep", () => {
   assert.equal(p("lost 5k on 31 Feb").proposals.when, undefined, "impossible dates are not proposed");
   assert.equal(p("lost 5k on 3 Nov 2026").proposals.when?.slice(0, 10), "2026-11-03");
 });
+
+test("coercion and 'digital arrest' are read as 'forced' and map to para 4(15A) coerced", () => {
+  const texts = [
+    "fake CBI officer ne digital arrest kiya aur 40000 transfer karwa liye",
+    "police bankar call aaya, arrest karne ki dhamki di, maine 25000 bheje",
+    "डिजिटल अरेस्ट की धमकी देकर 30000 भिजवाए",
+    "They threatened me with arrest and I transferred 15000",
+  ];
+  for (const t of texts) assert.equal(startGuide(t, AS_OF).proposals.how, "forced", t);
+  // Plain payments and OTP cases keep their old hints.
+  assert.equal(startGuide("I paid 5000 to a seller on Instagram", AS_OF).proposals.how, "paid_myself");
+  assert.equal(startGuide("maine OTP bata diya, 8000 kat gaye", AS_OF).proposals.how, "shared_otp");
+  assert.equal(startGuide("digital arrest scam, 50000 gaye", AS_OF).intent, "lost_money");
+});
+
+test("how → customerAction: forced is coerced, paid is voluntary, OTP is shared credentials (2027 compensation)", () => {
+  const WHEN27 = "2027-01-10T10:00:00+05:30", AS27 = "2027-01-11T10:00:00+05:30";
+  const base = { ncrp: { done: true, at: "2027-01-10T12:00:00+05:30", ack: "12345678901234" }, bank: { done: true, at: "2027-01-10T12:30:00+05:30" }, amount: 2000000, when: WHEN27 };
+  const run = (how: string) => {
+    let g = startGuide("lost money", AS27);
+    for (let q = nextQuestion(g); q; q = nextQuestion(g)) {
+      const v = (base as any)[q.id] ?? ({ how, bankName: "sbi", accountType: "savings", holderType: "individual", compensationUsedBefore: false } as any)[q.id];
+      const out = answer(g, q.id, v, AS27);
+      assert.ok("state" in out, `${q.id}: ${JSON.stringify(out)}`);
+      g = out.state;
+    }
+    const p = plan(g, AS27);
+    return { facts: p.model.facts, comp: p.assessment.pathways.find(x => x.id === "R2027.compensation") };
+  };
+  const forced = run("forced");
+  assert.equal(forced.facts.customerAction, "coerced");
+  assert.equal(forced.comp?.status, "likely");
+  assert.equal(forced.comp?.amountPaise, 1700000);
+  const paid = run("paid_myself");
+  assert.equal(paid.facts.customerAction, "voluntary");
+  assert.equal(paid.comp?.amountPaise, undefined);
+  assert.equal(run("shared_otp").facts.customerAction, "shared_credentials");
+  assert.equal(run("without_me").facts.customerAction, undefined);
+});

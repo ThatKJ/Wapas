@@ -56,6 +56,7 @@ const S = {
   "g.w.how": ["Tell us what happened, not whose fault it was — the bank decides that.", "बताइए क्या हुआ, गलती किसकी थी यह नहीं — वह बैंक तय करता है।"],
   "g.otp": ["Wapas never asks for your OTP, PIN or password. Never share them with anyone.", "Wapas कभी आपका OTP, PIN या पासवर्ड नहीं माँगता। इन्हें किसी से साझा न करें।"],
   "g.how.paid_myself": ["I made the payment or approved a request myself", "भुगतान या रिक्वेस्ट मैंने ख़ुद मंज़ूर की"],
+  "g.how.forced": ["I was threatened or forced to pay (e.g. fake police, 'digital arrest')", "मुझे डरा-धमकाकर पैसे भिजवाए गए (जैसे नकली पुलिस, 'डिजिटल अरेस्ट')"],
   "g.how.shared_otp": ["I shared an OTP or PIN with someone", "मैंने किसी को OTP या PIN बताया"],
   "g.how.without_me": ["It went without me doing or sharing anything", "मेरे कुछ किए या बताए बिना गया"],
   "g.how.bank_error": ["The bank's app or system made an error", "बैंक के ऐप या सिस्टम में गड़बड़ी"],
@@ -437,12 +438,25 @@ function startHtml() {
     </div>`;
 }
 
+/* Timed user test (open the app with #study). Local only: times stay on screen, nothing is sent. */
+const STUDY = typeof location !== "undefined" && /(^|[#&?])study\b/.test(`${location.hash}${location.search}`);
+const study = { t0: 0, tFirst: 0, tPlan: 0 };
+function studyMark(key) {
+  if (!STUDY || study[key] || (key !== "t0" && !study.t0)) return;
+  study[key] = performance.now();
+  let el = document.getElementById("studyBadge");
+  if (!el) { el = document.createElement("div"); el.id = "studyBadge"; el.className = "study-badge"; el.setAttribute("role", "status"); document.body.append(el); }
+  const secs = (k) => (study[k] ? `${Math.round((study[k] - study.t0) / 1000)} s` : "…");
+  el.textContent = `Study · first step shown at ${secs("tFirst")} · full plan ready at ${secs("tPlan")}`;
+}
+
 export function renderGuide(moveFocus = false) {
   const root = $("#guideRoot");
   if (!root || !ctx) return;
   document.body.classList.toggle("guide-active", Boolean(state));
   if (!state) {
     root.innerHTML = startHtml();
+    studyMark("t0");
     const begin = (text) => {
       stopListening();
       if (!text.trim()) { $("#guideText").focus(); return; }
@@ -459,6 +473,8 @@ export function renderGuide(moveFocus = false) {
   const q = G.nextQuestion(state);
   const p = G.plan(state, nowIso());
   root.innerHTML = `${saidHtml()}${nextHtml(p)}${q ? questionHtml(q) : homeHtml(p)}${factsHtml()}`;
+  studyMark("tFirst");
+  if (!q) studyMark("tPlan");
   $("#guideRestart").onclick = () => { stopSpeaking(); setState(null, false); };
   $("#guideListen", root)?.addEventListener("click", (e) => speak(e.currentTarget.dataset.say));
   $("#guideBack", root)?.addEventListener("click", () => setState(G.undo(state)));

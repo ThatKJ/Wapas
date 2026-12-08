@@ -283,6 +283,14 @@
             <label><input type="radio" name="fault" value="bank"> <span data-i18n="q.bankFault">The bank’s app or system failed</span></label>
             <label><input type="radio" name="fault" value="unknown"> <span data-i18n="q.unsure2">I’m not sure</span></label>
           </fieldset>
+          <div class="reveal" id="qAction" hidden>
+            <label class="form-field"><span data-i18n="q.action">Which is closest? Under the 2027 rules this decides whether it counts as a fraudulent transaction.</span>
+              <select id="inAction">
+                <option value="shared_credentials" data-i18n="q.action.otp">Someone tricked me into sharing an OTP, PIN or card details</option>
+                <option value="coerced" data-i18n="q.action.forced">I was threatened or forced to pay (fake police, “digital arrest”)</option>
+                <option value="voluntary" data-i18n="q.action.paid">I sent the money or approved the request freely</option>
+              </select></label>
+          </div>
         </div>
 
         <div class="question-column question-column-wide card panel panel-pad">

@@ -676,7 +676,7 @@ export function storable(model           )          {
   return ok;
 }
 
-const FACT_KEYS = ["transactions", "bankCategory", "accountType", "holderType", "fault", "reportedToBankAt",
+const FACT_KEYS = ["transactions", "bankCategory", "accountType", "holderType", "fault", "customerAction", "reportedToBankAt",
   "reportedToNcrpAt", "ncrpAckNumber", "recoveredPaise", "compensationUsedBefore", "bankRespondedAt"]         ;
 
 /** API payload: engine facts stay top-level (the server assesses them); workspace state rides in `ws` without a second copy of the facts. */
@@ -746,7 +746,7 @@ function validTxnMeta(v         )          {
 /** Restores a model from stored case facts. Malformed or corrupt shapes are rejected. */
 export function restoreModel(stored                         )                   {
   if (!isPlainObject(stored) || !safeShape(stored) || !Array.isArray(stored.transactions) || !stored.transactions.every(validStoredTxn)) return null;
-  for (const k of ["bankCategory", "accountType", "holderType", "fault", "reportedToBankAt", "reportedToNcrpAt", "ncrpAckNumber", "bankRespondedAt"]         ) {
+  for (const k of ["bankCategory", "accountType", "holderType", "fault", "customerAction", "reportedToBankAt", "reportedToNcrpAt", "ncrpAckNumber", "bankRespondedAt"]         ) {
     if (stored[k] !== undefined && stored[k] !== null && !isText(stored[k])) return null;
   }
   if (stored.recoveredPaise !== undefined && stored.recoveredPaise !== null &&

@@ -12,9 +12,14 @@ Branch `finals-upgrade` on top of the verified submission (`e229332`). Everythin
 | Voice out (`backend/speak.py`, `POST /speak`) | 🔊 **Listen** reads "Do this now" aloud with **Amazon Polly** (Kajal neural, Hindi or Indian English; falls back to Aditi standard), behind a daily cap. With Polly off, the browser's own voice is used | Low-literacy accessibility, plus a second visible AWS AI service. Polly is on the AWS **Free plan** list; Transcribe and Textract are Paid-plan only, which is why voice *input* uses the browser |
 | WhatsApp | **Send my plan on WhatsApp**: amount, next step and top dates, with no case token. Helper link: **Share (WhatsApp, SMS…)** uses the phone's share sheet, so the one-time link never goes into a web request's query string | India-native follow-through and the helper story |
 | Infra (`infra/template.yaml`) | Bedrock model IDs moved to the APAC cross-Region inference profiles (`apac.amazon.nova-lite-v1:0`, `apac.amazon.nova-micro-v1:0`), with IAM to match. `polly:SynthesizeSpeech` added. New parameters `UnderstandEnabled` and `SpeakEnabled` (both default `0`) | **Likely cause of the earlier "Bedrock denied"**: the old IAM only allowed the bare `amazon.nova-lite-v1:0` model ARN in ap-south-1. Per the Bedrock Region table, Nova Micro, Lite and Pro are served in Mumbai **only** through the APAC geo cross-Region profile. Unverified until you run step 1 below. One more open question: the Free plan doc says "cross-region features" are not supported, but other Campus to Cloud teams report Nova Lite working from ap-south-1 |
+| RBI 4(15A) coercion rule (`engine/src/index.ts`, `backend/engine.py`, guide) | New fact `customerAction` (`shared_credentials` / `coerced` / `voluntary`). For 2027 customer-fault cases the compensation pathway now carries a 4(15A) condition. A freely approved payment shows **no** compensation amount and says the bank classifies it (76K). New guide reply "I was threatened or forced (fake police, 'digital arrest')" with a reader hint. Frozen fixtures untouched; new suites in both languages | Correctness: the old engine promised 76T money to every customer-fault case. Innovation: only tool that models coercion under the 2027 rules |
+| Privacy | Phone numbers, UPI IDs, emails, card/account numbers and IFSC codes are masked **before** the statement goes to Bedrock (`understand.redact`) | The APAC inference profile may process text outside Mumbai; identifiers never leave |
+| Abuse | API Gateway stage throttle (20 req/s, burst 40) | One client can't burn the Bedrock/Polly daily caps or Lambda concurrency |
+| Observability | `OpsDashboard` CloudWatch dashboard (API count/4xx/5xx/latency, Lambda errors/throttles/duration, DynamoDB rejected stale writes) and a `DashboardUrl` output | Something real to show for "Working AWS Build" |
+| Timed user test | `#study` timer in the guide (local only) + `docs/USER_TEST_KIT.md` | Makes the Bharat Impact evidence cheap to collect |
 | Security | `_authorize` no longer throws a 500 when someone requests an internal counter record as a case. It now returns 401 | Hardening |
 
-Tests: 174 engine tests (5 new guide suites), 14 new backend tests in `backend/test_understand.py` (validation, prompt injection, fallback, daily caps, counter isolation, Polly voice fallback), and Python/TypeScript parity unchanged.
+Tests: 179 engine tests (incl. 4 new 4(15A) tests and new guide suites), 4 new Python 4(15A) parity tests, 18 backend AI/voice tests in `backend/test_understand.py` (validation, prompt injection, fallback, daily caps, counter isolation, Polly voice fallback), and Python/TypeScript parity unchanged.
 
 ## Deploy (account owner, about 15 minutes)
 
@@ -47,6 +52,7 @@ sam deploy --template-file "$TMP/packaged.yaml" --stack-name wapas --capabilitie
 # 3. Smoke
 BASE=https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev
 curl -s $BASE/health                       # expect "understand": true, "speak": true
+aws cloudformation describe-stacks --stack-name wapas --query "Stacks[0].Outputs[?OutputKey=='DashboardUrl'].OutputValue" --output text
 curl -s -X POST $BASE/understand -H 'content-type: application/json' \
   -d '{"text":"barah hazaar le gaya, Punjab National Bank, maine code bata diya","asOf":"2026-12-17T10:00:00+05:30"}'
 python3 scripts/verify_live.py --base $BASE --report artifacts/live_aws_report.json
