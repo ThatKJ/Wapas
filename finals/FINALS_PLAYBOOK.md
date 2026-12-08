@@ -14,6 +14,10 @@ Hook to open with, because no other team has it:
 
 > "On 1 January, fifteen days from today, RBI's new rules give digital-fraud victims zero liability, or up to ₹25,000 compensation, **but only if they report to 1930 *and* their bank within 5 days.** Almost nobody knows. Wapas is that clock."
 
+Differentiator to say in the first 30 seconds of Q&A, because every other finalist can't:
+
+> **"Every team here can tell a victim to call 1930. Wapas tells you what waiting one more day costs, in rupees, from the RBI paragraph. And when the bank replies, Wapas checks the reply against what RBI says it had to contain, then fills in RBI's own compensation form."**
+
 (Verified 8 Dec: the RBI 24 Jun 2026 Amendment Directions apply to EBTs on or after **1 Jan 2027**. No deferral found. Para 76T: 85% of net loss, capped at ₹25,000, gross loss up to ₹50,000, once in a lifetime, both reports within 5 days.)
 
 ---
@@ -39,6 +43,18 @@ About 50 public "Campus to Cloud" repos exist on GitHub. The common pattern: SAM
 | **SatarkAI** (RameshwariS/SatarkAI) | Investment-scam checker plus first-hour help; Textract, Nova, Translate, Polly | "They check *before* you pay. Wapas is for *after*: the 5-day window, the bank's 45-day clock, the ombudsman." |
 | **ScamShield**, **Kagaz Saathi**, **FRAUDGRAPH** | Message/link checkers, mule graphs, alerts | Same line: prevention vs. recovery. We're the only one modelling the 2017 and 2027 liability regimes |
 | **ClaimKavach** and other "rules engine + letter" entries | IRDAI bill audit, scholarships, etc. | Deeper: per-transaction regime switch, evidence-conflict detection that shows *which* disagreement changes money, 170+ engine tests, TS↔Python parity |
+
+### What the field looks like (31 public R1 repos we could read, 8 Dec)
+
+Every entry runs on Lambda (31/31); most add DynamoDB (26), API Gateway (24) and S3 (21). 17 use Bedrock, 9 name Nova, 7 use Polly. 19 support Hindi, 12 have voice, 8 WhatsApp. 23 ship IaC, 18 have a live URL, 13 show tests, 13 describe a deterministic core. **So "serverless + Bedrock + Hindi + voice" is the baseline, not a differentiator.** Judges will see it 35 times.
+
+| What judges will see from most finalists | What only Wapas shows |
+|---|---|
+| A checker or advisor that answers a question | A **case** that runs from the first hour to the bank's reply and the compensation form |
+| "Report within the deadline" as advice | **What waiting costs:** the same facts run once per day, so the person sees "₹25,000 until 10 Dec, ₹10,000 until 16 Dec, then bank policy", each step cited |
+| A complaint letter | A **rule check of the bank's reply**: on time (76Q), reasons (76S), evidence for "your fault" (76K / 2017 para 12), and the 76Q duty to explain compensation in eligible cases |
+| A generic form or none | **RBI's own Annex II(1) compensation application**, filled, with the amount in words, who pays (76T(2)) and the 5-day credit (76T(5)) |
+| An LLM verdict | "AI reads, rules decide": the model proposes allowlisted values only; 187 engine tests, TS == Python parity, frozen holdout |
 
 **Line to use if asked about competitors:** "Most fraud tools stop at *don't get scammed* or *call 1930*. The hard part starts after the call: the bank's rules, the windows, the written complaint. That's the part nobody automates, and it's where money is actually won or lost."
 
@@ -68,13 +84,15 @@ Phone (Chrome, mic permission already granted) mirrored to the projector. Deskto
 | Time | Screen | Say |
 |---|---|---|
 | 0:00–0:20 | Wapas landing on phone | The hook from §1. Then: "Riya's ₹25,000 went last night. She's panicking, and she's more comfortable in Hindi." |
-| 0:20–0:45 | Tap **हिन्दी** → 🎙 **बोलकर बताएँ** → speak: *"कल रात SBI कस्टमर केयर बनकर किसी ने कॉल किया, मेरे खाते से पच्चीस हज़ार कट गए, मैंने कोई OTP नहीं दिया"* → **मेरी योजना दिखाएँ** | "She just talks. Before a single question, Wapas shows the one thing that matters: call 1930." Tap 🔊: Polly reads it aloud in Hindi |
-| 0:45–1:10 | Answer the questions; point at the highlighted ₹25,000, "yesterday", SBI and "without me sharing anything" | "It read the amount, the date, the bank, and that she shared no OTP. That last one decides liability. But it only *highlights*; Riya confirms. **AI reads, rules decide.** Amazon Nova on Bedrock fills gaps; it can't invent a right." |
-| 1:10–1:25 | Recovery home: dates → **Send my plan on WhatsApp** | "Her dates in plain words. And one tap sends the plan to her family on WhatsApp, because in India recovery is a family job." |
-| 1:25–2:05 | Desktop: **See a conflict change the plan** → report-time card | "Days later: Riya says she called the bank at 9:20 pm. The bank's receipt says 2 pm next day. A ₹6,000 debit sits between. Wapas runs RBI's rules both ways. If 9:20 is right, that ₹6,000 is the bank's loss, paragraph 7(i). It doesn't pick a side. It shows what each one means, and waits for her." Resolve → complaint updates |
-| 2:05–2:30 | Architecture strip (one slide or the README diagram) | "Serverless in Mumbai: API Gateway, Lambda, DynamoDB with conditional writes, private S3 that deletes evidence in a day, **Bedrock Nova** to read, **Polly** to speak. Every AI step is capped and has a fallback; the rules engine also runs offline in the browser." |
-| 2:30–2:50 | Proof slide | "170+ engine tests, 27 holdouts, 56 of 56 live checks. *[If §7 is done:]* We tested with N people: median X minutes from first message to a complete complaint." |
-| 2:50–3:00 | Close | "From 1 January, five days decide whether the money comes back. Wapas makes sure people don't lose those days. *Wapas* means *back*." |
+| 0:20–0:40 | Tap **हिन्दी** → 🎙 **बोलकर बताएँ** → speak: *"कल रात SBI कस्टमर केयर बनकर किसी ने कॉल किया, मेरे खाते से पच्चीस हज़ार कट गए, मैंने कोई OTP नहीं दिया"* → **मेरी योजना दिखाएँ** | "She just talks. Before a single question, Wapas shows the one thing that matters: call 1930." Tap 🔊: Polly reads it aloud |
+| 0:40–1:00 | Answer the questions; point at the highlighted ₹25,000, "yesterday", SBI, "without me sharing anything" | "It read the amount, the date, the bank, and that she shared no OTP. It only *highlights*; Riya confirms. **AI reads, rules decide.**" |
+| 1:00–1:25 | Recovery home → **What waiting costs** card | "This is the part nobody else shows. Same facts, only the day she tells her bank changes. Today to the 10th: all ₹25,000 back, paragraph 6(b). From the 11th: ₹10,000. From the 17th: the bank's own policy. *That's* what waiting costs." Tap **WhatsApp**: "and her family gets the plan." |
+| 1:25–2:10 | Desktop (pre-opened demo case) → **Understand bank reply** → **Fill sample reply** → **Classify** | "Two weeks later the bank writes: *'rejected, you shared the OTP.'* Most apps stop here. Wapas checks the reply against what RBI says it **had** to contain. No evidence for 'your fault': the bank must prove it, paragraph 12. And from January, if it's her fault, the bank **must** tell her about compensation, paragraph 76Q. It didn't. On her facts that's ₹15,640." Click **See the 2027 compensation form** → "One click: RBI's own Annex II form, amount in words, ready to sign." |
+| 2:10–2:30 | Architecture strip | "Serverless in Mumbai: API Gateway, Lambda, DynamoDB with conditional writes, private S3 that deletes evidence in a day, **Bedrock Nova** to read, **Polly** to speak. Every AI step is capped and has a fallback; the rules engine also runs offline in the browser." |
+| 2:30–2:48 | Proof slide | "187 engine tests, an exact Python port, a frozen holdout, 2,470 visual checks. *[If §7 is done:]* We tested with N people: median X to a complete plan." |
+| 2:48–3:00 | Close | "From 1 January, five days decide whether the money comes back. Wapas makes sure people don't lose those days, and that the bank follows the rules after. *Wapas* means *back*." |
+
+The ₹6,000 evidence-conflict moment moves to Q&A ("show me something clever"): desktop → **See a conflict change the plan**.
 
 **Rehearse to 2:45.** Hard stop at 3:00. If voice fails, type the same sentence: the reader handles it. Say "voice works on most phones; here's the typed path" and keep moving.
 
@@ -86,6 +104,10 @@ Hand over the phone: "Type or say what happened, any way you like." Reader cover
 ## 6. Q&A bank: additions for the finals
 
 0. **"What about 'digital arrest' scams? The victim paid."** RBI's 2026 directions, para 4(15A), count an approval given "under coercion or duress" as a fraudulent transaction, so the victim is in the 76N/76T compensation route, not simply "at fault". Wapas asks the question, cites the paragraph, and still never promises: the bank classifies under 76K. A payment made freely (a fake seller) is not named in 4(15A), so we show no amount there.
+
+0a. **"How do you know the bank must mention compensation?"** Para 76Q: in cases where the customer is liable (76N), the bank's response "shall include details regarding the compensation mechanism" in eligible cases. Wapas only flags that the reply doesn't mention it, and shows the paragraph. The bank still decides.
+0b. **"Isn't the reply check just keyword matching?"** Yes, on purpose. It looks for what a reply *leaves out* (a reason, evidence, compensation, the deadline) and says which rule asks for it. No model reads the bank's letter, so it can't be talked into a verdict. A false "missing" costs the person one polite follow-up question; a missed compensation costs them up to ₹25,000.
+0c. **"Why does the waiting ladder count from when the money left?"** The 2017 clock starts at the bank's alert. If we don't know when the SMS came, we use the earliest possible time, which gives the shortest window, and say so on the card. A later alert can only give more time.
 
 The 50 core answers are in `wapas/submission/final-package/06_JUDGE_Q_AND_A.md`. New ones:
 
@@ -132,7 +154,7 @@ Optional extra if anyone has a contact: a 10-minute call with a college or distr
 | **8–9 Dec** | Review and merge `finals-upgrade`. Account owner runs the Bedrock/Polly checks and deploys (`docs/FINALS_UPGRADE_DEPLOY.md`). Re-run `verify_live.py`. Ask the Techfest **Doubt** section if Bedrock needs a Paid plan | Lead + AWS owner |
 | 9–10 Dec | Rehearse the §5 script 5 times with a stopwatch. Record a **backup video** of the same flow on the deployed URL | Speaker + driver |
 | 10–13 Dec | Timed user test (§7). Update the proof slide | Two members |
-| 11 Dec | ~~Legal check 4(15A)~~ done and built (§10.1). Rehearse the "digital arrest" line in Q&A | Rules owner |
+| 11 Dec | ~~Legal check 4(15A)~~ done and built (§10.1). Rehearse the "digital arrest" line, and Q&A 0a–0c (reply check, waiting ladder) | Rules owner |
 | 12–14 Dec | Polish: phone hotspot plan, mic permission, Chrome on the demo phone, printed synthetic case cards, one-slide architecture, one-slide proof | Everyone |
 | 15 Dec | Freeze. No deploys after this. Budget alert confirmed. URL checked from mobile data | AWS owner |
 | 16 Dec | Travel. Two full rehearsals at the venue if possible. Check `/health` that night | Everyone |

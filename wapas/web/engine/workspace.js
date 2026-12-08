@@ -25,7 +25,7 @@ export const CASE_FIELDS              = ["reportedToBankAt", "reportedToNcrpAt",
                                                                                   
                                                                                                
                                                                                          
-                                                                            
+                                                                                             
 
                             
        
@@ -544,6 +544,77 @@ export function twinFacts(facts           , c              , asOf        )      
   return { facts: f, asOf: at, shiftedYears };
 }
 
+/* ───────────────────────── what waiting costs ───────────────────────── */
+
+                           
+                                                                                            
+                                                                  
+                                                                                                     
+                                                                                          
+               
+ 
+                              
+                                                                      
+                                                                                                                                           
+ 
+
+const addDays = (date        , n        ) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+/** What the rules point back to the customer for one assessment. Supportive pathways only;
+ *  a compensation pathway with a failed condition (e.g. a missed window) counts as nothing. */
+export function moneyBack(a            , facts           )                                        {
+  const byTxn = new Map(facts.transactions.map(t => [t.id, t.amountPaise]));
+  const live = (p                                ) => p.status === "likely";
+  let back = 0; const covered = new Set        (); let basis                    = "none"; let cite = "";
+  for (const p of a.pathways.filter(p => p.kind === "zero_liability" && live(p))) {
+    for (const id of p.txnIds) if (!covered.has(id)) { covered.add(id); back += byTxn.get(id) ?? 0; }
+    basis = "zero_liability"; cite ||= p.cite;
+  }
+  for (const p of a.pathways.filter(p => p.kind === "limited_liability" && live(p) && p.amountPaise !== undefined)) {
+    const ids = p.txnIds.filter(id => !covered.has(id));
+    if (!ids.length) continue;
+    ids.forEach(id => covered.add(id));
+    back += Math.max(0, ids.reduce((s, id) => s + (byTxn.get(id) ?? 0), 0) - (p.amountPaise ?? 0));
+    if (basis === "none") { basis = "limited_liability"; cite = p.cite; }
+  }
+  const comp = a.pathways.find(p => p.kind === "compensation" && (p.status === "likely" || p.status === "conditional")
+    && p.amountPaise !== undefined && !p.conditions.some(c => c.met === false));
+  if (comp && !covered.size) { back += comp.amountPaise ; basis = "compensation"; cite = comp.cite; }
+  if (basis === "none") {
+    const policy = a.pathways.find(p => p.kind === "bank_policy" && p.status === "likely");
+    if (policy) return { backPaise: null, basis: "bank_policy", cite: policy.cite };
+  }
+  return { backPaise: back, basis, cite };
+}
+
+/** "What waiting costs": the same case, reported today, tomorrow, … Only the report dates that
+ *  are still missing move. Returns null when nothing changes with the date (or nothing is pending). */
+export function waitingCost(facts           , asOf        , horizonDays = 10)                     {
+  if (!facts.transactions.length || facts.fault === "unknown") return null;
+  const pending                      = [];
+  if (!facts.reportedToBankAt) pending.push("bank");
+  if (!facts.reportedToNcrpAt) pending.push("ncrp");
+  const start = dayOffset(facts, asOf);
+  const today = istDate(asOf);
+  if (!pending.length || start === null || !today) return null;
+  const totalPaise = facts.transactions.reduce((s, t) => s + t.amountPaise, 0);
+  const assumedAlert = facts.transactions.some(t => !t.bankAlertAt);
+  const steps             = [];
+  for (let i = 0; i <= horizonDays; i++) {
+    const day = start + i;
+    const date = addDays(today, i);
+    const twin = twinFacts(facts, { ...(pending.includes("bank") ? { bankReportDay: day } : {}), ...(pending.includes("ncrp") ? { ncrpReportDay: day } : {}), ...(assumedAlert ? { alertAvailable: true } : {}) }, asOf).facts;
+    const v = moneyBack(assess(twin, `${date}T23:00:00+05:30`), twin);
+    const last = steps[steps.length - 1];
+    if (last && last.backPaise === v.backPaise && last.basis === v.basis) { last.toDate = date; continue; }
+    if (last && !last.toDate) last.toDate = addDays(date, -1);
+    steps.push({ fromDate: date, toDate: date, ...v });
+  }
+  if (steps.length < 2) return null;
+  steps[steps.length - 1].toDate = null;
+  return { pending, totalPaise, steps, assumedAlert };
+}
+
 /* ───────────────────────── appeal studio ───────────────────────── */
 
                                
@@ -575,7 +646,75 @@ export function verifiedCitations(a            , kind           , facts         
   return [...cites];
 }
 
+/* Indian-system amount in words, for the Annex II(1) "amount in words" line. */
+const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const two = (n        ) => n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? `-${ONES[n % 10]}` : ""}`;
+const three = (n        ) => [Math.floor(n / 100) ? `${ONES[Math.floor(n / 100)]} hundred` : "", n % 100 ? two(n % 100) : ""].filter(Boolean).join(" ");
+export function rupeesInWords(paise        )         {
+  const r = Math.floor(Math.max(0, paise) / 100); const ps = Math.max(0, paise) % 100;
+  const parts = [[Math.floor(r / 1e7), "crore"], [Math.floor(r / 1e5) % 100, "lakh"], [Math.floor(r / 1000) % 100, "thousand"]]         ;
+  const words = [...parts.filter(([n]) => n).map(([n, u]) => `${n >= 100 ? three(n) : two(n)} ${u}`), r % 1000 ? three(r % 1000) : ""].filter(Boolean).join(" ");
+  return `Rupees ${words || (ps ? "" : "zero")}${ps ? `${words ? " and " : ""}${two(ps)} paise` : ""} only`;
+}
+
+const COMP_FORM_CITES = [
+  "RBI RBC (CB) 3rd Amendment Directions 2026, para 76T(1) (85% of net loss, up to ₹25,000; once in a lifetime; report to the bank and 1930/NCRP within 5 calendar days)",
+  "Para 76T(2) (funding: RBI 65%, your bank 10%, the receiving bank 10%; cross-border: RBI 65%, your bank 20%)",
+  "Para 76T(4)–(5) and Annex II(1) (application form; the bank credits you within 5 calendar days of receiving it)",
+  "Para 76Q (in eligible cases the bank's response must include details of the compensation mechanism)",
+];
+
+/** The compensation pathway when it can still pay: live status, an amount, and no failed condition. */
+export function compensationClaim(a            )                 {
+  return a.pathways.find(p => p.kind === "compensation" && (p.status === "likely" || p.status === "conditional")
+    && p.amountPaise !== undefined && !p.conditions.some(c => c.met === false)) ?? null;
+}
+
+function compensationDraft(ctx              )        {
+  const { model, assessment: a, lang, today } = ctx;
+  const f = model.facts; const hi = lang === "hi";
+  const L = (en        , h        ) => hi ? h : en;
+  const p = compensationClaim(a);
+  let appropriate = true; let reason                    ;
+  if (!f.reportedToBankAt) { appropriate = false; reason = "needs_bank_report"; }
+  if (!p) { appropriate = false; reason = reason ?? "not_eligible_comp"; }
+  const amount = p?.amountPaise ?? 0;
+  const total = f.transactions.reduce((s, t) => s + t.amountPaise, 0);
+  const net = Math.max(0, total - (f.recoveredPaise ?? 0));
+  const cross = f.transactions.some(t => t.crossBorder === true);
+  const blank = "____________";
+  const unknown = (p?.conditions ?? []).filter(c => c.met === null).map(c => `- ${c.text}`);
+  const lines = [
+    L("To,", "प्रति,"), L("The Branch Manager,", "शाखा प्रबंधक,"), L("[Bank name], [Branch]", "[बैंक का नाम], [शाखा]"), "",
+    `${L("Date", "दिनांक")}: ${today}`, "",
+    `${L("Subject", "विषय")}: ${L("Application for Compensation for Small Value Fraudulent Electronic Banking Transactions", "छोटी राशि के धोखाधड़ी वाले इलेक्ट्रॉनिक बैंकिंग लेनदेन के लिए मुआवज़े का आवेदन")}`, "",
+    L("Sir/Madam,", "महोदय/महोदया,"), "",
+    `1. ${L("I have reported the fraudulent electronic banking transaction(s) on the National Cybercrime Reporting Portal / 1930, vide complaint/reference number", "मैंने धोखाधड़ी वाले इलेक्ट्रॉनिक बैंकिंग लेनदेन की रिपोर्ट राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल / 1930 पर की है, शिकायत/संदर्भ संख्या")} ${f.ncrpAckNumber || blank} ${L("(copy enclosed), relating to my account/card number", "(प्रति संलग्न), मेरे खाता/कार्ड संख्या")} ${blank}${L(".", " से संबंधित।")}`,
+    `2. ${L("I declare that compensation under this mechanism is available only once, and that I have not availed of it before from any bank.", "मैं घोषणा करता/करती हूँ कि इस व्यवस्था के तहत मुआवज़ा केवल एक बार मिलता है, और मैंने पहले किसी भी बैंक से इसका लाभ नहीं लिया है।")}`,
+    `3. ${L("As advised by the bank vide its communication dated", "बैंक के दिनांक")} ${blank}${L(", I request that compensation of", " के पत्र के अनुसार, मेरा अनुरोध है कि")} ${money(amount)} (${rupeesInWords(amount)}) ${L("be credited to my account.", "का मुआवज़ा मेरे खाते में जमा किया जाए।")}`,
+    `4. ${L("I undertake to refund the compensation if my claim is found to be false or if I have availed of compensation before.", "यदि मेरा दावा झूठा पाया जाए या मैंने पहले मुआवज़ा लिया हो, तो मैं मुआवज़ा लौटाने का वचन देता/देती हूँ।")}`,
+    `5. ${L("I authorise the bank to debit from my account any excess compensation if an amount is later recovered and credited to my account.", "यदि बाद में कोई राशि वसूल होकर मेरे खाते में आती है, तो मैं बैंक को अतिरिक्त मुआवज़ा मेरे खाते से काटने के लिए अधिकृत करता/करती हूँ।")}`,
+    "", L("Yours faithfully,", "भवदीय,"), "",
+    `${L("Signature", "हस्ताक्षर")}: ${blank}`, `${L("Name", "नाम")}: ${blank}`,
+    `${L("Unique Customer Identification Code (UCIC)", "यूनिक कस्टमर आइडेंटिफिकेशन कोड (UCIC)")}: ${blank}`,
+    `${L("Address", "पता")}: ${blank}`, `${L("Contact number", "संपर्क नंबर")}: ${blank}`, `${L("Email", "ईमेल")}: ${blank}`, "",
+    `${L("Enclosure", "संलग्नक")}: ${L("Copy of the NCRP / 1930 complaint.", "NCRP / 1930 शिकायत की प्रति।")}`, "",
+    "────────",
+    L("Notes for you (remove before submitting):", "आपके लिए नोट (जमा करने से पहले हटा दें):"),
+    `- ${L("Amount", "राशि")}: ${L("85% of your net loss of", "आपके शुद्ध नुकसान")} ${money(net)}${L(", capped at ₹25,000 (para 76T(1)). Gross loss must be at most ₹50,000.", " का 85%, अधिकतम ₹25,000 (पैरा 76T(1))। कुल नुकसान ₹50,000 से अधिक नहीं होना चाहिए।")}`,
+    `- ${L("Reported to the bank", "बैंक को सूचना")}: ${when(f.reportedToBankAt)} · ${L("1930 / NCRP", "1930 / NCRP")}: ${when(f.reportedToNcrpAt)} ${L("(each must be within 5 calendar days of the transaction; para 76T(1))", "(दोनों लेनदेन के 5 कैलेंडर दिनों के भीतर होने चाहिए; पैरा 76T(1))")}`,
+    `- ${L("The bank gives you this form when it finds the claim bona fide (para 76T(4)), and credits you within 5 calendar days of receiving it (para 76T(5)).", "दावा सही पाए जाने पर बैंक यह फ़ॉर्म देता है (पैरा 76T(4)), और इसे पाने के 5 कैलेंडर दिनों में राशि जमा करता है (पैरा 76T(5))।")}`,
+    `- ${L("Who pays", "भुगतान कौन करता है")}: ${cross ? L("RBI 65%, your bank 20% (cross-border; para 76T(2)).", "RBI 65%, आपका बैंक 20% (सीमा-पार; पैरा 76T(2))।") : L("RBI 65%, your bank 10%, the receiving bank 10% (para 76T(2)).", "RBI 65%, आपका बैंक 10%, पैसा पाने वाला बैंक 10% (पैरा 76T(2))।")}`,
+    `- ${L("If money is recovered later, the compensation is recalculated (para 76T(3)).", "बाद में पैसा वसूल होने पर मुआवज़े की दोबारा गणना होती है (पैरा 76T(3))।")}`,
+    ...(unknown.length ? [L("- Still to confirm:", "- अभी पुष्टि करनी है:"), ...unknown] : []),
+    `- ${L("Wapas follows the structure of Annex II(1). If the bank hands you its own copy, use that. Not legal advice; the bank decides.", "Wapas ने Annex II(1) का ढाँचा अपनाया है। यदि बैंक अपना फ़ॉर्म दे, तो वही भरें। यह कानूनी सलाह नहीं है; निर्णय बैंक का है।")}`,
+  ];
+  return { kind: "compensation", text: lines.join("\n"), appropriate, reason, citations: p ? COMP_FORM_CITES : [] };
+}
+
 export function buildDraft(kind           , ctx              )        {
+  if (kind === "compensation") return compensationDraft(ctx);
   const { model, assessment: a, contradictions, lang, today } = ctx;
   const f = model.facts;
   const hi = lang === "hi";
@@ -607,7 +746,7 @@ export function buildDraft(kind           , ctx              )        {
       reasons: L("Request for written reasons and supporting details", "लिखित कारण और सहायक विवरण का अनुरोध"),
       rejection: L("Response to the rejection of my complaint", "मेरी शिकायत अस्वीकार किए जाने पर जवाब"),
       ombudsman: L("Complaint to the RBI Integrated Ombudsman (draft)", "RBI एकीकृत लोकपाल को शिकायत (मसौदा)"),
-    }                             )[kind]}`,
+    }                          )[kind]}`,
     "",
   ];
   const to = kind === "ombudsman"

@@ -1,6 +1,7 @@
 // Guided recovery screen. All decisions come from engine/guide.ts (deterministic) and the
 // engine itself; this file renders the plan, the current question and the recovery home.
 import * as G from "./engine/guide.js";
+import { waitingCost } from "./engine/workspace.js";
 import { continueFromGuide, actionTitle, actionDesc } from "./workspace.js";
 
 const KEY = "wapas-guide";          // sessionStorage: this tab only
@@ -136,6 +137,18 @@ const S = {
   "g.dayLeft": ["1 day left", "1 दिन बाकी"],
   "g.today": ["Due today", "आज ही"],
   "g.nextDate": ["Next deadline", "अगली समय-सीमा"],
+  "g.wait.title": ["What waiting costs", "देर करने की कीमत"],
+  "g.wait.bank": ["Same facts. Only the day you tell your bank changes.", "वही तथ्य। सिर्फ़ बैंक को बताने का दिन बदलता है।"],
+  "g.wait.ncrp": ["Same facts. Only the day you report to 1930 changes.", "वही तथ्य। सिर्फ़ 1930 पर रिपोर्ट का दिन बदलता है।"],
+  "g.wait.both": ["Same facts. Only the day you tell your bank and 1930 changes.", "वही तथ्य। सिर्फ़ बैंक और 1930 को बताने का दिन बदलता है।"],
+  "g.wait.today": ["Today", "आज"], "g.wait.from": ["From {d}", "{d} से"], "g.wait.to": ["{a} to {b}", "{a} से {b}"],
+  "g.wait.zero_liability": ["{a} back · full amount", "{a} वापस · पूरी राशि"],
+  "g.wait.limited_liability": ["{a} back · your share is capped", "{a} वापस · आपका हिस्सा सीमित"],
+  "g.wait.compensation": ["up to {a} compensation", "{a} तक मुआवज़ा"],
+  "g.wait.bank_policy": ["your bank's own policy decides", "बैंक की अपनी नीति तय करेगी"],
+  "g.wait.none": ["nothing under these rules", "इन नियमों में कुछ नहीं"],
+  "g.wait.alert": ["No bank SMS time given, so we count from when the money left (the strictest start).", "बैंक SMS का समय नहीं दिया, इसलिए पैसा जाने के समय से गिना है (सबसे सख़्त शुरुआत)।"],
+  "g.wait.foot": ["Worked out by the rules from your answers. The bank decides.", "आपके जवाबों से नियमों द्वारा गणना। निर्णय बैंक का है।"],
   "g.atStake": ["Money taken", "गई रकम"],
   "g.noAmount": ["Add the amount to see what is at stake.", "दाँव पर क्या है, देखने के लिए रकम जोड़ें।"],
   "g.sent": ["Nothing is sent to your bank or anyone else unless you do it.", "जब तक आप ख़ुद न करें, बैंक या किसी को कुछ नहीं भेजा जाता।"],
@@ -376,6 +389,28 @@ function factsHtml() {
 
 const daysUntil = (due) => Math.round((Date.parse(`${due.slice(0, 10)}T00:00:00Z`) - Date.parse(`${nowIso().slice(0, 10)}T00:00:00Z`)) / 86400000);
 
+function waitHtml(p) {
+  const w = waitingCost(p.model.facts, nowIso());
+  if (!w) return "";
+  const todayD = nowIso().slice(0, 10);
+  const label = (st, i) => {
+    const from = st.fromDate === todayD ? s("g.wait.today") : fmtDate(st.fromDate);
+    if (!st.toDate) return s("g.wait.from", { d: fmtDate(st.fromDate) });
+    return st.toDate === st.fromDate ? from : s("g.wait.to", { a: from, b: fmtDate(st.toDate) });
+  };
+  const max = Math.max(1, ...w.steps.map((x) => x.backPaise ?? 0));
+  const rows = w.steps.map((st, i) => {
+    const pct = st.backPaise === null ? 0 : Math.round((st.backPaise / max) * 100);
+    const what = s(`g.wait.${st.basis}`, { a: money(st.backPaise ?? 0) });
+    return `<li class="wait-row${i === 0 ? " now" : ""}${st.backPaise === null ? " policy" : ""}"><span class="wait-when">${esc(label(st, i))}</span>
+      <span class="wait-bar" aria-hidden="true"><i style="width:${st.backPaise === null ? 100 : Math.max(pct, st.backPaise ? 4 : 0)}%"></i></span>
+      <b class="wait-what">${esc(what)}</b>${st.cite ? `<small>${esc(st.cite.replace(/^RBI RBC \(CB\) 3rd Amendment Directions 2026, /, "RBI 2026 Directions, ").replace(/^RBI circular 2017 \([^)]*\), /, "RBI 2017 circular, "))}</small>` : ""}</li>`;
+  }).join("");
+  const lede = w.pending.length === 2 ? "g.wait.both" : w.pending[0] === "ncrp" ? "g.wait.ncrp" : "g.wait.bank";
+  return `<div class="tile tile-wait s-6"><h3>${esc(s("g.wait.title"))}</h3><p class="hint">${esc(s(lede))}</p>
+    <ol class="wait-ladder">${rows}</ol><p class="tile-note">${esc(s("g.wait.foot"))}${w.assumedAlert ? ` ${esc(s("g.wait.alert"))}` : ""}</p></div>`;
+}
+
 function homeHtml(p) {
   const a = state.answers;
   const pending = p.actions.filter((x) => x !== p.next && ["now", "clarify", "evidence", "parallel", "waiting"].includes(x.cls));
@@ -407,6 +442,7 @@ function homeHtml(p) {
     <div class="bento home-bento">
       <div class="tile tile-yellow s-2">${money_}</div>
       <div class="tile tile-pink s-4${a.when === null ? " guide-find" : ""}">${clock}</div>
+      ${waitHtml(p)}
       <div class="tile tile-blue s-3"><h3>${esc(s("g.dates"))}</h3>
         ${dates.length ? `<ul class="guide-dates">${dates.map((d) => `<li><b>${esc(fmtDate(d.dueDate))}</b><span>${esc(dateLabel(d))}</span></li>`).join("")}</ul>` : `<p class="hint">${esc(s("g.noDates"))}</p>`}</div>
       <div class="tile tile-olive s-3"><h3>${esc(s("g.todo"))}</h3>

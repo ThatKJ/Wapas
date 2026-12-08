@@ -15,7 +15,9 @@ const has = (text        , words          ) => words.some(w => text.includes(w))
 function deadline(facts           , asOf        )                                       {
   const result = assess(facts, asOf);
   const today = istDate(asOf) ?? asOf.slice(0, 10);
-  const candidates = result.deadlines.filter(d => /response|resolution|bank/.test(d.id));
+  // Only the bank's own deadlines (76Q response / 2017 para 10 resolution). The customer's
+  // "report to the bank" deadline is not the bank's, so passing it is not bank silence.
+  const candidates = result.deadlines.filter(d => /bank_response|resolution/.test(d.id));
   const past = candidates.find(d => d.dueDate && today > d.dueDate);
   const chosen = past ?? candidates.find(d => d.dueDate);
   const regime = result.regimes.map(r => r.regime).includes("R2017") ? "R2017" : "R2027";
@@ -57,4 +59,39 @@ export function classifyBankReply(text        , facts           , asOf        ) 
     "Do not send this reply to a language model for a decision; treat it as evidence.",
     "Enter the bank's date and reasons manually, then re-run the timeline.",
   ] };
+}
+
+/* ───────── rule check of the bank's reply (what the reply was required to contain) ───────── */
+const CITE_76S = "RBI RBC (CB) 3rd Amendment Directions 2026, para 76S";
+const CITE_76K = "RBI RBC (CB) 3rd Amendment Directions 2026, para 76K";
+const CITE_76Q = "RBI RBC (CB) 3rd Amendment Directions 2026, para 76Q";
+const CITE_2017_PROOF = "RBI circular DBR.No.Leg.BC.78/09.07.005/2017-18, para 12";
+const COMP_WORDS = ["compensation", "76t", "annex ii", "मुआवज", "क्षतिपूर्ति"];
+const EVIDENCE_WORDS = ["evidence", "log", "proof", "device", "ip address", "record", "सबूत", "प्रमाण", "रिकॉर्ड"];
+
+                                                                                                                                                                            
+
+/** Checks a written bank reply against what the rules say it must contain. Rule-only; the bank still decides. */
+export function auditBankReply(text        , facts           , asOf        , receivedOn                ) {
+  const low = (text || "").toLowerCase();
+  const cls = classifyBankReply(text, facts, asOf).class;
+  const checks               = [];
+  if (low.trim()) {
+    const result = assess(facts, asOf);
+    const r2027 = result.regimes.some(r => r.regime === "R2027") && facts.bankCategory === "commercial";
+    const rejected = cls.startsWith("REJECTED");
+    const due = result.deadlines.find(d => /bank_response|resolution/.test(d.id) && d.dueDate);
+    const got = (receivedOn || "").slice(0, 10) || (istDate(asOf) ?? asOf.slice(0, 10));
+    if (due) checks.push({ id: "on_time", status: got > due.dueDate ? "late" : "ok", cite: due.cite, due: due.dueDate });
+    if (!r2027 && result.regimes.some(r => r.regime === "R2017") && cls === "REJECTED_NEGLIGENCE")
+      checks.push({ id: "evidence", status: has(low, EVIDENCE_WORDS) ? "ok" : "missing", cite: CITE_2017_PROOF });
+    if (r2027 && rejected) {
+      checks.push({ id: "reasons", status: has(low, REASON) ? "ok" : "missing", cite: CITE_76S });
+      if (cls === "REJECTED_NEGLIGENCE") checks.push({ id: "evidence", status: has(low, EVIDENCE_WORDS) ? "ok" : "missing", cite: CITE_76K });
+      const comp = result.pathways.find(p => p.kind === "compensation" && (p.status === "likely" || p.status === "conditional")
+        && p.amountPaise !== undefined && !p.conditions.some(c => c.met === false));
+      if (comp) checks.push({ id: "compensation", status: has(low, COMP_WORDS) ? "ok" : "missing", cite: CITE_76Q, amountPaise: comp.amountPaise });
+    }
+  }
+  return { class: cls, checks, gaps: checks.filter(c => c.status !== "ok").length, bank_decides: true };
 }

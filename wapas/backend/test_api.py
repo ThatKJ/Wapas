@@ -126,7 +126,12 @@ class ApiTest(unittest.TestCase):
                                   {"text": "We reject the claim because the OTP was shared.", "asOf": AS_OF}, auth)
         self.assertEqual(status, 200)
         self.assertEqual(reply["class"], "REJECTED_NEGLIGENCE")
-        status, silent = app.route("POST", f"/cases/{case_id}/bank-reply", {"text": "", "asOf": AS_OF}, auth)
+        # Silence is judged only against the bank's own 45-day deadline (76Q; 26 Feb here),
+        # not the customer's report-to-bank deadline.
+        status, waiting = app.route("POST", f"/cases/{case_id}/bank-reply", {"text": "", "asOf": AS_OF}, auth)
+        self.assertEqual(status, 200)
+        self.assertEqual(waiting["class"], "NO_REPLY_YET")
+        status, silent = app.route("POST", f"/cases/{case_id}/bank-reply", {"text": "", "asOf": "2027-02-27T09:00:00+05:30"}, auth)
         self.assertEqual(status, 200)
         self.assertEqual(silent["class"], "SILENT_PAST_DEADLINE")
         audio = base64.b64encode(b"SAMPLE-AUDIO").decode()

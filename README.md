@@ -10,7 +10,7 @@
 
 Team **CaffeineComplete** · Campus to Cloud Hackathon, AWS × Techfest, IIT Bombay · Finals, 17 Dec 2026
 
-`Serverless on AWS (ap-south-1)` · `Deterministic RBI rule engine` · `Amazon Bedrock + Polly` · `English / हिन्दी` · `179 engine tests + Python parity`
+`Serverless on AWS (ap-south-1)` · `Deterministic RBI rule engine` · `Amazon Bedrock + Polly` · `English / हिन्दी` · `187 engine tests + Python parity`
 
 </div>
 
@@ -45,6 +45,41 @@ India recorded **12.64 lakh UPI fraud incidents (₹981 crore) in FY25** (Lok Sa
 
 **Wapas never promises a refund. The bank decides.** Wapas makes sure people don't lose the days that decide it.
 
+## Three things only Wapas does
+
+Most fraud tools stop at "call 1930 and complain". Wapas turns the RBI rules into **money and dates for this one case**, and then **checks the bank's own reply against the rules**.
+
+### 1. What waiting costs, in rupees, by date
+
+The same facts go through the engine once for every day you might report. Only the missing report dates move. You see exactly when the money the rules point back to you drops.
+
+<p align="center"><img src="wapas/artifacts/release/finals-waiting-cost-desktop.png" alt="What waiting costs: report today to 10 Dec and ₹25,000 comes back in full (para 6(b)); 11 to 16 Dec, ₹10,000 back with your share capped (para 7(ii)); from 17 Dec the bank's own policy decides (para 7(iii))" width="92%" /></p>
+
+Under the 2027 rules the ladder becomes: "report to the bank **and** 1930 by day 5 → up to ₹X compensation; day 6 → nothing" (para 76T(1)). If no bank SMS time is known, Wapas counts from when the money left, the strictest start, and says so.
+
+### 2. A rule check of the bank's reply
+
+Paste what the bank wrote. Wapas checks the reply against what the rules say it **had to contain**:
+
+| Check | Rule |
+|---|---|
+| Replied in time | 45 days, para 76Q (2017: 90 days, para 10) |
+| Gave a reason with supporting details | para 76S |
+| Showed evidence for "your fault" | The bank must prove customer liability: para 76K (2017: para 12) |
+| **Told you about compensation** | In eligible customer-fault cases the reply **must** include the compensation mechanism: para 76Q |
+
+<p align="center"><img src="wapas/artifacts/release/finals-reply-check-desktop.png" alt="Rule check of a bank reply 'We reject the claim because the OTP was shared': no evidence for 'your fault' (para 12); for the same case from 1 Jan 2027, the reply says nothing about compensation of up to ₹15,640 (para 76Q)" width="62%" /></p>
+
+A bank that writes "you shared the OTP, claim rejected" and stays silent about the ₹15,640 compensation has left out something the rules require. Wapas shows that, with the paragraph, in one screen. For a case that falls under the 2017 rules today, the 2027 checks appear in a separate, clearly labelled what-if.
+
+### 3. The RBI compensation application, filled in
+
+One click from that check opens the **Annex II(1) application** for 76T compensation, in the order RBI prescribes: the NCRP number, the once-in-a-lifetime declaration, the amount **in figures and in words** (Indian numbering), the refund undertaking, the debit authority and the UCIC field. The notes explain who pays (RBI 65%, your bank 10%, the receiving bank 10%, para 76T(2)) and that the bank must credit you within 5 calendar days of receiving the form (para 76T(5)). English and हिन्दी.
+
+<p align="center"><img src="wapas/artifacts/release/finals-compensation-form-desktop.png" alt="Compensation application draft in the Annex II(1) order, labelled as a 2027 what-if for a case under the 2017 rules" width="92%" /></p>
+
+All three come from the same deterministic engine: no model call, the same answer every time, and parity-tested in TypeScript and Python (bank-reply check).
+
 ## "AI reads, rules decide"
 
 ```mermaid
@@ -58,12 +93,16 @@ flowchart LR
   E --> O["Next step · deadlines · rights with citations · complaint"]
 ```
 
-The model can only **propose** an amount, a date, a bank, how it happened and the number of debits. The server and the browser both drop anything outside an allowlist, and Bedrock never overrides what the rules already read. Liability, eligibility and deadlines are computed **only** from facts the person confirmed, by a deterministic engine with 179 tests and an exact Python port. If Bedrock is off or fails, the rules path still works, end to end.
+The model can only **propose** an amount, a date, a bank, how it happened and the number of debits. The server and the browser both drop anything outside an allowlist, and Bedrock never overrides what the rules already read. Liability, eligibility and deadlines are computed **only** from facts the person confirmed, by a deterministic engine with 187 tests and an exact Python port. If Bedrock is off or fails, the rules path still works, end to end.
 
 ## New for the finals
 
 | | What | Why it matters |
 |---|---|---|
+| ⏳ | **What waiting costs.** A per-day ladder of what the rules point back to you if you report today, tomorrow, … with the paragraph for each step | Turns "5-day window" into rupees and dates; nobody else computes this |
+| 🔍 | **Rule check of the bank's reply:** on time (76Q / para 10), reasons (76S), evidence for "your fault" (76K / para 12), and **compensation disclosure (76Q)** | Catches a bank that rejects without mentioning money the customer can still claim |
+| 📝 | **Annex II(1) compensation application**, filled from confirmed facts, amount in figures and words, who pays (76T(2)), 5-day credit (76T(5)) | Ends the journey in the exact form RBI prescribes |
+| 🐞 | **Fixed: "bank is silent" fired too early.** The check compared today with the *customer's* report-to-bank deadline instead of the bank's 45-day deadline, so it could advise the Ombudsman weeks early | Correctness on the advice that matters most after a rejection |
 | ⚖️ | **RBI 2026 para 4(15A), coercion and "digital arrest."** The 2026 directions count a payment approved *under coercion or duress*, and credentials obtained *by fraud*, as fraudulent transactions. Those are eligible for 76T compensation. Wapas now asks *how* it happened, cites 4(15A), and **never shows a compensation amount for a payment approved freely** (that case isn't named in 4(15A), so the bank classifies it under 76K) | Correctness: the earlier engine promised compensation to every at-fault case. Innovation: no other entry models coercion under the 2027 rules |
 | 🎙 | **Speak in Hindi or English.** Voice input; the text stays editable | People who can't type comfortably can just talk |
 | 🧠 | **Amazon Bedrock (Nova Micro)** fills only what the rules couldn't read, from allowlisted values. Daily cap, safe fallback | A visible AWS AI step that cannot invent a right |
@@ -120,6 +159,7 @@ Wapas doesn't choose which evidence is true. It shows both consequences, waits f
 | A generic "call 1930" checklist | Same advice for everyone | Computes *your* liability and *your* deadlines from RBI paragraphs, per transaction |
 | General chatbot | Flexible conversation | Deterministic, repeatable outcomes from confirmed facts; raw text never decides rights |
 | Complaint generator | A letter, fast | Withholds material claims while facts conflict, then updates the plan and audit history |
+| "Complain to your bank" advice | Starts the process | Checks the bank's *reply* against what RBI requires it to say, then fills the RBI compensation form |
 
 The innovation is not "more AI." It is a controlled chain from uncertain evidence to a reproducible, cited outcome.
 
@@ -163,10 +203,12 @@ These are release checks, not estimates or real-world recovery outcomes.
 
 | Scope | Result | Evidence |
 |---|---:|---|
-| Engine tests (TypeScript), incl. RBI 4(15A) and guide reader | **179 / 179** | `npm test` |
+| Engine tests (TypeScript), incl. RBI 4(15A), guide reader, waiting-cost ladder, compensation form, reply check | **187 / 187** | `npm test` |
+| Bank-reply classifier and rule check, TypeScript == Python on 17 fixtures | **6 / 6 suites** | `python3 backend/test_bank_reply.py` |
+| API, auth, storage, uploads, hygiene | **59 / 59** | `npm run test:api` |
 | Python port parity, fixtures and 10,000 invariants | **12 / 12 suites** (digest-pinned) | `python3 backend/test_engine.py` |
 | AI reader + voice (validation, injection, redaction, caps, fallbacks) | **18 / 18** | `python3 backend/test_understand.py` |
-| Browser journey, UI audit, workspace and guide journeys | **0 issues** | `npm run verify:all` |
+| Browser journey, UI audit, workspace and guide journeys, plain-language targets | **0 issues · 30 / 30** | `npm run verify:all` |
 | Visual regression (layout, overlap, overflow, contrast) | **2,470 assertions, 0 issues** | [`visual_regression.json`](wapas/artifacts/visual_regression.json) |
 | Live API, security and static host (R1 deploy) | **56 / 56** | [Live report](wapas/artifacts/live_aws_report.json) |
 | Real DynamoDB concurrency (R1 deploy) | **16 / 16** simultaneous PATCHes retained | [Production evidence](wapas/artifacts/deploy/2026-11-30-production-verification.json) |
@@ -203,6 +245,8 @@ Open <http://127.0.0.1:8766/> (add `#study` for the user-test timer). See the [s
 - RBI's text doesn't say expressly whether a coerced or deceived customer gets zero liability. Wapas shows the 76N/76T route and doesn't claim more. A freely approved payment gets no amount.
 - The guided reader covers one payment at a time; multiple debits are flagged, not merged.
 - The 76T compensation scheme covers losses up to one year after 1 Jan 2027.
+- The reply check reads words, not meaning: it flags what a reply *does not mention*. The bank's reply may be right; the check only says what the rules require it to contain.
+- The waiting-cost ladder assumes the alert came when the money left if no SMS time is known. A later alert can only give more time.
 - Paragraph numbers are verified for commercial banks; other bank types are labelled accordingly.
 - Wapas can't authenticate evidence, freeze funds, guarantee recovery or decide liability.
 
