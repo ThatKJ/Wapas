@@ -1360,7 +1360,7 @@ function auditHtml(last, a) {
   };
   return `<div class="ck-audit"><h3>${esc(s("ck.title"))} <span class="ws-status ${audit.gaps ? "bk-REJECTED_NO_REASON" : "bk-RESOLVED"}">${esc(audit.gaps === 1 ? s("ck.gap1") : audit.gaps ? s("ck.gaps", { n: audit.gaps }) : s("ck.clean"))}</span></h3>
     <p class="hint">${esc(s("ck.lede"))}</p>${audit.checks.length ? `<ul class="ck-list">${audit.checks.map(li).join("")}</ul>` : ""}
-    ${future.length ? `<h4 class="ck-future">${esc(s("ck.future"))}</h4><p class="hint">${esc(s("ck.futureLede"))}</p><ul class="ck-list is-future">${future.map(li).join("")}</ul>` : ""}</div>`;
+    ${future.length ? `<div class="whatif"><span class="whatif-tag">${esc(s("ap.whatIfTag"))}</span><h4 class="ck-future">${esc(s("ck.future"))}</h4><p class="hint">${esc(s("ck.futureLede"))}</p><ul class="ck-list is-future">${future.map(li).join("")}</ul></div>` : ""}</div>`;
 }
 function renderBank(panel, d) {
   const last = d.reply;
@@ -1428,7 +1428,7 @@ function renderAppeals(panel, d) {
     <div class="mode-tabs ap-tabs" role="tablist">${kinds.map((k) => `<button type="button" role="tab" data-kind="${k}" class="${k === draftKind ? "active" : ""}" aria-selected="${k === draftKind}">${esc(s(`ap.${k}`))}</button>`).join("")}</div>
     <div class="ap-layout">
       <div class="ap-doc"><div class="ap-status ${draft.appropriate && !whatIf ? "ok" : "wait"}">${esc(whatIf ? s("ap.whatIfTag") : draft.appropriate ? s("ap.ready") : s(`ap.reason.${draft.reason}`))}${edited !== undefined ? ` · <em>${esc(s("ap.edited"))}</em>` : ""}</div>
-        ${whatIf ? `<p class="notice notice-amber">${esc(s("ap.whatIf"))}</p>` : ""}
+        ${whatIf ? `<p class="notice notice-whatif"><span class="whatif-tag">${esc(s("ap.whatIfTag"))}</span><br>${esc(s("ap.whatIf"))}</p>` : ""}
         ${d.contradictions.length ? `<p class="notice notice-amber">${esc(s("ap.disputedWarn"))}</p>` : ""}
         <label class="sr-only" for="draftText">${esc(s(`ap.${draftKind}`))}</label>
         <textarea id="draftText" class="ap-text" rows="24" spellcheck="true">${esc(text)}</textarea></div>

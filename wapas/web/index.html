@@ -73,8 +73,8 @@
       <section class="hero reveal-on-scroll" aria-labelledby="hero-title">
         <div>
           <span class="eyebrow" data-i18n="landing.badge">For UPI and card fraud</span>
-          <h1 id="hero-title" data-i18n="landing.h1">Scammed online? Take back control.</h1>
-          <p class="lede" data-i18n="landing.lede">Know what to do next, understand your rights and build your recovery case with confidence.</p>
+          <h1 id="hero-title" data-i18n="landing.h1">Scammed online? Every day you wait can cost you money.</h1>
+          <p class="lede" data-i18n="landing.lede">Wapas works out from the RBI rules what you can get back if you report today, what waiting costs, and what the bank has to tell you. Then it walks you through every step.</p>
           <div class="hero-actions">
             <button class="btn btn-primary button primary" id="toGuide" type="button"><span data-i18n="landing.cta.guide">Tell us what happened</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             <button class="btn btn-secondary button secondary" type="button" data-go="demo-contradiction"><span data-i18n="landing.cta.contradiction">See a conflict change the plan</span></button>
@@ -87,35 +87,7 @@
         </div>
 
         <div class="hero-visual">
-          <div class="hero-bento" aria-label="Example recovery case">
-            <div class="hero-bento-head">
-              <div><strong data-i18n="console.title">Your recovery case</strong><small data-i18n="console.kicker">Example case · not your data</small></div>
-              <span class="chip chip-red chip-dot" data-i18n="console.status">Action needed</span>
-            </div>
-            <div class="bento">
-              <div class="tile tile-yellow s-2">
-                <span class="tile-label" data-i18n="bento.stake">At stake</span>
-                <span class="tile-big">₹18,400</span>
-                <div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:62%"></i><i style="height:100%"></i><i class="dim" style="height:72%"></i><i style="height:48%"></i></div>
-                <span class="tile-note" data-i18n="bento.stakeNote">2 debits · 26 Nov</span>
-              </div>
-              <div class="tile tile-pink s-4">
-                <span class="tile-label" data-i18n="bento.clock">The 5-day clock</span>
-                <span class="tile-big" data-i18n="bento.clockDay">Day 2 of 5</span>
-                <div class="clock-row" aria-hidden="true"><i class="on"></i><i class="now"></i><i></i><i></i><i></i></div>
-                <span class="tile-note" data-i18n="bento.clockNote">Report to 1930 and your bank within 5 days to keep your strongest rights.</span>
-              </div>
-              <div class="tile tile-olive s-3">
-                <span class="tile-label" data-i18n="bento.rules">Rules applied</span>
-                <div class="tile-stats"><span><b>RBI 2017</b><small data-i18n="bento.rulesNow">today</small></span><span><b>RBI 2027</b><small data-i18n="bento.rulesNext">from 1 Jan</small></span></div>
-              </div>
-              <div class="tile tile-blue s-3">
-                <span class="tile-label" data-i18n="bento.reported">Reported</span>
-                <ul class="ticks"><li><span class="dot" aria-hidden="true">✓</span>1930 / NCRP</li><li><span class="dot no" aria-hidden="true"></span><span data-i18n="bento.bankPending">Bank — not yet</span></li></ul>
-              </div>
-              <button class="tile tile-ink s-6 hero-next" type="button" data-go="demo"><span data-i18n="bento.next">Next: tell your bank today — it decides how much of the loss is yours</span><span class="go" aria-hidden="true">→</span></button>
-            </div>
-          </div>
+          <div class="hero-calc" id="heroCalc" aria-labelledby="calcTitle"></div>
         </div>
       </section>
 

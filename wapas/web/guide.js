@@ -1,7 +1,7 @@
 // Guided recovery screen. All decisions come from engine/guide.ts (deterministic) and the
 // engine itself; this file renders the plan, the current question and the recovery home.
 import * as G from "./engine/guide.js";
-import { waitingCost } from "./engine/workspace.js";
+import { waitingCost, twinFacts } from "./engine/workspace.js";
 import { continueFromGuide, actionTitle, actionDesc } from "./workspace.js";
 
 const KEY = "wapas-guide";          // sessionStorage: this tab only
@@ -137,6 +137,34 @@ const S = {
   "g.dayLeft": ["1 day left", "1 दिन बाकी"],
   "g.today": ["Due today", "आज ही"],
   "g.nextDate": ["Next deadline", "अगली समय-सीमा"],
+  "cs.title": ["What to say on the 1930 call", "1930 कॉल पर क्या बोलें"],
+  "cs.open": ["“I want to report an online financial fraud.”", "“मुझे ऑनलाइन वित्तीय धोखाधड़ी की शिकायत करनी है।”"],
+  "cs.amount": ["Money taken: {a}", "गई रकम: {a}"], "cs.when": ["When: {d}", "कब: {d}"],
+  "cs.bank": ["My bank: {b}", "मेरा बैंक: {b}"], "cs.how": ["What happened: {h}", "क्या हुआ: {h}"],
+  "cs.ready": ["Keep ready: the transaction ID (UTR) from the SMS, the number or UPI ID the money went to, and your account's last 4 digits.", "तैयार रखें: SMS से लेनदेन ID (UTR), जिस नंबर या UPI ID पर पैसा गया, और अपने खाते के आख़िरी 4 अंक।"],
+  "cs.ack": ["Before you hang up: “Please give me the acknowledgement number.” Write it down. Wapas asks for it next.", "फ़ोन रखने से पहले: “कृपया मुझे पावती (acknowledgement) नंबर दीजिए।” इसे लिख लें। Wapas अगली बार यही पूछेगा।"],
+  "cs.listen": ["Read it to me", "मुझे पढ़कर सुनाएँ"],
+  "c.which": ["Which RBI rules?", "कौन-से RBI नियम?"],
+  "c.what27": ["Same days, if the fraud happened on or after 1 Jan 2027.", "वही दिन, अगर धोखाधड़ी 1 जनवरी 2027 या उसके बाद होती।"],
+  "c.title": ["What waiting costs you", "देर करने से आपका कितना नुकसान"],
+  "c.lede": ["Try it with your numbers. Nothing leaves this page.", "अपने आँकड़ों से आज़माएँ। कुछ भी इस पेज से बाहर नहीं जाता।"],
+  "c.amount": ["Money taken (₹)", "गई रकम (₹)"], "c.when": ["When", "कब"], "c.how": ["What happened", "क्या हुआ"],
+  "c.d0": ["Today", "आज"], "c.d1": ["Yesterday", "कल"], "c.dn": ["{n} days ago", "{n} दिन पहले"],
+  "c.h.none": ["Money went without me sharing anything", "मैंने कुछ बताए बिना पैसे गए"],
+  "c.h.otp": ["I shared an OTP or PIN", "मैंने OTP या PIN बताया"],
+  "c.h.forced": ["I was threatened into paying ('digital arrest')", "डराकर पैसे भिजवाए गए ('डिजिटल अरेस्ट')"],
+  "c.h.paid": ["I paid a fake seller myself", "मैंने खुद नकली विक्रेता को भुगतान किया"],
+  "c.h.bank": ["The bank's app or system made an error", "बैंक के ऐप या सिस्टम की गलती"],
+  "c.rulesNow": ["Rules today", "आज के नियम"], "c.rules27": ["From 1 Jan 2027", "1 जनवरी 2027 से"],
+  "c.head": ["Report today: {a}", "आज रिपोर्ट करें: {a}"],
+  "c.loss": ["Wait until {d} and you can lose {a}.", "{d} तक रुके तो {a} तक गँवा सकते हैं।"],
+  "c.lossPolicy": ["From {d}, your bank's own policy decides.", "{d} से बैंक की अपनी नीति तय करेगी।"],
+  "c.bank": ["A bank error is the bank's loss, whenever you report. Report it anyway, today.", "बैंक की गलती का नुकसान बैंक का है, आप कभी भी बताएँ। फिर भी आज ही बताएँ।"],
+  "c.paid": ["A payment you approved freely is not counted as a fraudulent transaction under the new RBI rules, so no amount is shown. Report to 1930 today: a quick report can freeze the money.", "खुद मर्ज़ी से किया भुगतान नए RBI नियमों में धोखाधड़ी लेन-देन नहीं गिना जाता, इसलिए कोई राशि नहीं दिखाई। आज ही 1930 पर रिपोर्ट करें: जल्दी रिपोर्ट से पैसा फ्रीज़ हो सकता है।"],
+  "c.custNow": ["Under today's rules the loss stays with you until you report, but every debit after you tell the bank is the bank's. From 1 Jan 2027 this changes: try the 2027 tab.", "आज के नियमों में रिपोर्ट करने तक नुकसान आपका है, पर बैंक को बताने के बाद का हर डेबिट बैंक का है। 1 जनवरी 2027 से यह बदलता है: 2027 टैब देखें।"],
+  "c.late": ["The strongest window has already passed. Report today anyway: later debits and the bank's own policy still matter.", "सबसे मज़बूत समय निकल चुका है। फिर भी आज रिपोर्ट करें: आगे के डेबिट और बैंक की नीति अब भी मायने रखते हैं।"],
+  "c.assume": ["Assumes a savings account, an individual, the bank's SMS when the money left, and no report yet. The bank decides.", "मान्यता: बचत खाता, व्यक्तिगत खाताधारक, पैसा जाते ही बैंक का SMS, और अभी तक कोई रिपोर्ट नहीं। निर्णय बैंक का है।"],
+  "c.go": ["Start my recovery with this", "इसी से मेरी रिकवरी शुरू करें"],
   "g.wait.title": ["What waiting costs", "देर करने की कीमत"],
   "g.wait.bank": ["Same facts. Only the day you tell your bank changes.", "वही तथ्य। सिर्फ़ बैंक को बताने का दिन बदलता है।"],
   "g.wait.ncrp": ["Same facts. Only the day you report to 1930 changes.", "वही तथ्य। सिर्फ़ 1930 पर रिपोर्ट का दिन बदलता है।"],
@@ -264,6 +292,7 @@ function persist() {
 }
 export function initGuide(helpers) {
   ctx = helpers;
+  renderCalc();
   try { state = G.restoreGuide(JSON.parse(sessionStorage.getItem(KEY) || "null"), nowIso()); } catch { state = null; }
 }
 function setState(next, focus = true) { state = next; error = null; sub = null; note = null; persist(); renderGuide(focus); }
@@ -292,6 +321,21 @@ function toWorkspace(module = "overview") {
 
 /* ───────────── rendering ───────────── */
 
+function callSheetHtml() {
+  // Confirmed answers first; otherwise what the reader picked up from their own words (it's their script, they say it).
+  const pr = state.proposals ?? {};
+  const a = { ...state.answers, amount: state.answers.amount ?? pr.amount, when: typeof state.answers.when === "string" ? state.answers.when : pr.when,
+    bankName: state.answers.bankName ?? pr.bankName, how: state.answers.how ?? pr.how };
+  const lines = [s("cs.open")];
+  if (a.amount !== undefined) lines.push(s("cs.amount", { a: money(a.amount) }));
+  if (typeof a.when === "string") lines.push(s("cs.when", { d: `${fmtDate(a.when)}${a.when.length > 10 ? ` ${a.when.slice(11, 16)}` : ""}` }));
+  if (a.bankName && a.bankName !== "other") lines.push(s("cs.bank", { b: s(`g.bank.${a.bankName}`) }));
+  if (a.how && a.how !== "unsure") lines.push(s("cs.how", { h: s(`g.how.${a.how}`) }));
+  lines.push(s("cs.ready"), s("cs.ack"));
+  return `<details class="call-sheet" open><summary>${esc(s("cs.title"))}</summary><ol>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ol>
+    ${canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini" id="callListen" data-say="${esc(lines.join(" "))}"><span aria-hidden="true">🔊</span> ${esc(s("cs.listen"))}</button>` : ""}</details>`;
+}
+
 function nextHtml(p) {
   const a = p.next;
   const urgent = a?.id === "report_1930";
@@ -301,6 +345,7 @@ function nextHtml(p) {
     <span class="guide-kicker" id="guideNow">${esc(s("g.now"))}</span>
     ${a ? `<b class="guide-next-title">${esc(actionTitle(a))}</b><p>${esc(actionDesc(a))}</p>` : ""}
     ${links}
+    ${urgent ? callSheetHtml() : ""}
     ${a && canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini guide-listen" id="guideListen" data-say="${esc(`${actionTitle(a)}. ${actionDesc(a)}`)}"><span aria-hidden="true">🔊</span> ${esc(s("g.listen"))}</button>` : ""}
     ${p.contradictions.length ? `<p class="guide-warn">${esc(s("g.disputed", { n: p.contradictions.length }))}</p>` : ""}
     ${missing}
@@ -389,26 +434,103 @@ function factsHtml() {
 
 const daysUntil = (due) => Math.round((Date.parse(`${due.slice(0, 10)}T00:00:00Z`) - Date.parse(`${nowIso().slice(0, 10)}T00:00:00Z`)) / 86400000);
 
+const shortCite = (c) => c.replace(/^RBI RBC \(CB\) 3rd Amendment Directions 2026, /, "RBI 2026 Directions, ").replace(/^RBI circular 2017 \([^)]*\), /, "RBI 2017 circular, ");
+/** Ladder rows. `shift` moves displayed dates back by whole years (the 2027 what-if). */
+function ladderHtml(w, shift = 0, cites = true) {
+  const back = (d) => (shift && d ? `${Number(d.slice(0, 4)) - shift}${d.slice(4)}` : d);
+  const todayD = nowIso().slice(0, 10);
+  const label = (st) => {
+    const fromD = back(st.fromDate);
+    const from = fromD === todayD ? s("g.wait.today") : fmtDate(fromD);
+    if (!st.toDate) return s("g.wait.from", { d: fmtDate(fromD) });
+    return st.toDate === st.fromDate ? from : s("g.wait.to", { a: from, b: fmtDate(back(st.toDate)) });
+  };
+  const max = Math.max(1, ...w.steps.map((x) => x.backPaise ?? 0));
+  return `<ol class="wait-ladder">${w.steps.map((st, i) => {
+    const pct = st.backPaise === null ? 0 : Math.round((st.backPaise / max) * 100);
+    const what = s(`g.wait.${st.basis}`, { a: money(st.backPaise ?? 0) });
+    const drop = i > 0 && (st.backPaise ?? 0) < (w.steps[0].backPaise ?? 0);
+    return `<li class="wait-row${i === 0 ? " now" : ""}${drop ? " drop" : ""}${st.backPaise === null ? " policy" : ""}"><span class="wait-when">${esc(label(st))}</span>
+      <span class="wait-bar" aria-hidden="true"><i style="width:${st.backPaise === null ? 100 : Math.max(pct, st.backPaise ? 4 : 0)}%"></i></span>
+      <b class="wait-what">${esc(what)}</b>${st.cite && cites ? `<small>${esc(shortCite(st.cite))}</small>` : ""}</li>`;
+  }).join("")}</ol>`;
+}
+
 function waitHtml(p) {
   const w = waitingCost(p.model.facts, nowIso());
   if (!w) return "";
-  const todayD = nowIso().slice(0, 10);
-  const label = (st, i) => {
-    const from = st.fromDate === todayD ? s("g.wait.today") : fmtDate(st.fromDate);
-    if (!st.toDate) return s("g.wait.from", { d: fmtDate(st.fromDate) });
-    return st.toDate === st.fromDate ? from : s("g.wait.to", { a: from, b: fmtDate(st.toDate) });
-  };
-  const max = Math.max(1, ...w.steps.map((x) => x.backPaise ?? 0));
-  const rows = w.steps.map((st, i) => {
-    const pct = st.backPaise === null ? 0 : Math.round((st.backPaise / max) * 100);
-    const what = s(`g.wait.${st.basis}`, { a: money(st.backPaise ?? 0) });
-    return `<li class="wait-row${i === 0 ? " now" : ""}${st.backPaise === null ? " policy" : ""}"><span class="wait-when">${esc(label(st, i))}</span>
-      <span class="wait-bar" aria-hidden="true"><i style="width:${st.backPaise === null ? 100 : Math.max(pct, st.backPaise ? 4 : 0)}%"></i></span>
-      <b class="wait-what">${esc(what)}</b>${st.cite ? `<small>${esc(st.cite.replace(/^RBI RBC \(CB\) 3rd Amendment Directions 2026, /, "RBI 2026 Directions, ").replace(/^RBI circular 2017 \([^)]*\), /, "RBI 2017 circular, "))}</small>` : ""}</li>`;
-  }).join("");
   const lede = w.pending.length === 2 ? "g.wait.both" : w.pending[0] === "ncrp" ? "g.wait.ncrp" : "g.wait.bank";
   return `<div class="tile tile-wait s-6"><h3>${esc(s("g.wait.title"))}</h3><p class="hint">${esc(s(lede))}</p>
-    <ol class="wait-ladder">${rows}</ol><p class="tile-note">${esc(s("g.wait.foot"))}${w.assumedAlert ? ` ${esc(s("g.wait.alert"))}` : ""}</p></div>`;
+    ${ladderHtml(w)}<p class="tile-note">${esc(s("g.wait.foot"))}${w.assumedAlert ? ` ${esc(s("g.wait.alert"))}` : ""}</p></div>`;
+}
+
+/* ───────────── landing: what waiting costs (runs in the browser, nothing sent) ───────────── */
+const calc = { amount: 25000, days: 1, how: "none", rules: "now" };
+const HOW_FACTS = { none: ["third_party", null], otp: ["customer", "shared_credentials"], forced: ["customer", "coerced"], paid: ["customer", "voluntary"], bank: ["bank", null] };
+export function calcResult(c, now) {
+  const today = now.slice(0, 10);
+  const day = new Date(Date.parse(`${today}T00:00:00Z`) - c.days * 86400000).toISOString().slice(0, 10);
+  const at = c.days === 0 ? now : `${day}T10:00:00+05:30`;
+  const [fault, customerAction] = HOW_FACTS[c.how] ?? HOW_FACTS.none;
+  let facts = { transactions: [{ id: "CALC", occurredAt: at, amountPaise: Math.round(c.amount * 100), bankAlertAt: at }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault, ...(customerAction ? { customerAction } : {}),
+    compensationUsedBefore: false, reportedToBankAt: null, reportedToNcrpAt: null };
+  let asOf = now; let shift = 0;
+  if (c.rules === "2027") { const tw = twinFacts(facts, { future2027: true }, now); facts = tw.facts; asOf = tw.asOf; shift = tw.shiftedYears; }
+  return { w: waitingCost(facts, asOf), shift };
+}
+export function renderCalc() {
+  const root = typeof document !== "undefined" && document.getElementById("heroCalc");
+  if (!root || !ctx) return;
+  const opt = (v, label, cur) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${esc(label)}</option>`;
+  const days = [0, 1, 2, 3, 4, 5, 6, 7, 10, 14].map((n) => opt(n, n === 0 ? s("c.d0") : n === 1 ? s("c.d1") : s("c.dn", { n }), calc.days)).join("");
+  const hows = ["none", "otp", "forced", "paid", "bank"].map((h) => opt(h, s(`c.h.${h}`), calc.how)).join("");
+  root.innerHTML = `<h2 id="calcTitle">${esc(s("c.title"))}</h2><p class="hint">${esc(s("c.lede"))}</p>
+    <div class="calc-fields">
+      <label class="form-field"><span>${esc(s("c.amount"))}</span><input id="calcAmount" inputmode="numeric" autocomplete="off" value="${calc.amount}"></label>
+      <label class="form-field"><span>${esc(s("c.when"))}</span><select id="calcWhen">${days}</select></label>
+      <label class="form-field calc-how"><span>${esc(s("c.how"))}</span><select id="calcHow">${hows}</select></label>
+    </div>
+    <div class="mode-tabs calc-rules" role="tablist" aria-label="${esc(s("c.title"))}">${["now", "2027"].map((r) => `<button type="button" role="tab" data-rules="${r}" class="${calc.rules === r ? "active" : ""}" aria-selected="${calc.rules === r}">${esc(s(r === "now" ? "c.rulesNow" : "c.rules27"))}</button>`).join("")}</div>
+    <div class="calc-result" id="calcOut" aria-live="polite"></div>
+    <button type="button" class="btn btn-secondary" id="calcGo">${esc(s("c.go"))} →</button>`;
+  const out = () => {
+    const el = root.querySelector("#calcOut");
+    if (!(calc.amount > 0)) { el.innerHTML = ""; return; }
+    const { w, shift } = calcResult(calc, nowIso());
+    const back = (d) => (shift ? `${Number(d.slice(0, 4)) - shift}${d.slice(4)}` : d);
+    let html;
+    if (w) {
+      const [first, next] = w.steps;
+      const head = first.backPaise === null ? s("g.wait.bank_policy") : s(`g.wait.${first.basis}`, { a: money(first.backPaise) });
+      const loss = next.backPaise === null ? s("c.lossPolicy", { d: fmtDate(back(next.fromDate)) })
+        : s("c.loss", { d: fmtDate(back(next.fromDate)), a: money((first.backPaise ?? 0) - next.backPaise) });
+      const cites = [...new Set(w.steps.map((x) => x.cite).filter(Boolean).map(shortCite))];
+      html = `${shift ? `<p class="hint">${esc(s("c.what27"))}</p>` : ""}<p class="calc-head">${esc(s("c.head", { a: head }))}</p><p class="calc-loss">${esc(loss)}</p>${ladderHtml(w, shift, false)}
+        <details class="calc-rulesref" data-cites="${esc(JSON.stringify(cites))}"><summary>${esc(s("c.which"))}</summary><ul></ul></details>`;
+    } else {
+      const key = calc.how === "bank" ? "c.bank" : calc.how === "paid" ? "c.paid" : HOW_FACTS[calc.how][0] === "customer" && calc.rules === "now" ? "c.custNow" : "c.late";
+      html = `<p class="calc-msg">${esc(s(key))}</p>`;
+    }
+    el.innerHTML = `${html}<p class="tile-note">${esc(s("c.assume"))}</p>`;
+    // Paragraph numbers appear only on request, so the landing page stays in plain words.
+    el.querySelector(".calc-rulesref")?.addEventListener("toggle", (e) => {
+      const d = e.currentTarget; const ul = d.querySelector("ul");
+      ul.innerHTML = d.open ? JSON.parse(d.dataset.cites).map((c) => `<li>${esc(c)}</li>`).join("") : "";
+    });
+  };
+  root.querySelector("#calcAmount").addEventListener("input", (e) => { calc.amount = Math.min(10000000, Number(String(e.target.value).replace(/[^\d]/g, "")) || 0); out(); });
+  root.querySelector("#calcWhen").addEventListener("change", (e) => { calc.days = Number(e.target.value); out(); });
+  root.querySelector("#calcHow").addEventListener("change", (e) => { calc.how = e.target.value; out(); });
+  root.querySelectorAll("[data-rules]").forEach((b) => b.addEventListener("click", () => { calc.rules = b.dataset.rules; renderCalc(); }));
+  root.querySelector("#calcGo").addEventListener("click", () => {
+    document.getElementById("toGuide")?.click();
+    const story = hi()
+      ? `${calc.days === 0 ? "आज" : calc.days === 1 ? "कल" : `${calc.days} दिन पहले`} मेरे खाते से ₹${calc.amount} गए`
+      : `I lost ₹${calc.amount} ${calc.days === 0 ? "today" : calc.days === 1 ? "yesterday" : `${calc.days} days ago`}`;
+    setTimeout(() => { const t = document.getElementById("guideText"); if (t && !t.value) { t.value = story; t.focus(); } }, 60);
+  });
+  out();
 }
 
 function homeHtml(p) {
@@ -513,6 +635,7 @@ export function renderGuide(moveFocus = false) {
   if (!q) studyMark("tPlan");
   $("#guideRestart").onclick = () => { stopSpeaking(); setState(null, false); };
   $("#guideListen", root)?.addEventListener("click", (e) => speak(e.currentTarget.dataset.say));
+  $("#callListen", root)?.addEventListener("click", (e) => speak(e.currentTarget.dataset.say));
   $("#guideBack", root)?.addEventListener("click", () => setState(G.undo(state)));
   $("#guideMore", root)?.addEventListener("click", () => toWorkspace(G.landingModule(state)));
   $$("[data-reopen]", root).forEach((b) => b.addEventListener("click", () => setState(G.reopen(state, b.dataset.reopen))));

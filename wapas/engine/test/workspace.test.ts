@@ -380,3 +380,21 @@ import { auditBankReply } from "../src/bank_reply.ts";
     assert.equal(r.checks.find(c => c.id === "evidence")!.status, "missing");
   });
 }
+
+test("rejection letter quotes what the bank's reply left out, with the rule", () => {
+  const facts = {
+    transactions: [{ id: "UPI1", occurredAt: "2027-01-10T14:00:00+05:30", amountPaise: 1850000 }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer", customerAction: "coerced",
+    reportedToBankAt: "2027-01-11T10:00:00+05:30", reportedToNcrpAt: "2027-01-11T10:00:00+05:30", compensationUsedBefore: false,
+  } as never;
+  const reply = { receivedOn: "2027-01-20", text: "We reject the claim because the OTP was shared.", cls: "REJECTED_NEGLIGENCE" };
+  const draft = (kind: "rejection" | "complaint", r: typeof reply | null) => buildDraft(kind, { model: newModel(facts, "2027-01-21T10:00:00+05:30"), assessment: assess(facts, "2027-01-21T10:00:00+05:30"), contradictions: [], lang: "en", today: "2027-01-21", bankReply: r as never });
+  const t = draft("rejection", reply).text;
+  assert.match(t, /does not meet the following requirements/);
+  assert.match(t, /compensation of up to ₹15,725 under para 76T\(1\)/);
+  assert.match(t, /burden of proving customer liability lies on the bank \(.*76K\)/);
+  assert.doesNotMatch(t, /does not state the reason/);
+  assert.doesNotMatch(draft("complaint", reply).text, /does not meet the following requirements/);
+  const full = { ...reply, text: "We reject the claim because the OTP was shared; device logs attached. You may apply for compensation under para 76T." };
+  assert.doesNotMatch(draft("rejection", full).text, /does not meet the following requirements/);
+});

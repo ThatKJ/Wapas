@@ -2,6 +2,7 @@
 // Every outcome shown in the workspace comes from assess(); this file only compares,
 // orders and formats engine output and the user's confirmed facts.
 import { assess, istDate, regimeFor } from "./index.js";
+import { auditBankReply } from "./bank_reply.js";
                                                                                         
 
                                                                                  
@@ -786,6 +787,19 @@ export function buildDraft(kind           , ctx              )        {
       "मैंने पहले अपने बैंक से शिकायत की। बैंक ने शिकायत अस्वीकार की, आंशिक भुगतान किया, या समय सीमा में जवाब नहीं दिया। मैं लोकपाल से शिकायत की जाँच का अनुरोध करता/करती हूँ।"));
     body.push(L("Check the current scheme's waiting period and eligibility before filing; Wapas does not verify them.", "दाखिल करने से पहले वर्तमान योजना की प्रतीक्षा अवधि और पात्रता जाँचें; Wapas इन्हें सत्यापित नहीं करता।"));
     if (reply) body.push(`${L("Bank reply", "बैंक का जवाब")}${reply.receivedOn ? ` (${reply.receivedOn})` : ""}: "${reply.text.slice(0, 400)}"`);
+  }
+  // What the bank's reply left out, each with the rule that asks for it (rejection / reasons letters only).
+  if (reply && (kind === "rejection" || kind === "reasons")) {
+    const gaps = auditBankReply(reply.text, f, `${today}T12:00:00+05:30`, reply.receivedOn ?? null).checks.filter(c => c.status !== "ok");
+    if (gaps.length) {
+      body.push(L("Your reply does not meet the following requirements:", "आपका जवाब इन आवश्यकताओं को पूरा नहीं करता:"));
+      for (const g of gaps) body.push(`- ${({
+        on_time: L(`It was received after the deadline of ${g.due} (${g.cite}).`, `यह ${g.due} की समय सीमा के बाद मिला (${g.cite})।`),
+        reasons: L(`It does not state the reason with supporting details (${g.cite}).`, `इसमें कारण और सहायक विवरण नहीं दिए गए (${g.cite})।`),
+        evidence: L(`It does not set out the evidence for the finding that I was at fault. The burden of proving customer liability lies on the bank (${g.cite}).`, `इसमें मेरी गलती के निष्कर्ष का सबूत नहीं दिया गया। ग्राहक की देयता साबित करने का दायित्व बैंक पर है (${g.cite})।`),
+        compensation: L(`It does not mention compensation. On the facts above my claim appears eligible for compensation of up to ${money(g.amountPaise)} under para 76T(1), and the response should include details of the compensation mechanism (${g.cite}). Please share them and the Annex II(1) application form.`, `इसमें मुआवज़े का ज़िक्र नहीं है। ऊपर दिए तथ्यों पर मेरा दावा पैरा 76T(1) के तहत ${money(g.amountPaise)} तक के मुआवज़े के योग्य लगता है, और जवाब में मुआवज़ा व्यवस्था का विवरण होना चाहिए (${g.cite})। कृपया वह विवरण और Annex II(1) आवेदन फ़ॉर्म दें।`),
+      }                          )[g.id]}`);
+    }
   }
   const deadlines = a.deadlines.filter(d => d.dueDate).map(d => `- ${d.label}: ${d.dueDate}${d.approximate ? L(" (approximate)", " (अनुमानित)") : ""} — ${d.cite}`);
   const parts = [

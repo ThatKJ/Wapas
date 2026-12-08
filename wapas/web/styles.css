@@ -2566,3 +2566,109 @@ details.technical { background: var(--white); border: 0; }
 .ck-future { margin: 16px 0 0; font-size: .92rem; }
 .ck-list.is-future li { background: var(--white); border: 1px dashed var(--line-strong); }
 .ck-list.is-future .ck-money { box-shadow: inset 4px 0 0 var(--coral-deep); }
+
+/* ════════════════════════════════════════════════════════════════════
+   RESTRAINED SYSTEM — design review, 8 Dec.
+   One neutral brand accent (charcoal). Coral/red ONLY for risk.
+   Flat surfaces, no decorative gradients. Three radii:
+   8px controls · 14px cards · 20px panels. One pill: the main CTA.
+   Same state = same look everywhere: ok (neutral + ✓), gap (red edge + !),
+   what-if (neutral box with a "What-if" label).
+   ════════════════════════════════════════════════════════════════════ */
+:root { --r-sm: 8px; --r-md: 14px; --r-lg: 20px; --risk: #B3362A; --risk-soft: #FBE7E3; --ok-soft: #ECEAE4; }
+::selection { background: var(--line-strong); color: var(--ink); }
+
+/* No ornament */
+.tile-yellow::before, .tile-yellow::after, .tile-olive::after, .guide-next::after, .guide-next.urgent::after, .cta-band::after, .tile .shape { content: none !important; display: none !important; }
+
+/* Radii: controls */
+.btn, .lang-switch, .header-actions .privacy-chip, .main-nav a, .workflow-step, .emergency-links a, .yesno label, .ev-alt,
+.guide-reply, .bottomnav button, .mode-tabs button, .ws-nav-item, .ws-toast, input, select, textarea { border-radius: var(--r-sm) !important; }
+.chip, .ws-status, .bank-result .class, .guide-next .guide-kicker, .req, .opt, .confidence, .window, .ws-impact, .study-badge { border-radius: 6px !important; }
+/* The one pill: the primary call to action on the landing hero */
+.hero-actions #toGuide { border-radius: 999px !important; }
+/* Radii: cards */
+.tile, .feature, .step, .guide-next, .guide-share, .guide-urgent, .ws-action-hero, .ws-verdict, .ws-hero, .ws-atlas .leg, .ws-atlas .leg:first-child, .ws-atlas .leg:last-child,
+.wait-row, .ck-list li, .hero-calc .calc-result, .emergency-strip, .call-sheet { border-radius: var(--r-md) !important; }
+/* Radii: panels */
+.panel, .header-inner, .hero-bento, .hero-visual, .ws-nav, .cta-band, .guide-home, .guide-start, .guide-question, .ap-side { border-radius: var(--r-lg) !important; }
+
+/* Flat surfaces: hairline borders instead of floating shadows */
+.panel, .tile, .hero-bento, .ws-nav, .guide-next, .header-inner, .tile-pink, .ws-action-hero, .feature, .step { box-shadow: none !important; }
+.panel, .ws-nav, .guide-next, .feature, .step, .tile-blue, .tile-olive, .tile-wait { border: 1px solid var(--line) !important; }
+.header-inner { border: 1px solid var(--line); }
+
+/* One neutral brand accent */
+.brand-mark { color: #FFFFFF; }
+.eyebrow::before { background: var(--ink); box-shadow: none; }
+.feature-icon, .ticks .dot, .step::before { background: var(--charcoal) !important; color: #FFFFFF !important; }
+.feature-grid .feature:nth-child(2), .feature-grid .feature:nth-child(3) { background: var(--white) !important; color: var(--ink) !important; }
+.feature-grid .feature:nth-child(3) p { color: var(--muted) !important; }
+.feature-grid .feature:nth-child(3) .feature-icon { background: var(--charcoal) !important; color: #FFFFFF !important; }
+.ws-nav-item.active .ws-nav-num { color: rgba(255, 255, 255, .72); }
+.guide-reply.suggested { background: var(--white); border: 2px solid var(--ink) !important; }
+.guide-next .guide-kicker, .guide-next.urgent .guide-kicker { background: var(--charcoal); color: #FFFFFF; }
+.guide-next.urgent { background: var(--white); border-left: 4px solid var(--risk) !important; }
+.guide-next.urgent .guide-kicker { background: var(--risk); }
+.tile-yellow { background: var(--white) !important; border: 1px solid var(--line); }
+.tile-pink .btn-secondary { background: #FFFFFF; color: var(--ink); border-color: #FFFFFF; }
+.clock-row i.on { background: #FFFFFF; border-color: #FFFFFF; }
+.clock-row i.now { border-color: #FFFFFF; box-shadow: inset 0 0 0 4px var(--charcoal), inset 0 0 0 30px rgba(255, 255, 255, .35); }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(28, 28, 28, .18) !important; }
+.ws-action.cls-clarify, .ws-action.cls-evidence, .ws-action.cls-parallel, .ws-changes .chg-next { border-left-color: var(--line-strong); }
+.ws-action.cls-now, .ws-action-hero .ws-kicker { border-left-color: var(--risk); color: inherit; }
+.ws-action-hero .ws-kicker { color: var(--risk); }
+.cta-band { background: var(--charcoal); }
+.hero-next .go { background: #FFFFFF; }
+.study-badge { color: #FFFFFF; }
+
+/* Waiting-cost ladder: data, not decoration */
+.wait-row { background: var(--surface-2); box-shadow: none !important; }
+.wait-row.now { background: var(--white); box-shadow: inset 0 0 0 2px var(--ink) !important; }
+.wait-bar i, .wait-row.now .wait-bar i { background: var(--ink); }
+.wait-row.drop .wait-what { color: var(--risk); }
+.wait-row.policy .wait-bar i { background: repeating-linear-gradient(45deg, var(--line-strong) 0 6px, transparent 6px 12px); }
+
+/* Status grammar: ok / gap / what-if, the same on every screen */
+.ck-list li { background: var(--white); border: 1px solid var(--line); box-shadow: none !important; }
+.ck-ok .ck-mark { background: var(--ok-soft); color: var(--ink); }
+.ck-gap { border-left: 4px solid var(--risk) !important; }
+.ck-gap .ck-mark { background: var(--risk); color: #FFFFFF; }
+.ck-money { background: var(--risk-soft) !important; }
+.ck-list.is-future li { border-style: solid; background: var(--white); }
+.whatif, .notice.notice-whatif { position: relative; margin-top: 16px; padding: 14px 16px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface-2); color: var(--muted); }
+.whatif-tag { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: #FFFFFF; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.whatif .ck-future { margin-top: 0; }
+
+/* Sticky header never covers a heading we scroll to */
+#wsPanel, #wsPanel h1, #wsPanel h2, .ws-head, #guideRoot, #guideQ, section[id] { scroll-margin-top: calc(var(--header-h) + 28px); }
+
+/* Landing hero calculator */
+.hero-visual { background: var(--panel); border: 1px solid var(--line); padding: 22px; }
+.hero-calc h2 { margin: 0; font-size: 1.35rem; }
+.hero-calc > .hint { margin: 4px 0 14px; }
+.calc-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
+.calc-fields .calc-how { grid-column: 1 / -1; }
+.calc-fields .form-field span { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.calc-fields input, .calc-fields select { width: 100%; min-height: 44px; }
+.calc-rules { margin: 14px 0 4px; }
+.calc-result { margin: 10px 0 14px; }
+.calc-head { margin: 6px 0 2px; font-size: 1.35rem; font-weight: 800; color: var(--ink); }
+.calc-loss { margin: 0 0 4px; font-weight: 700; color: var(--risk); }
+.calc-msg { margin: 8px 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--white); border: 1px solid var(--line); color: var(--ink); }
+.hero-calc .wait-ladder { margin: 10px 0 8px; }
+.hero-calc .wait-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "when what" "bar bar" "cite cite"; }
+@media (max-width: 640px) { .calc-fields { grid-template-columns: minmax(0, 1fr); } }
+.header-actions .privacy-chip { background: var(--surface) !important; color: var(--muted) !important; }
+/* 1930 call sheet */
+.call-sheet { margin: 14px 0 4px; padding: 12px 16px; background: var(--white); border: 1px solid var(--line); }
+.call-sheet summary { cursor: pointer; font-weight: 800; color: var(--ink); }
+.call-sheet ol { margin: 10px 0 6px; padding-left: 20px; display: grid; gap: 6px; color: var(--ink); font-size: .92rem; line-height: 1.5; }
+.call-sheet li:first-child { font-weight: 700; }
+.calc-rulesref { margin: 4px 0 8px; font-size: .82rem; color: var(--muted); }
+.calc-rulesref summary { cursor: pointer; font-weight: 700; }
+.calc-rulesref ul { margin: 6px 0 0; padding-left: 18px; }
+.notice.notice-whatif { display: block; }
+.notice.notice-whatif .whatif-tag { margin-bottom: 4px; }
+.ap-status.wait { color: var(--muted); background: var(--surface-2); }
+.mode-tabs button.active, .mode-tabs button[aria-selected="true"] { color: var(--ink); }

@@ -10,7 +10,7 @@
 
 Team **CaffeineComplete** · Campus to Cloud Hackathon, AWS × Techfest, IIT Bombay · Finals, 17 Dec 2026
 
-`Serverless on AWS (ap-south-1)` · `Deterministic RBI rule engine` · `Amazon Bedrock + Polly` · `English / हिन्दी` · `187 engine tests + Python parity`
+`Serverless on AWS (ap-south-1)` · `Deterministic RBI rule engine` · `Amazon Bedrock + Polly` · `English / हिन्दी` · `188 engine tests + Python parity`
 
 </div>
 
@@ -24,7 +24,7 @@ India recorded **12.64 lakh UPI fraud incidents (₹981 crore) in FY25** (Lok Sa
 
 **Wapas answers those three questions, in that order.**
 
-<p align="center"><img src="wapas/artifacts/release/finals-landing-desktop.png" alt="Wapas landing page: a light header, the headline 'Scammed online? Take back control.' and an example recovery case with a taupe 'At stake ₹18,400' card, a charcoal 5-day clock, a rules card and a reported card" width="96%" /></p>
+<p align="center"><img src="wapas/artifacts/release/finals-landing-desktop.png" alt="Wapas landing page: the headline 'Scammed online? Every day you wait can cost you money.' next to a live calculator showing ₹25,000 back if reported today, ₹10,000 from 11 Dec, and the bank's policy from 17 Dec" width="96%" /></p>
 
 <table>
   <tr>
@@ -46,6 +46,8 @@ India recorded **12.64 lakh UPI fraud incidents (₹981 crore) in FY25** (Lok Sa
 **Wapas never promises a refund. The bank decides.** Wapas makes sure people don't lose the days that decide it.
 
 ## Three things only Wapas does
+
+**The landing page *is* the product.** Type an amount, when it happened and how. Before signing up or answering a single question, you see what the RBI rules give back if you report today and what waiting costs, under today's rules or the 2027 rules. It runs in the browser; nothing is sent.
 
 Most fraud tools stop at "call 1930 and complain". Wapas turns the RBI rules into **money and dates for this one case**, and then **checks the bank's own reply against the rules**.
 
@@ -93,12 +95,16 @@ flowchart LR
   E --> O["Next step · deadlines · rights with citations · complaint"]
 ```
 
-The model can only **propose** an amount, a date, a bank, how it happened and the number of debits. The server and the browser both drop anything outside an allowlist, and Bedrock never overrides what the rules already read. Liability, eligibility and deadlines are computed **only** from facts the person confirmed, by a deterministic engine with 187 tests and an exact Python port. If Bedrock is off or fails, the rules path still works, end to end.
+The model can only **propose** an amount, a date, a bank, how it happened and the number of debits. The server and the browser both drop anything outside an allowlist, and Bedrock never overrides what the rules already read. Liability, eligibility and deadlines are computed **only** from facts the person confirmed, by a deterministic engine with 188 tests and an exact Python port. If Bedrock is off or fails, the rules path still works, end to end.
 
 ## New for the finals
 
 | | What | Why it matters |
 |---|---|---|
+| 🧮 | **Landing-page calculator:** amount + when + how → "Report today: ₹25,000 back. Wait until 11 Dec and you can lose ₹15,000", with a 2027-rules tab. Runs in the browser | The differentiator is the first thing a judge (or a victim) sees |
+| ☎️ | **"What to say on the 1930 call" sheet**, pre-filled from the person's own words (amount, day, bank, what happened), with what to keep ready and "ask for the acknowledgement number". Read-aloud | People freeze on the phone; this is the first minute that decides a freeze |
+| ✉️ | **The reply check writes the letter.** "Respond to rejection" and "Request written reasons" now list exactly what the bank's reply left out, each with its rule (76S, 76K / para 12, 76Q with the compensation amount) | The audit turns into an action in one click |
+| 🎨 | **Design review pass (Kirtan):** removed every decorative gradient, three radii (8 / 14 / 20 px) with one pill CTA, one neutral brand colour with red only for risk, flat surfaces, one status style (ok ✓ / gap ! / what-if box) | Looks like a tool for someone who just lost money, not a template |
 | ⏳ | **What waiting costs.** A per-day ladder of what the rules point back to you if you report today, tomorrow, … with the paragraph for each step | Turns "5-day window" into rupees and dates; nobody else computes this |
 | 🔍 | **Rule check of the bank's reply:** on time (76Q / para 10), reasons (76S), evidence for "your fault" (76K / para 12), and **compensation disclosure (76Q)** | Catches a bank that rejects without mentioning money the customer can still claim |
 | 📝 | **Annex II(1) compensation application**, filled from confirmed facts, amount in figures and words, who pays (76T(2)), 5-day credit (76T(5)) | Ends the journey in the exact form RBI prescribes |
@@ -203,7 +209,7 @@ These are release checks, not estimates or real-world recovery outcomes.
 
 | Scope | Result | Evidence |
 |---|---:|---|
-| Engine tests (TypeScript), incl. RBI 4(15A), guide reader, waiting-cost ladder, compensation form, reply check | **187 / 187** | `npm test` |
+| Engine tests (TypeScript), incl. RBI 4(15A), guide reader, waiting-cost ladder, compensation form, reply check, reply-gap letters | **188 / 188** | `npm test` |
 | Bank-reply classifier and rule check, TypeScript == Python on 17 fixtures | **6 / 6 suites** | `python3 backend/test_bank_reply.py` |
 | API, auth, storage, uploads, hygiene | **59 / 59** | `npm run test:api` |
 | Python port parity, fixtures and 10,000 invariants | **12 / 12 suites** (digest-pinned) | `python3 backend/test_engine.py` |

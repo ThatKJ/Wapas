@@ -1,7 +1,7 @@
 import { initWorkspace, openCase, openDemo, openContradictionDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
   render as renderWorkspace, isOpen as workspaceOpen, draftAvailable, resumeDraft } from "./workspace.js";
 import * as W from "./engine/workspace.js";
-import { initGuide, renderGuide } from "./guide.js";
+import { initGuide, renderGuide, renderCalc } from "./guide.js";
 
 /* English first. The language choice is persisted in this browser only.
    Engine outputs stay canonical; only their presentation is translated. */
@@ -40,8 +40,8 @@ const I18N = {
     "step.packet": "Case packet",
 
     "landing.badge": "For UPI and card fraud",
-    "landing.h1": "Scammed online? Take back control.",
-    "landing.lede": "Know what to do next, understand your rights and build your recovery case with confidence.",
+    "landing.h1": "Scammed online? Every day you wait can cost you money.",
+    "landing.lede": "Wapas works out from the RBI rules what you can get back if you report today, what waiting costs, and what the bank has to tell you. Then it walks you through every step.",
     "landing.cta.primary": "Start recovery",
     "landing.cta.guide": "Tell us what happened",
     "landing.cta.form": "Prefer a form? Enter the details yourself",
@@ -327,8 +327,8 @@ const I18N = {
     "step.packet": "केस पैकेट",
 
     "landing.badge": "UPI और कार्ड धोखाधड़ी के लिए",
-    "landing.h1": "ऑनलाइन ठगा गए? नियंत्रण वापस लें।",
-    "landing.lede": "आगे क्या करना है जानें, अपने अधिकार समझें और आत्मविश्वास के साथ रिकवरी केस तैयार करें।",
+    "landing.h1": "ऑनलाइन ठगी हुई? हर दिन की देरी आपको पैसे गँवा सकती है।",
+    "landing.lede": "Wapas RBI नियमों से बताता है कि आज रिपोर्ट करने पर क्या वापस मिल सकता है, देर की कीमत क्या है, और बैंक को आपको क्या बताना ज़रूरी है। फिर हर कदम पर साथ चलता है।",
     "landing.cta.primary": "रिकवरी शुरू करें",
     "landing.cta.guide": "बताइए क्या हुआ",
     "landing.cta.form": "फ़ॉर्म पसंद है? ख़ुद विवरण भरें",
@@ -807,6 +807,7 @@ function setLang(next) {
   state.lang = next === "hi" ? "hi" : "en";
   try { localStorage.setItem(STORAGE_KEY, state.lang); } catch { /* storage may be unavailable */ }
   renderI18n();
+  renderCalc();
   if (!$("#screen-guide").hidden) renderGuide();
 }
 
