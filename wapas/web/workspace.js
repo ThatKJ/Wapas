@@ -219,6 +219,8 @@ const S = {
   "fm.create": ["Create read-only link", "केवल-पढ़ने का लिंक बनाएँ"], "fm.revoke": ["Revoke access", "पहुँच रद्द करें"],
   "fm.revoked": ["Access revoked. Existing helper sessions end immediately.", "पहुँच रद्द। मौजूदा सहायक सत्र तुरंत समाप्त।"],
   "fm.link": ["Share this link privately. It works once within 15 minutes; the helper session lasts 30 minutes.", "यह लिंक निजी रूप से साझा करें। यह 15 मिनट में एक बार काम करता है; सहायक सत्र 30 मिनट चलता है।"],
+  "fm.share": ["Share (WhatsApp, SMS…)", "शेयर करें (WhatsApp, SMS…)"],
+  "fm.shareText": ["Please help me with my fraud case. This read-only link works once, for 15 minutes.", "मेरे फ्रॉड केस में मदद करें। यह केवल-पढ़ने वाला लिंक 15 मिनट में एक बार काम करता है।"],
   "fm.scope": ["The helper can read facts, the assessment, the plan and drafts. They cannot change facts.", "सहायक तथ्य, आकलन, योजना और मसौदे पढ़ सकता है। तथ्य नहीं बदल सकता।"],
   "fm.helperView": ["You are viewing this case as a helper. Facts cannot be changed.", "आप यह केस सहायक के रूप में देख रहे हैं। तथ्य नहीं बदले जा सकते।"],
   "fm.error": ["Could not create the link. Try again.", "लिंक नहीं बन सका। फिर प्रयास करें।"],
@@ -1433,7 +1435,7 @@ function renderFamily(panel) {
   if (readOnly()) body = `<p class="notice">${esc(s("fm.helperView"))}</p>`;
   else if (!saved) body = `<p class="notice notice-amber">${esc(s("fm.needSave"))}</p><button type="button" class="btn btn-primary" id="fmSave">${esc(s("save.button"))}</button><p class="ws-fine">${esc(s("save.hint"))}</p>`;
   else body = `<p>${esc(s("fm.scope"))}</p><div class="buttons"><button type="button" class="btn btn-primary" id="fmCreate">${esc(s("fm.create"))}</button><button type="button" class="btn btn-secondary" id="fmRevoke">${esc(s("fm.revoke"))}</button></div>
-    ${lastHelperUrl ? `<div class="fm-link"><label class="form-field"><span>${esc(s("fm.link"))}</span><input id="fmUrl" readonly value="${esc(lastHelperUrl)}"></label><button type="button" class="btn btn-secondary ws-mini" id="fmCopy">${esc(s("ap.copy"))}</button></div>` : ""}
+    ${lastHelperUrl ? `<div class="fm-link"><label class="form-field"><span>${esc(s("fm.link"))}</span><input id="fmUrl" readonly value="${esc(lastHelperUrl)}"></label><button type="button" class="btn btn-secondary ws-mini" id="fmCopy">${esc(s("ap.copy"))}</button>${navigator.share ? `<button type="button" class="btn btn-secondary ws-mini" id="fmShare">${esc(s("fm.share"))}</button>` : ""}</div>` : ""}
     <p class="ws-fine" id="fmMsg" role="status"></p>`;
   panel.innerHTML = moduleHead(s("fm.title"), s("fm.lede")) + `<section class="ws-block fm-block">${body}</section>`;
   $("#fmSave")?.addEventListener("click", () => void saveCase());
@@ -1449,6 +1451,9 @@ function renderFamily(panel) {
     try { await api(`cases/${encodeURIComponent(saved.caseId)}/helpers`, "DELETE"); lastHelperUrl = null; render(); flash(s("fm.revoked")); }
     catch { $("#fmMsg").textContent = s("fm.error"); }
   });
+  // The phone's own share sheet (WhatsApp, SMS…): the one-time link goes straight to the chosen app,
+  // never into a URL query string on a web request.
+  $("#fmShare")?.addEventListener("click", async () => { try { await navigator.share({ title: "Wapas", text: s("fm.shareText"), url: $("#fmUrl").value }); } catch { /* dismissed */ } });
   $("#fmCopy")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#fmUrl").value); flash(s("ap.copied")); } catch { $("#fmUrl").select(); } });
 }
 

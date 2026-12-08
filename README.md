@@ -20,16 +20,31 @@ After a digital-payment fraud, a person must report quickly, preserve evidence, 
 
 Wapas starts with the next urgent action, not a legal form. It reads informal Hindi/English/Hinglish text using fixed patterns, asks only the questions needed by its deterministic rule engine, explains uncertainty, and builds a checkable recovery plan. **It never promises a refund; the bank decides.**
 
+<p align="center"><img src="wapas/artifacts/release/finals-landing-desktop.png" alt="Wapas landing page: cream canvas, ink header and a bento preview of a recovery case with the 5-day clock" width="96%" /></p>
+
 <table>
   <tr>
-    <td width="36%"><img src="wapas/artifacts/release/after-10k-mobile.png" alt="Wapas plan-first mobile guided recovery showing the emergency action" /></td>
-    <td width="64%"><img src="wapas/artifacts/release/after-recovery-home-desktop.png" alt="Wapas recovery home showing the next action and recovery plan" /></td>
+    <td width="36%"><img src="wapas/artifacts/release/finals-recovery-home-mobile.png" alt="Wapas recovery home on mobile: money taken, days left to the next deadline, important dates and the to-do list as bento tiles" /></td>
+    <td width="64%"><img src="wapas/artifacts/release/finals-recovery-home-desktop.png" alt="Wapas recovery home on desktop as a bento dashboard" /></td>
   </tr>
   <tr>
-    <td align="center"><strong>Action before questions</strong></td>
+    <td align="center"><strong>Speak or type in Hindi — get the 5-day clock</strong></td>
     <td align="center"><strong>One recovery home, kept in sync</strong></td>
   </tr>
 </table>
+
+## New for the finals (17 Dec 2026)
+
+| | What | AWS |
+|---|---|---|
+| 🎙 | **Speak in Hindi or English.** Voice input; the text stays editable | Browser speech (Transcribe is Paid-plan only) |
+| 🧠 | **AI reads, rules decide.** Amazon Nova fills only what the fixed rules could not read, from allowlisted values, and the person confirms every one | **Amazon Bedrock** (Nova Micro, APAC profile), daily cap, safe fallback |
+| 🔊 | **Listen.** "Do this now" read aloud in Hindi | **Amazon Polly** (Kajal), browser fallback |
+| 💬 | **WhatsApp.** Send the plan to family; share the helper link through the phone's share sheet | — |
+| 🗣 | **Reads how people actually write:** "25000 kat gaye", "do baar", "OTP nahi diya", `कल`, bank names, "hacked", "15 Dec" | Deterministic, tested |
+| 🎨 | **Bento redesign:** cream canvas, ink navigation, pastel tiles, a "days left" countdown | — |
+
+Deploy notes: [`wapas/docs/FINALS_UPGRADE_DEPLOY.md`](wapas/docs/FINALS_UPGRADE_DEPLOY.md) · Strategy: [`finals/FINALS_PLAYBOOK.md`](finals/FINALS_PLAYBOOK.md)
 
 ## The guided recovery journey
 
@@ -83,7 +98,7 @@ flowchart LR
   H["Trusted helper"] -. one-time, read-only token .-> R
 ```
 
-API Gateway, Lambda, DynamoDB, private S3, IAM and CloudWatch are live in `ap-south-1`. Bedrock, Transcribe, CloudFront and SES are **not** claimed as working paths; the product uses deterministic/manual fallbacks.
+API Gateway, Lambda, DynamoDB, private S3, IAM and CloudWatch are live in `ap-south-1`. The finals branch adds **Amazon Bedrock (Nova)** and **Amazon Polly** behind switches (`UnderstandEnabled`, `SpeakEnabled`), each capped and with a fallback; they count as live only after the deploy checks in the finals deploy notes pass. Transcribe, CloudFront and SES are not claimed as working paths.
 
 ## Technology
 

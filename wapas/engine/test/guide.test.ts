@@ -208,3 +208,79 @@ test("complaint draft states debits after the report only when the engine finds 
   assert.match(early, /para 7\(i\)/);
   assert.doesNotMatch(draft("2026-11-27T14:00:00+05:30"), /Debited after I reported/);
 });
+
+test("informal Hinglish: amount before 'kat gaye', bank, how and number of debits are read as hints", () => {
+  const g = startGuide("kal raat kisi ne SBI customer care bankar call kiya, link bheja aur mere account se 25000 kat gaye do baar mein. maine OTP nahi diya", AS_OF);
+  assert.equal(g.proposals.amount, 2500000);
+  assert.equal(g.proposals.when, "2026-11-28");
+  assert.equal(g.proposals.bankName, "sbi");
+  assert.equal(g.proposals.how, "without_me", "a negated OTP is not 'shared OTP'");
+  assert.equal(g.proposals.debits, 2);
+  assert.equal(g.intent, "lost_money");
+  const p = (t: string) => startGuide(t, AS_OF).proposals;
+  assert.equal(p("I shared the OTP with a caller from HDFC").how, "shared_otp");
+  assert.equal(p("maine OTP bata diya tha").how, "shared_otp");
+  assert.equal(p("I did not share any OTP, ICICI").how, "without_me");
+  assert.equal(p("I didn't share any OTP").bankName, undefined);
+  assert.equal(p("Money was debited twice but the payment failed").how, "bank_error");
+  assert.equal(p("Paytm se 5000 gaye").bankName, undefined, "an app is not a bank");
+  assert.equal(p("Airtel Payments Bank account se 3000 kat gaye").bankName, "payments_bank");
+  assert.equal(p("teen baar paise kat gaye").debits, 3);
+  assert.equal(p("I lost 5k").debits, undefined);
+  assert.equal(p("UTR 634100218893 debited").amount, undefined, "a reference before 'debited' is not an amount");
+});
+
+test("hints only highlight a reply; they never answer a question", () => {
+  let g = startGuide("HDFC se 8000 kat gaye, OTP nahi diya", AS_OF);
+  g = must(g, "ncrp", { done: false }); g = must(g, "bank", { done: false });
+  g = must(g, "amount", 800000); g = must(g, "when", WHEN);
+  const how = nextQuestion(g)!;
+  assert.equal(how.id, "how"); assert.equal(how.suggested, "without_me");
+  assert.equal(g.answers.how, undefined);
+  g = must(g, "how", "without_me");
+  const bank = nextQuestion(g)!;
+  assert.equal(bank.id, "bankName"); assert.equal(bank.suggested, "hdfc");
+});
+
+test("AI reader proposals: validated, fill gaps only, never override the rules, never answer", async () => {
+  const { mergeProposals, gaps } = await import("../src/guide.ts");
+  const base = startGuide("Mere saath fraud ho gaya kal", AS_OF);
+  assert.deepEqual(gaps(base), ["amount", "bankName", "how"]);
+  const g = mergeProposals(base, { amount_paise: 1250000, when: "2026-11-20T10:00", bank: "axis", how: "shared_otp", debits: 3 }, AS_OF);
+  assert.equal(g.proposals.amount, 1250000);
+  assert.equal(g.proposals.when, "2026-11-28", "the rules' own date is kept");
+  assert.equal(g.proposals.bankName, "axis");
+  assert.equal(g.proposals.how, "shared_otp");
+  assert.equal(g.proposals.debits, 3);
+  assert.deepEqual(g.proposals.ai, ["amount", "bankName", "how", "debits"]);
+  assert.deepEqual(g.answers, {}, "nothing is answered for the user");
+  const bad = mergeProposals(base, { amount_paise: -5, when: "2099-01-01", bank: "evilbank", how: "guaranteed_refund", debits: 50 }, AS_OF);
+  assert.equal(bad, base, "invalid values are dropped entirely");
+  assert.equal(mergeProposals(base, { amount_paise: 1.5 }, AS_OF), base);
+  assert.equal(mergeProposals(base, { amount_paise: 100000000001 }, AS_OF), base, "over ₹1 crore is not proposed");
+  const future = mergeProposals(startGuide("lost 5k", AS_OF), { when: "2026-11-29T23:00" }, AS_OF);
+  assert.equal(future.proposals.when, "2026-11-29", "a time later than now keeps the date only");
+  const kept = mergeProposals(startGuide("lost 5k on SBI", AS_OF), { amount_paise: 999900, bank: "hdfc" }, AS_OF);
+  assert.equal(kept.proposals.amount, 500000); assert.equal(kept.proposals.bankName, "sbi");
+  assert.equal(kept.proposals.ai, undefined);
+});
+
+test("judge-style inputs found in the finals sweep", () => {
+  const AS = "2026-12-17T11:00:00+05:30";
+  const p = (x: string) => startGuide(x, AS);
+  assert.equal(p("कल मेरे खाते से 20 हज़ार रुपये कट गए").proposals.when, "2026-12-16", "Devanagari 'kal' is a date");
+  assert.equal(p("आज सुबह पैसे कट गए").proposals.when, "2026-12-17");
+  assert.equal(p("कलम से लिखा").proposals.when, undefined, "'कल' inside a word is not 'yesterday'");
+  const qr = p("scanned a QR to receive money but 8,000 got debited");
+  assert.equal(qr.proposals.amount, 800000); assert.equal(qr.proposals.how, "paid_myself"); assert.equal(qr.intent, "lost_money");
+  const hack = p("Someone hacked my account and took 2 lakh");
+  assert.equal(hack.intent, "unauthorised_debit"); assert.equal(hack.proposals.how, "without_me");
+  const cc = p("ICICI credit card pe 27k ka transaction hua jo maine nahi kiya");
+  assert.equal(cc.intent, "unauthorised_debit"); assert.equal(cc.proposals.how, "without_me");
+  const inv = p("I invested 90000 in a telegram task scam");
+  assert.equal(inv.proposals.amount, 9000000); assert.equal(inv.proposals.how, "paid_myself");
+  assert.equal(p("my UPI got used without permission, 12,500 gone on 15 Dec").proposals.when, "2026-12-15");
+  assert.equal(p("lost 5k on 20 Dec").proposals.when, "2025-12-20", "a date still to come this year means last year");
+  assert.equal(p("lost 5k on 31 Feb").proposals.when, undefined, "impossible dates are not proposed");
+  assert.equal(p("lost 5k on 3 Nov 2026").proposals.when?.slice(0, 10), "2026-11-03");
+});

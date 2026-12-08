@@ -1,0 +1,66 @@
+# Finals upgrade: what changed and how to deploy it
+
+Branch `finals-upgrade` on top of the verified submission (`e229332`). Everything is additive. The deterministic engine's decisions are unchanged, and the AI reader stays off until you switch it on.
+
+## What changed
+
+| Area | Change | Why it matters for the rubric |
+|---|---|---|
+| Guide reader (`engine/src/guide.ts`) | Reads more of what people really type: an amount before "kat gaye / debited / got debited", Hindi `कल`/`आज` (this was a bug: `\b` doesn't work with Devanagari), "15 Dec" with no year, "hacked", "maine nahi kiya", "invested 90000". New **hints** for the bank (SBI, HDFC…), how it happened ("OTP nahi diya", "shared OTP", "scanned a QR", "debited twice") and the number of debits ("do baar", "twice"). Hints only highlight a reply; they never answer for the person | De-risks the live "judge types anything" challenge. On a 16-input judge-style sweep, 9 inputs now read more than before |
+| Optional AI reader (`backend/understand.py`, `POST /understand`) | Amazon Bedrock (**Amazon Nova Micro**, APAC inference profile) fills only the gaps the rules left. Output is validated against allowlists on the server and again in the browser (`guide.mergeProposals`). The browser never overrides a rule-read value, and the person confirms every value. Daily cap (DynamoDB atomic counter). Any failure falls back to the rules | Turns "AI does no visible work" into **"AI reads, rules decide"**: a visible AWS-native AI step that cannot invent a right |
+| Voice in | 🎙 **Speak** button (Hindi `hi-IN` / English `en-IN`) using the browser's speech recognition. The text stays editable | Bharat Impact: people who can't type comfortably can just speak |
+| Voice out (`backend/speak.py`, `POST /speak`) | 🔊 **Listen** reads "Do this now" aloud with **Amazon Polly** (Kajal neural, Hindi or Indian English; falls back to Aditi standard), behind a daily cap. With Polly off, the browser's own voice is used | Low-literacy accessibility, plus a second visible AWS AI service. Polly is on the AWS **Free plan** list; Transcribe and Textract are Paid-plan only, which is why voice *input* uses the browser |
+| WhatsApp | **Send my plan on WhatsApp**: amount, next step and top dates, with no case token. Helper link: **Share (WhatsApp, SMS…)** uses the phone's share sheet, so the one-time link never goes into a web request's query string | India-native follow-through and the helper story |
+| Infra (`infra/template.yaml`) | Bedrock model IDs moved to the APAC cross-Region inference profiles (`apac.amazon.nova-lite-v1:0`, `apac.amazon.nova-micro-v1:0`), with IAM to match. `polly:SynthesizeSpeech` added. New parameters `UnderstandEnabled` and `SpeakEnabled` (both default `0`) | **Likely cause of the earlier "Bedrock denied"**: the old IAM only allowed the bare `amazon.nova-lite-v1:0` model ARN in ap-south-1. Per the Bedrock Region table, Nova Micro, Lite and Pro are served in Mumbai **only** through the APAC geo cross-Region profile. Unverified until you run step 1 below. One more open question: the Free plan doc says "cross-region features" are not supported, but other Campus to Cloud teams report Nova Lite working from ap-south-1 |
+| Security | `_authorize` no longer throws a 500 when someone requests an internal counter record as a case. It now returns 401 | Hardening |
+
+Tests: 174 engine tests (5 new guide suites), 14 new backend tests in `backend/test_understand.py` (validation, prompt injection, fallback, daily caps, counter isolation, Polly voice fallback), and Python/TypeScript parity unchanged.
+
+## Deploy (account owner, about 15 minutes)
+
+```sh
+cd wapas
+export AWS_REGION=ap-south-1 AWS_DEFAULT_REGION=ap-south-1
+aws sts get-caller-identity
+
+# 1. Does Bedrock answer in this account? (one tiny call, a fraction of a cent)
+aws bedrock-runtime converse --model-id apac.amazon.nova-micro-v1:0 \
+  --messages '[{"role":"user","content":[{"text":"Reply with OK"}]}]' \
+  --inference-config '{"maxTokens":5}' --query 'output.message.content[0].text'
+```
+
+- **"OK"** → deploy with `UnderstandEnabled=1`.
+- Polly check: `aws polly synthesize-speech --voice-id Kajal --engine neural --language-code hi-IN --output-format mp3 --text "1930 पर कॉल करें" /tmp/t.mp3`. If it works, add `SpeakEnabled=1`.
+- **AccessDenied / not authorized for this account plan** → deploy with `UnderstandEnabled=0`. Everything else in this upgrade still works. Ask in the Techfest **Doubt** section whether a Paid-plan account (with credits) still counts as "Free Tier" for rule 6. Don't upgrade the plan without that answer.
+
+```sh
+# 2. Verify, build, deploy (same parameters as docs/RELEASE_RUNBOOK.md, plus UnderstandEnabled)
+npm run verify:all
+TMP="$(mktemp -d /tmp/wapas-release.XXXXXX)"
+sam build --template infra/template.yaml --build-dir "$TMP/build"
+sam package --template-file "$TMP/build/template.yaml" --output-template-file "$TMP/packaged.yaml" \
+  --s3-bucket <SAM_ARTIFACT_BUCKET> --region ap-south-1
+sam deploy --template-file "$TMP/packaged.yaml" --stack-name wapas --capabilities CAPABILITY_IAM \
+  --parameter-overrides Stage=dev SesSender=no-reply@wapas.invalid IncludeCloudFront=false UnderstandEnabled=1 SpeakEnabled=1 \
+  --region ap-south-1 --no-fail-on-empty-changeset
+
+# 3. Smoke
+BASE=https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev
+curl -s $BASE/health                       # expect "understand": true, "speak": true
+curl -s -X POST $BASE/understand -H 'content-type: application/json' \
+  -d '{"text":"barah hazaar le gaya, Punjab National Bank, maine code bata diya","asOf":"2026-12-17T10:00:00+05:30"}'
+python3 scripts/verify_live.py --base $BASE --report artifacts/live_aws_report.json
+python3 tests/live_features.py --base $BASE/
+```
+
+Expected `/understand` reply: `{"source":"bedrock", ..., "fields":{"amount_paise":1200000,"bank":"pnb","how":"shared_otp"}}`.
+
+## Cost guard
+
+Nova Micro costs a fraction of a paisa per statement at about 300 input and 60 output tokens. `UNDERSTAND_DAILY_CAP=300` bounds a bad day to a few rupees. The reader is only called when the rules left a gap.
+
+Polly: `SPEAK_DAILY_CAP=300` statements of at most 400 characters is at most about 120k characters a day, which fits inside Polly's free monthly allowance on a quiet day.
+
+## Rollback
+
+Redeploy with `UnderstandEnabled=0 SpeakEnabled=0` to turn off the AWS AI steps instantly (no code change). A full rollback to `e229332` follows `docs/RELEASE_RUNBOOK.md`.

@@ -5,17 +5,17 @@
     {
       "target": "emergency actions visible on first paint at 320px",
       "ok": true,
-      "detail": "{\"top\": 100, \"bottom\": 351.765625, \"opacity\": \"1\", \"vh\": 640, \"linksVisible\": true}"
+      "detail": "{\"top\": 108, \"bottom\": 336.9375, \"opacity\": \"1\", \"vh\": 640, \"linksVisible\": true}"
     },
     {
       "target": "emergency actions visible on first paint at 390px",
       "ok": true,
-      "detail": "{\"top\": 100, \"bottom\": 330.9375, \"opacity\": \"1\", \"vh\": 844, \"linksVisible\": true}"
+      "detail": "{\"top\": 108, \"bottom\": 336.9375, \"opacity\": \"1\", \"vh\": 844, \"linksVisible\": true}"
     },
     {
       "target": "emergency actions visible on first paint at 1440px",
       "ok": true,
-      "detail": "{\"top\": 92, \"bottom\": 172.640625, \"opacity\": \"1\", \"vh\": 900, \"linksVisible\": true}"
+      "detail": "{\"top\": 104, \"bottom\": 182.640625, \"opacity\": \"1\", \"vh\": 900, \"linksVisible\": true}"
     },
     {
       "target": "synthetic demo opens in one click",

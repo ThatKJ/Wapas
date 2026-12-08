@@ -156,7 +156,7 @@ def _authorize(case_id: str, headers: dict[str, str], write: bool = False,
     if not isinstance(token, str) or not token:
         raise ApiError(401, "invalid token")
     digest = hashlib.sha256(token.encode()).hexdigest()
-    owner = secrets.compare_digest(digest, case["token_hash"])
+    owner = secrets.compare_digest(digest, str(case.get("token_hash") or ""))  # counters have none
     helper = False
     if not owner:
         session_hash = case.get("helper_session_hash")
@@ -308,6 +308,38 @@ def _ai_budget(case: dict, *, record: bool = False) -> None:
     case["ai_calls"][day] = case_used + 1
 
 
+def _understand_budget() -> bool:
+    return _daily_budget("understand", int(os.environ.get("UNDERSTAND_DAILY_CAP", "300")))
+
+
+def _daily_budget(name: str, cap: int) -> bool:
+    """One atomic daily counter per optional AWS feature; False once the cap is reached."""
+    day = datetime.now(timezone.utc).date().isoformat()
+    key = f"__{name}_counter__"
+    table = _dynamo()
+    if table is not None:
+        try:
+            table.update_item(
+                Key={"case_id": key},
+                UpdateExpression="ADD #field.#day :one",
+                ConditionExpression="attribute_not_exists(#field.#day) OR #field.#day < :cap",
+                ExpressionAttributeNames={"#field": "counts", "#day": day},
+                ExpressionAttributeValues={":one": 1, ":cap": cap},
+            )
+            return True
+        except Exception as exc:  # botocore ClientError in Lambda
+            code = (getattr(exc, "response", {}) or {}).get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                return False
+            raise
+    with _cases_guard:
+        counts = _CASES.setdefault(key, {"case_id": key, "counts": {}})["counts"]
+        if int(counts.get(day, 0)) >= cap:
+            return False
+        counts[day] = int(counts.get(day, 0)) + 1
+        return True
+
+
 def _is_owner(case: dict, headers: dict[str, str]) -> bool:
     auth = headers.get("authorization", "")
     if not isinstance(auth, str) or not auth.lower().startswith("bearer "):
@@ -355,7 +387,11 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         raise ApiError(400, "body must be a JSON object")
     path = path.rstrip("/") or "/"
     if path == "/health" and method == "GET":
-        return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"]}
+        import speak
+        import understand
+
+        return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"],
+                     "understand": understand.enabled(), "speak": speak.enabled()}
     if path == "/rules/packs" and method == "GET":
         return 200, engine.PACKS
     if path == "/intake" and method == "POST":
@@ -367,6 +403,33 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         if not isinstance(text, str):
             text = ""
         return 200, voice.fields_from_text(text[:5000])
+    if path == "/understand" and method == "POST":
+        # Optional Amazon Bedrock reader. It only proposes values the browser validates
+        # again and the person confirms; it never decides rights. Capped per day.
+        import understand
+
+        text = body.get("text", "")
+        as_of = body.get("asOf")
+        if not isinstance(text, str) or not text.strip():
+            raise ApiError(400, "text required")
+        if not isinstance(as_of, str):
+            as_of = None
+        if not understand.enabled():
+            return 200, {"source": "rules", "fields": {}}
+        if not _understand_budget():
+            return 200, {"source": "rules", "fields": {}, "note": "ai_daily_limit"}
+        return 200, understand.understand(text[:understand.MAX_TEXT], as_of)
+    if path == "/speak" and method == "POST":
+        # Optional Amazon Polly voice for "Do this now". Short text, daily cap, browser fallback.
+        import speak
+
+        text = body.get("text", "")
+        lang = body.get("lang", "en")
+        if not isinstance(text, str) or not text.strip():
+            raise ApiError(400, "text required")
+        if not speak.enabled() or not _daily_budget("speak", int(os.environ.get("SPEAK_DAILY_CAP", "300"))):
+            return 200, {"source": "browser"}
+        return 200, speak.speak(text, lang if lang in ("hi", "en") else "en")
     if path in ("/assess", "/simulate") and method == "POST":
         if path == "/assess":
             facts = body.get("facts")

@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:58748",
+  "base": "http://127.0.0.1:53016",
   "viewports": {
     "375": {
       "steps": [
@@ -69,7 +69,7 @@
         "lineHeight": 1.55,
         "h1Px": 38.4,
         "minPx": 12,
-        "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
+        "fontFamily": "Inter, \"SF Pro Display\", -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -152,7 +152,7 @@
         "lineHeight": 1.55,
         "h1Px": 38.4,
         "minPx": 11.52,
-        "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
+        "fontFamily": "Inter, \"SF Pro Display\", -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
       "focus": {
@@ -235,7 +235,7 @@
         "lineHeight": 1.55,
         "h1Px": 62.4,
         "minPx": 11.52,
-        "fontFamily": "Inter, -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
+        "fontFamily": "Inter, \"SF Pro Display\", -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
       },
       "small_targets": [],
       "focus": {

@@ -116,6 +116,27 @@ const S = {
   "g.src.text": ["from your words", "आपके शब्दों से"], "g.src.manual": ["you entered", "आपने भरा"],
   "g.src.disputed": ["differs from what you wrote", "आपके लिखे से अलग"], "g.src.proposed": ["read, not confirmed", "पढ़ा, पुष्टि नहीं"],
   "g.unknownDate": ["not known yet", "अभी पता नहीं"],
+  "g.mic": ["Speak", "बोलकर बताएँ"],
+  "g.micStop": ["Stop", "रोकें"],
+  "g.micListening": ["Listening… speak in Hindi or English. Your browser turns speech into text; you can edit it.", "सुन रहे हैं… हिंदी या अंग्रेज़ी में बोलें। आपका ब्राउज़र बोली को टेक्स्ट में बदलता है; आप उसे बदल सकते हैं।"],
+  "g.micError": ["Voice did not work here. Please type instead.", "यहाँ आवाज़ काम नहीं कर रही। कृपया लिखें।"],
+  "g.listen": ["Listen", "सुनें"],
+  "g.reading": ["Reading what you wrote…", "आपका लिखा पढ़ रहे हैं…"],
+  "g.aiRead": ["Some details ({list}) were read by Amazon Nova on AWS. AI only reads — the rules decide, and you confirm every value.", "कुछ विवरण ({list}) AWS पर Amazon Nova ने पढ़े। AI सिर्फ़ पढ़ता है — फ़ैसला नियम करते हैं, और हर मान आप पुष्टि करते हैं।"],
+  "g.ai.amount": ["amount", "रकम"], "g.ai.when": ["date", "तारीख"], "g.ai.bankName": ["bank", "बैंक"], "g.ai.how": ["how it happened", "कैसे हुआ"], "g.ai.debits": ["number of debits", "डेबिट की संख्या"],
+  "g.debits": ["You mentioned {n} debits. Wapas plans one payment at a time — after this one, add the others with “Another payment was taken”.", "आपने {n} डेबिट बताए। Wapas एक बार में एक भुगतान देखता है — इसके बाद बाकी “एक और भुगतान गया” से जोड़ें।"],
+  "g.src.ai": ["read by AI, not confirmed", "AI ने पढ़ा, पुष्टि नहीं"],
+  "g.wa": ["Send my plan on WhatsApp", "मेरी योजना WhatsApp पर भेजें"],
+  "g.waHint": ["Share it with family or a trusted helper. Never share an OTP, PIN or password.", "परिवार या भरोसेमंद सहायक को भेजें। OTP, PIN या पासवर्ड कभी साझा न करें।"],
+  "g.waTitle": ["My fraud recovery plan (from Wapas)", "मेरी फ्रॉड रिकवरी योजना (Wapas से)"],
+  "g.waNext": ["Next step", "अगला कदम"],
+  "g.waFoot": ["Wapas never asks for OTP/PIN. Emergency: call 1930 or cybercrime.gov.in", "Wapas कभी OTP/PIN नहीं माँगता। आपात स्थिति: 1930 पर कॉल करें या cybercrime.gov.in"],
+  "g.daysLeft": ["{n} days left", "{n} दिन बाकी"],
+  "g.dayLeft": ["1 day left", "1 दिन बाकी"],
+  "g.today": ["Due today", "आज ही"],
+  "g.nextDate": ["Next deadline", "अगली समय-सीमा"],
+  "g.atStake": ["Money taken", "गई रकम"],
+  "g.noAmount": ["Add the amount to see what is at stake.", "दाँव पर क्या है, देखने के लिए रकम जोड़ें।"],
   "g.sent": ["Nothing is sent to your bank or anyone else unless you do it.", "जब तक आप ख़ुद न करें, बैंक या किसी को कुछ नहीं भेजा जाता।"],
 };
 const EXAMPLES = [
@@ -144,6 +165,85 @@ const paise = (v) => { const n = Number(String(v ?? "").replace(/[^\d.]/g, ""));
 const fmtDate = (d) => new Date(`${d.slice(0, 10)}T12:00:00+05:30`).toLocaleDateString(hi() ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
 const fmtWhen = (v) => (typeof v === "string" ? (v.length > 10 ? `${fmtDate(v)}, ${v.slice(11, 16)}` : fmtDate(v)) : "");
 const optionLabel = (q, v) => (q === "how" ? s(`g.how.${v}`) : q === "bankName" ? s(`g.bank.${v}`) : q === "accountType" ? ctx.t(ACCOUNT_KEY[v]) : ctx.t(HOLDER_KEY[v] ?? v));
+
+/* ───────────── voice in, voice out (browser speech; nothing is stored) ───────────── */
+const Recognition = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+let listening = null;
+function stopListening() { try { listening?.stop(); } catch { /* already stopped */ } listening = null; }
+function toggleMic() {
+  const btn = $("#guideMic"), box = $("#guideText"), hint = $("#guideMicHint");
+  if (listening) { stopListening(); return; }
+  if (!Recognition || !box) return;
+  const rec = new Recognition();
+  rec.lang = hi() ? "hi-IN" : "en-IN";
+  rec.interimResults = true;
+  rec.continuous = true;
+  const start = box.value ? `${box.value.trim()} ` : "";
+  rec.onresult = (e) => { box.value = (start + [...e.results].map((r) => r[0].transcript).join(" ")).slice(0, G.MAX_TEXT); };
+  rec.onerror = () => { if (hint) { hint.hidden = false; hint.textContent = s("g.micError"); } };
+  rec.onend = () => { listening = null; if (btn) { btn.classList.remove("on"); btn.lastElementChild.textContent = s("g.mic"); btn.setAttribute("aria-pressed", "false"); } };
+  try { rec.start(); } catch { return; }
+  listening = rec;
+  btn.classList.add("on"); btn.lastElementChild.textContent = s("g.micStop"); btn.setAttribute("aria-pressed", "true");
+  if (hint) { hint.hidden = false; hint.textContent = s("g.micListening"); }
+}
+let polly = null;          // Audio element while Amazon Polly is playing
+const canSpeak = () => typeof window !== "undefined" && ("speechSynthesis" in window || "Audio" in window);
+function stopSpeaking() { try { polly?.pause(); } catch { /* none */ } polly = null; if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
+async function speak(text) {
+  stopSpeaking();
+  // Amazon Polly when the server has it switched on; the browser's own voice otherwise.
+  if (await health("speak")) {
+    try {
+      const r = await fetch("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: hi() ? "hi" : "en" }) });
+      const out = r.ok ? await r.json() : null;
+      if (out?.source === "polly" && out.audio) { polly = new Audio(`data:audio/mpeg;base64,${out.audio}`); await polly.play(); return; }
+    } catch { /* fall back to the browser voice */ }
+  }
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = hi() ? "hi-IN" : "en-IN";
+  const voice = window.speechSynthesis.getVoices().find((v) => v.lang?.replace("_", "-").toLowerCase().startsWith(u.lang.toLowerCase().slice(0, 2)));
+  if (voice) u.voice = voice;
+  u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+/* ───────────── optional AI reader (Amazon Bedrock) ───────────── */
+let healthInfo = null;    // /health, fetched once
+let aiPending = false;
+async function health(flag) {
+  if (!healthInfo) { try { const r = await fetch("health"); healthInfo = r.ok ? await r.json() : {}; } catch { healthInfo = {}; } }
+  return healthInfo[flag] === true;
+}
+async function readWithAi(started) {
+  if (!G.gaps(started).length || !(await health("understand"))) return;
+  aiPending = true; renderGuide();
+  try {
+    const r = await fetch("understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: started.text, asOf: nowIso() }) });
+    const out = r.ok ? await r.json() : null;
+    // Only merge into the same statement, and only before the user has answered anything.
+    if (out?.source === "bedrock" && state && state.text === started.text && !Object.keys(state.answers).length) {
+      state = G.mergeProposals(state, out.fields, nowIso()); persist();
+    }
+  } catch { /* the rules path already works */ }
+  aiPending = false;
+  // Never wipe something the user is typing.
+  if (!document.activeElement?.closest?.("#guideRoot input, #guideRoot textarea")) renderGuide();
+}
+
+function waText(p) {
+  const a = state.answers;
+  const lines = [`*${s("g.waTitle")}*`];
+  if (a.amount !== undefined) lines.push(`${s("g.lost")}: ${money(a.amount)}${a.recovered ? ` · ${s("g.back_")}: ${money(a.recovered)}` : ""}`);
+  if (p.next) lines.push(`${s("g.waNext")}: ${actionTitle(p.next)}`);
+  const fault = p.model.facts.fault;
+  const dates = p.assessment.deadlines.filter((d) => d.dueDate && d.state === "upcoming" && (!d.id.endsWith("limited_window") || fault === "third_party" || fault === "unknown")).sort((x, y) => x.dueDate.localeCompare(y.dueDate)).slice(0, 3);
+  if (dates.length) lines.push(`${s("g.dates")}:`, ...dates.map((d) => `• ${fmtDate(d.dueDate)} — ${S[`g.d.${d.id.split(".")[1]}`] ? s(`g.d.${d.id.split(".")[1]}`) : ctx.trDeadline(d)}`));
+  lines.push("", s("g.waFoot"));
+  return lines.join("\n");
+}
 
 function persist() {
   try { state ? sessionStorage.setItem(KEY, JSON.stringify(state)) : sessionStorage.removeItem(KEY); } catch { /* storage unavailable */ }
@@ -187,6 +287,7 @@ function nextHtml(p) {
     <span class="guide-kicker" id="guideNow">${esc(s("g.now"))}</span>
     ${a ? `<b class="guide-next-title">${esc(actionTitle(a))}</b><p>${esc(actionDesc(a))}</p>` : ""}
     ${links}
+    ${a && canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini guide-listen" id="guideListen" data-say="${esc(`${actionTitle(a)}. ${actionDesc(a)}`)}"><span aria-hidden="true">🔊</span> ${esc(s("g.listen"))}</button>` : ""}
     ${p.contradictions.length ? `<p class="guide-warn">${esc(s("g.disputed", { n: p.contradictions.length }))}</p>` : ""}
     ${missing}
     <p class="guide-basis">${esc(s(p.provisional ? "g.soFar" : "g.final"))}</p>
@@ -194,8 +295,13 @@ function nextHtml(p) {
 }
 
 function saidHtml() {
+  const ai = state.proposals.ai ?? [];
+  const debits = state.proposals.debits;
   return `<div class="guide-said"><p><span class="guide-fact-label">${esc(s("g.you"))}</span> <q>${esc(state.text)}</q></p>
     <p class="guide-intent">${esc(s(`g.intent.${state.intent}`))}</p>
+    ${aiPending ? `<p class="guide-ai pending" role="status">${esc(s("g.reading"))}</p>` : ""}
+    ${ai.length ? `<p class="guide-ai" role="status"><b>AWS · Amazon Nova</b> ${esc(s("g.aiRead", { list: ai.map((k) => s(`g.ai.${k}`)).join(", ") }))}</p>` : ""}
+    ${debits ? `<p class="guide-read">${esc(s("g.debits", { n: debits }))}</p>` : ""}
     <div class="guide-said-actions"><button type="button" class="btn btn-quiet ws-mini" id="guideRestart">${esc(s("g.restart"))}</button>
       ${G.showEmergency(state) ? "" : `<a class="btn btn-quiet ws-mini" href="tel:1930">${esc(s("g.call1930"))}</a>`}</div></div>`;
 }
@@ -254,10 +360,10 @@ function factsHtml() {
   const row = (label, value, src) => `<li><span>${esc(label)}</span><b>${esc(value)}</b>${src ? `<small class="guide-src ${src}">${esc(s(`g.src.${src}`))}</small>` : ""}</li>`;
   const rows = [];
   if (a.amount !== undefined) rows.push(row(s("g.lost"), money(a.amount), G.factSource(state, "amount")));
-  else if (p.amount !== undefined) rows.push(row(s("g.lost"), money(p.amount), "proposed"));
+  else if (p.amount !== undefined) rows.push(row(s("g.lost"), money(p.amount), p.ai?.includes("amount") ? "ai" : "proposed"));
   if (a.recovered !== undefined) rows.push(row(s("g.back_"), money(a.recovered), G.factSource(state, "recovered")));
   if (a.when !== undefined) rows.push(row(s("g.when"), a.when === null ? s("g.unknownDate") : fmtWhen(a.when), a.when === null ? null : G.factSource(state, "when")));
-  else if (p.when !== undefined) rows.push(row(s("g.when"), fmtWhen(p.when), "proposed"));
+  else if (p.when !== undefined) rows.push(row(s("g.when"), fmtWhen(p.when), p.ai?.includes("when") ? "ai" : "proposed"));
   if (a.how !== undefined) rows.push(row(s("g.q.how"), optionLabel("how", a.how), null));
   if (a.ncrp) rows.push(row("1930", a.ncrp.done ? `${fmtWhen(a.ncrp.at)}${a.ncrp.ack ? ` · ${a.ncrp.ack}` : ""}` : s("g.notYet"), null));
   if (a.bank) rows.push(row(s("g.q.bank"), a.bank.done ? fmtWhen(a.bank.at) : s("g.notYet"), null));
@@ -266,6 +372,8 @@ function factsHtml() {
   if (!rows.length) return "";
   return `<details class="guide-known"><summary>${esc(s("g.known"))} (${rows.length})</summary><ul>${rows.join("")}</ul></details>`;
 }
+
+const daysUntil = (due) => Math.round((Date.parse(`${due.slice(0, 10)}T00:00:00Z`) - Date.parse(`${nowIso().slice(0, 10)}T00:00:00Z`)) / 86400000);
 
 function homeHtml(p) {
   const a = state.answers;
@@ -280,19 +388,35 @@ function homeHtml(p) {
   if (!a.ncrp?.done) updates.push(["ncrp", "g.u.ncrp"]);
   if (!a.bank?.done) updates.push(["bank", "g.u.bank"]);
   updates.push(["recovered", "g.u.recovered"], ["ws:bank", "g.u.reply"], ["ws:evidence", "g.u.evidence"], ["ws:transactions", "g.u.txn"], ["ws:appeals", "g.u.letter"]);
-  const amountLine = a.amount !== undefined ? `<p class="guide-amount"><span>${esc(s("g.lost"))}</span> <b>${esc(money(a.amount))}</b>${a.recovered ? ` · <span>${esc(s("g.back_"))}</span> <b>${esc(money(a.recovered))}</b>` : ""}</p>` : "";
+
+  const money_ = a.amount !== undefined
+    ? `<p class="guide-amount"><span class="tile-label">${esc(s("g.atStake"))}</span><b class="tile-big">${esc(money(a.amount))}</b>${a.recovered ? `<span class="tile-note">${esc(s("g.back_"))}: ${esc(money(a.recovered))}</span>` : ""}</p>`
+    : `<span class="tile-label">${esc(s("g.atStake"))}</span><p class="hint">${esc(s("g.noAmount"))}</p>`;
+  const first = dates[0];
+  const left = first ? daysUntil(first.dueDate) : null;
+  const leftText = left === null ? "" : left <= 0 ? s("g.today") : left === 1 ? s("g.dayLeft") : s("g.daysLeft", { n: left });
+  const clock = first
+    ? `<span class="tile-label">${esc(s("g.nextDate"))}</span><div class="days-left"><b class="tile-big">${esc(leftText)}</b></div><span class="tile-note">${esc(fmtDate(first.dueDate))} · ${esc(dateLabel(first))}</span>`
+    : a.when === null
+      ? `<span class="tile-label">${esc(s("g.findDate"))}</span><p class="hint">${esc(s("g.findDateHow"))}</p><button type="button" class="btn btn-secondary ws-mini" data-reopen="when">${esc(s("g.addDate"))}</button>`
+      : `<span class="tile-label">${esc(s("g.nextDate"))}</span><p class="hint">${esc(s("g.noDates"))}</p>`;
+
   return `<section class="panel panel-pad guide-home" aria-labelledby="guideQ">
     <h2 id="guideQ" tabindex="-1">${esc(s("g.home"))}</h2>
-    ${amountLine}
-    ${a.when === null ? `<div class="guide-find"><b>${esc(s("g.findDate"))}</b><p>${esc(s("g.findDateHow"))}</p><button type="button" class="btn btn-secondary ws-mini" data-reopen="when">${esc(s("g.addDate"))}</button></div>` : ""}
-    ${pending.length ? `<h3>${esc(s("g.todo"))}</h3><ul class="guide-todo">${pending.map((x) => `<li><span>${esc(actionTitle(x))}</span>${x.cls === "waiting" ? `<small>${esc(s("g.waiting"))}</small>` : ""}</li>`).join("")}</ul>` : ""}
-    <h3>${esc(s("g.dates"))}</h3>
-    ${dates.length ? `<ul class="guide-dates">${dates.map((d) => `<li><b>${esc(fmtDate(d.dueDate))}</b><span>${esc(dateLabel(d))}</span></li>`).join("")}</ul>` : `<p class="hint">${esc(s("g.noDates"))}</p>`}
-    <h3>${esc(s("g.update"))}</h3>
-    <div class="guide-replies">${updates.map(([k, label]) => `<button type="button" class="guide-reply" data-update="${k}">${esc(s(label))}</button>`).join("")}</div>
-    ${note ? `<p class="notice" role="status">${esc(s(note))}</p>` : ""}
+    <div class="bento home-bento">
+      <div class="tile tile-yellow s-2">${money_}</div>
+      <div class="tile tile-pink s-4${a.when === null ? " guide-find" : ""}">${clock}</div>
+      <div class="tile tile-blue s-3"><h3>${esc(s("g.dates"))}</h3>
+        ${dates.length ? `<ul class="guide-dates">${dates.map((d) => `<li><b>${esc(fmtDate(d.dueDate))}</b><span>${esc(dateLabel(d))}</span></li>`).join("")}</ul>` : `<p class="hint">${esc(s("g.noDates"))}</p>`}</div>
+      <div class="tile tile-olive s-3"><h3>${esc(s("g.todo"))}</h3>
+        ${pending.length ? `<ul class="guide-todo">${pending.map((x) => `<li><span>${esc(actionTitle(x))}</span>${x.cls === "waiting" ? `<small>${esc(s("g.waiting"))}</small>` : ""}</li>`).join("")}</ul>` : `<p class="hint">—</p>`}</div>
+      <div class="tile tile-cream s-6"><h3>${esc(s("g.update"))}</h3>
+        <div class="guide-replies">${updates.map(([k, label]) => `<button type="button" class="guide-reply" data-update="${k}">${esc(s(label))}</button>`).join("")}</div>
+        ${note ? `<p class="notice" role="status">${esc(s(note))}</p>` : ""}</div>
+    </div>
+    <div class="guide-share"><a class="btn guide-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waText(p))}">${esc(s("g.wa"))}</a><p class="hint">${esc(s("g.waHint"))}</p></div>
     <p class="hint">${esc(s("g.sent"))}</p>
-    <div class="guide-actions"><button type="button" class="btn btn-quiet" id="guideMore">${esc(s("g.more"))} →</button>
+    <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideMore">${esc(s("g.more"))} →</button>
       <button type="button" class="btn btn-quiet" id="guideBack">${esc(s("g.back"))}</button></div>
   </section>`;
 }
@@ -304,7 +428,9 @@ function startHtml() {
       <label class="form-field"><span>${esc(s("g.label"))}</span>
         <textarea id="guideText" maxlength="${G.MAX_TEXT}" rows="3" placeholder="${esc(s("g.placeholder"))}"></textarea></label>
       <p class="hint">${esc(s("g.limits"))}</p>
-      <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideStart">${esc(s("g.start"))}</button></div>
+      <p class="hint guide-mic-hint" id="guideMicHint" role="status" hidden></p>
+      <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideStart">${esc(s("g.start"))}</button>
+        ${Recognition ? `<button type="button" class="btn btn-secondary guide-mic" id="guideMic" aria-pressed="false"><span aria-hidden="true">🎙</span><span>${esc(s("g.mic"))}</span></button>` : ""}</div>
       <p class="guide-or">${esc(s("g.examples"))}</p>
       <div class="guide-replies">${EXAMPLES.map((e, i) => `<button type="button" class="guide-reply" data-example="${i}">${esc(e[hi() ? 1 : 0])}</button>`).join("")}</div>
       <button type="button" class="btn btn-quiet guide-form" id="guideForm">${esc(s("g.form"))}</button>
@@ -317,7 +443,14 @@ export function renderGuide(moveFocus = false) {
   document.body.classList.toggle("guide-active", Boolean(state));
   if (!state) {
     root.innerHTML = startHtml();
-    const begin = (text) => { if (!text.trim()) { $("#guideText").focus(); return; } setState(G.startGuide(text, nowIso())); };
+    const begin = (text) => {
+      stopListening();
+      if (!text.trim()) { $("#guideText").focus(); return; }
+      const started = G.startGuide(text, nowIso());
+      setState(started);
+      readWithAi(started);
+    };
+    $("#guideMic")?.addEventListener("click", toggleMic);
     $$("[data-example]", root).forEach((b) => { b.onclick = () => begin(EXAMPLES[Number(b.dataset.example)][hi() ? 1 : 0]); });
     $("#guideStart").onclick = () => begin($("#guideText").value);
     $("#guideForm").onclick = () => ctx.show("intake");
@@ -326,7 +459,8 @@ export function renderGuide(moveFocus = false) {
   const q = G.nextQuestion(state);
   const p = G.plan(state, nowIso());
   root.innerHTML = `${saidHtml()}${nextHtml(p)}${q ? questionHtml(q) : homeHtml(p)}${factsHtml()}`;
-  $("#guideRestart").onclick = () => setState(null, false);
+  $("#guideRestart").onclick = () => { stopSpeaking(); setState(null, false); };
+  $("#guideListen", root)?.addEventListener("click", (e) => speak(e.currentTarget.dataset.say));
   $("#guideBack", root)?.addEventListener("click", () => setState(G.undo(state)));
   $("#guideMore", root)?.addEventListener("click", () => toWorkspace(G.landingModule(state)));
   $$("[data-reopen]", root).forEach((b) => b.addEventListener("click", () => setState(G.reopen(state, b.dataset.reopen))));
