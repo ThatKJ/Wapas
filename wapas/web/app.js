@@ -12,7 +12,7 @@ import { initStage } from "./stage.js?v=press2";
 const STORAGE_KEY = "wapas-language";
 const SIZE_KEY = "wapas-big-text";
 
-const languageLabels = { en: "Language", hi: "भाषा", mr: "भाषा", kn: "ಭಾಷೆ" };
+const languageLabels = { en: "Choose language", hi: "भाषा चुनें", mr: "भाषा निवडा", kn: "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ" };
 const I18N = {
   mr: {
     "landing.category": "UPI आणि कार्ड फसवणूक",
@@ -1077,7 +1077,9 @@ function makeEl(tag, className, text) {
 
 function renderI18n() {
   document.documentElement.lang = state.lang;
-  document.body.classList.toggle("hi", hi());
+  document.body.classList.toggle("hi", ["hi", "mr"].includes(state.lang));
+  $("#languageNotice").hidden = !["mr", "kn"].includes(state.lang);
+  $("#languageNotice").textContent = state.lang === "mr" ? "पुढील मार्गदर्शन इंग्रजीत आहे. हिंदीसाठी भाषा बदला." : "ಮುಂದಿನ ಮಾರ್ಗದರ್ಶನ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿದೆ. ಹಿಂದಿಗಾಗಿ ಭಾಷೆಯನ್ನು ಬದಲಿಸಿ.";
   $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   $("#langToggle").value = state.lang;

@@ -28,11 +28,12 @@
       <div class="header-actions header-status">
         <span class="privacy-chip" data-i18n="header.privacy">Rule-based guidance</span>
         <button id="sizeToggle" class="lang-switch size-switch quiet" type="button" aria-pressed="false" aria-label="Bigger text" title="Bigger text"><span aria-hidden="true">A<b>A</b></span></button>
-        <select id="langToggle" class="lang-switch quiet" aria-label="Language">
+        <label for="langToggle" class="sr-only">Choose language</label>
+        <select id="langToggle" class="lang-switch quiet" aria-label="Choose language">
           <option value="en" lang="en">English</option>
           <option value="hi" lang="hi">हिन्दी</option>
-          <option value="mr" lang="mr">मराठी</option>
-          <option value="kn" lang="kn">ಕನ್ನಡ</option>
+          <option value="mr" lang="mr">मराठी (preview)</option>
+          <option value="kn" lang="kn">ಕನ್ನಡ (preview)</option>
         </select>
         <a class="btn btn-primary" href="#app" data-go="report"><span data-i18n="nav.start">Start recovery</span></a>
       </div>
@@ -52,6 +53,7 @@
   <div class="helper-banner" id="helperBanner" role="status" hidden data-i18n="helper.banner">Read-only helper access — you cannot change facts.</div>
 
   <main id="app">
+    <p id="languageNotice" class="notice" hidden></p>
 
     <!-- 01 · Landing and emergency reporting -->
     <section class="screen" id="screen-act" data-references="6,9,10,11,12,13,31">

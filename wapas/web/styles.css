@@ -4028,7 +4028,6 @@ body[data-view="landing"] { background-color: var(--c-pearl); }
 .main-nav a:hover { color: var(--c-ink) !important; background: rgba(0, 0, 0, .04) !important; }
 .lang-switch { padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; background: none !important; box-shadow: none !important; color: var(--c-ink) !important; font-weight: 500 !important; }
 .lang-switch:hover { background: rgba(0, 0, 0, .05) !important; }
-.lang-switch[aria-pressed="true"] { background: var(--c-ink) !important; color: #FFFFFF !important; }
 .brand-mark { box-shadow: none !important; }
 
 /* ── Buttons: graphite, white, or a plain underline. No edges, no gloss. ── */
@@ -5090,3 +5089,6 @@ body[data-view="landing"] .site-footer .footer-inner {
 @media (max-width: 740px) {
   body[data-view="landing"] .site-header .header-actions { margin-inline-start: auto; }
 }
+
+body[data-view="landing"] #languageNotice { display: none; }
+#langToggle { min-width: 44px; min-height: 44px; max-width: 9rem; }
