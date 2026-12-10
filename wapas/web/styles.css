@@ -5092,3 +5092,5 @@ body[data-view="landing"] .site-footer .footer-inner {
 
 body[data-view="landing"] #languageNotice { display: none; }
 #langToggle { min-width: 44px; min-height: 44px; max-width: 9rem; }
+/* The actions row defaults to min-width:auto, which pins it to the select's intrinsic width and pushes it past a 320px viewport. */
+.site-header .header-actions { min-width: 0; }
