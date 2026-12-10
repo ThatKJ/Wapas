@@ -398,3 +398,14 @@ test("rejection letter quotes what the bank's reply left out, with the rule", ()
   const full = { ...reply, text: "We reject the claim because the OTP was shared; device logs attached. You may apply for compensation under para 76T." };
   assert.doesNotMatch(draft("rejection", full).text, /does not meet the following requirements/);
 });
+
+test("waiting cost: a fraud that happened seconds ago is still fully recoverable today", () => {
+  const now = "2026-12-08T14:04:34.465Z";
+  const facts = { transactions: [{ id: "T", occurredAt: now, amountPaise: 2500000, bankAlertAt: now }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "third_party",
+    compensationUsedBefore: false, reportedToBankAt: null, reportedToNcrpAt: null } as any;
+  const w = waitingCost(facts, now)!;
+  assert.equal(w.steps[0].fromDate, "2026-12-08");
+  assert.equal(w.steps[0].basis, "zero_liability");
+  assert.equal(w.steps[0].backPaise, 2500000);
+});

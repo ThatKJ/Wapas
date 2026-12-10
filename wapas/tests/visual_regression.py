@@ -141,7 +141,10 @@ LAYOUT_JS = r"""() => {
   });
 
   const heroText = hero ? hero.firstElementChild : null;
-  const heroVisual = hero ? hero.querySelector('.hero-visual') : null;
+  const heroVisual = hero?.querySelector('.hero-art');
+  const headline = hero?.querySelector('h1');
+  const headlineRange = document.createRange();
+  if (headline) headlineRange.selectNodeContents(headline);
   return {
     viewport: {w: innerWidth, h: innerHeight, scale: visualViewport.scale},
     body: {screen: document.body.dataset.screen, view: document.body.dataset.view},
@@ -162,6 +165,7 @@ LAYOUT_JS = r"""() => {
     hero: hero ? rect(hero) : null,
     heroText: heroText ? rect(heroText) : null,
     heroVisual: heroVisual ? rect(heroVisual) : null,
+    headlineInk: headline ? rect(headlineRange) : null,
     heroFontPx: h1 && h1.closest('.hero') ? parseFloat(cs(h1).fontSize) : null,
     technical: technical ? rect(technical) : null,
     section: section ? rect(section) : null,
@@ -293,8 +297,12 @@ def main() -> int:
                   and data["emergency"]["y"] >= data["header"]["bottom"] - 1,
                   "sticky header covers the emergency strip")
             if data["heroFontPx"] is not None:
-                check(label, screen, 24 <= data["heroFontPx"] <= 58,
-                      f"hero h1 font size {data['heroFontPx']}px is out of range")
+                check(label, screen, data["heroFontPx"] >= 24,
+                      f"hero h1 font size {data['heroFontPx']}px is too small")
+            if data["headlineInk"] and data["heroText"]:
+                ink, copy = data["headlineInk"], data["heroText"]
+                check(label, screen, ink["x"] >= copy["x"] - 2 and ink["right"] <= copy["right"] + 2,
+                      "display headline extends outside the hero copy column")
             if data["heroText"] and data["heroVisual"]:
                 no_overlap = (data["heroText"]["right"] <= data["heroVisual"]["x"] + 2
                               or data["heroVisual"]["right"] <= data["heroText"]["x"] + 2

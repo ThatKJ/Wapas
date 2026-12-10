@@ -83,18 +83,29 @@ Phone (Chrome, mic permission already granted) mirrored to the projector. Deskto
 
 | Time | Screen | Say |
 |---|---|---|
-| 0:00–0:20 | Wapas landing on phone: the **What waiting costs you** calculator is already showing ₹25,000 / yesterday | The hook from §1, pointing at the screen: "Report today: ₹25,000 back. Wait four days: you can lose ₹15,000. That's the RBI rule, worked out before she types a word." Tap **From 1 Jan 2027**, then pick "threatened into paying": "Digital arrest victim: up to ₹21,250, gone on day 6." |
-| 0:20–0:40 | (The 1930 card now shows **What to say on the 1930 call**, filled from her words; point at it for one second) Tap **हिन्दी** → 🎙 **बोलकर बताएँ** → speak: *"कल रात SBI कस्टमर केयर बनकर किसी ने कॉल किया, मेरे खाते से पच्चीस हज़ार कट गए, मैंने कोई OTP नहीं दिया"* → **मेरी योजना दिखाएँ** | "She just talks. Before a single question, Wapas shows the one thing that matters: call 1930." Tap 🔊: Polly reads it aloud |
+| 0:00–0:20 | Wapas landing on phone, first screen (**Money gone? Start here.**), scrolled just enough to show the calculator under **What changes if you wait?**, already showing ₹25,000 / yesterday | The hook from §1, pointing at the screen: "Report today: ₹25,000 back. Wait four days: you can lose ₹15,000. That's the RBI rule, worked out before she types a word." Tap **From 1 Jan 2027**, then pick "I was threatened into paying": "Digital arrest victim: up to ₹21,250, gone on day 6." |
+| 0:20–0:30 | Tap through the day steps under **What changes if you wait?**, then scroll to **Stop the next debit.** and tick "Block your card and UPI": the card turns to **Card blocked** | Say nothing for two seconds while the amount drops step by step: ₹25,000 falls to ₹10,000, then to the bank's own policy. "That's the same fraud, reported one day later each time." |
+| 0:30–0:40 | (The 1930 card now shows **What to say on the 1930 call**, filled from her words; point at it for one second) Tap **हिन्दी** → 🎙 **बोलकर बताएँ** → speak: *"कल रात SBI कस्टमर केयर बनकर किसी ने कॉल किया, मेरे खाते से पच्चीस हज़ार कट गए, मैंने कोई OTP नहीं दिया"* → **मेरी योजना दिखाएँ** | "She just talks. Before a single question, Wapas shows the one thing that matters: call 1930." Tap 🔊: Polly reads it aloud |
 | 0:40–1:00 | Answer the questions; point at the highlighted ₹25,000, "yesterday", SBI, "without me sharing anything" | "It read the amount, the date, the bank, and that she shared no OTP. It only *highlights*; Riya confirms. **AI reads, rules decide.**" |
 | 1:00–1:25 | Recovery home → **What waiting costs** card | "This is the part nobody else shows. Same facts, only the day she tells her bank changes. Today to the 10th: all ₹25,000 back, paragraph 6(b). From the 11th: ₹10,000. From the 17th: the bank's own policy. *That's* what waiting costs." Tap **WhatsApp**: "and her family gets the plan." |
 | 1:25–2:10 | Desktop (pre-opened demo case) → **Understand bank reply** → **Fill sample reply** → **Classify** | "Two weeks later the bank writes: *'rejected, you shared the OTP.'* Most apps stop here. Wapas checks the reply against what RBI says it **had** to contain. No evidence for 'your fault': the bank must prove it, paragraph 12. And from January, if it's her fault, the bank **must** tell her about compensation, paragraph 76Q. It didn't. On her facts that's ₹15,640." Click **See the 2027 compensation form** → "One click: RBI's own Annex II form, amount in words, ready to sign." |
 | 2:10–2:30 | Architecture strip | "Serverless in Mumbai: API Gateway, Lambda, DynamoDB with conditional writes, private S3 that deletes evidence in a day, **Bedrock Nova** to read, **Polly** to speak. Every AI step is capped and has a fallback; the rules engine also runs offline in the browser." |
-| 2:30–2:48 | Proof slide | "188 engine tests, an exact Python port, a frozen holdout, 2,470 visual checks. *[If §7 is done:]* We tested with N people: median X to a complete plan." |
+| 2:30–2:48 | Proof slide | "194 engine tests, an exact Python port, 19 security red-team gates, 2,470 visual checks. *[If §7 is done:]* We tested with N people: median X to a complete plan." |
 | 2:48–3:00 | Close | "From 1 January, five days decide whether the money comes back. Wapas makes sure people don't lose those days, and that the bank follows the rules after. *Wapas* means *back*." |
 
 The ₹6,000 evidence-conflict moment moves to Q&A ("show me something clever"): desktop → **See a conflict change the plan**.
 
+Three visuals on the home page, if you have the seconds:
+- **The receipt** (first screen): a sample debit slip prints into view. Tap **Inspect the receipt**, then **Reference**, **Time** or **Amount**: "This is exactly what to save from the bank alert before you report."
+- **The shelf** (under "Five steps from panic to a plan"): if a judge asks "what does she actually get?", point at it. Eight documents, grouped by step. Open **Compensation claim** and drag the page to turn it.
+- **The close**: on "*Wapas* means *back*", be scrolled to the last section. The giant gold **वापस** sits behind the final button.
+
 **Rehearse to 2:45.** Hard stop at 3:00. If voice fails, type the same sentence: the reader handles it. Say "voice works on most phones; here's the typed path" and keep moving.
+
+### The stand-out moment (use it the second a judge leans in)
+Hand the phone over and ask: **"Pick any amount, and any day it happened."** Type exactly what they say into the calculator. The rupees change in front of them, with the RBI paragraph, under today's rules and the 2027 rules. No other team can let a judge choose the input and still show a cited, rupee-exact answer.
+
+Then, if time allows: tap **A fake police call** under **Check it first**. "After the fraud, the scammers come back as police or recovery agents. Wapas marks the exact words that give it away, on the phone, nothing sent." Honest numbers if asked: 21 written rules; on a holdout written afterwards and scored once, 31 of 36 verdicts were exactly right and all 20 scams were flagged; one genuine message was wrongly flagged; we fixed those, so the holdout is no longer unseen.
 
 ### If a judge wants to try it (Q&A)
 Hand over the phone: "Type or say what happened, any way you like." Reader coverage now includes "25k", "do baar" (twice), "OTP nahi diya", "8,000 got debited", "कल", "15 Dec", bank names and "hacked". If something isn't read, say: "It falls back to plain questions by design. It never guesses."

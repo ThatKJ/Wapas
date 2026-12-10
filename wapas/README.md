@@ -4,7 +4,7 @@
 
 Wapas is a plan-first guided recovery assistant. It shows the urgent action before asking questions, understands a limited set of informal Hindi/English/Hinglish patterns, confirms every proposed fact, asks one relevant question at a time, and keeps the resulting recovery home, evidence conflicts, deadlines and documents in sync. It does **not** promise a refund and does **not** let a language model decide a person's rights.
 
-> **Development status: FROZEN for submission.** Production runs `6757d535e39544243c43b3e3aecafc22f44a478a`; the documentation/evidence checkpoint changes no application code. No redeployment, public push, or automatic submission is planned.
+> **Submission archive.** The deployment figures, screenshots and verification results below describe the earlier competition build. For the current interface, bank-call tools and local setup, see the [project README](../README.md).
 
 **Live public URL:** <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/>
 

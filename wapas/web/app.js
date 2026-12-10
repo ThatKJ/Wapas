@@ -1,11 +1,16 @@
 import { initWorkspace, openCase, openDemo, openContradictionDemo, openShared, resumeSaved, savedCaseRef, forgetCase, hasCase,
   render as renderWorkspace, isOpen as workspaceOpen, draftAvailable, resumeDraft } from "./workspace.js";
 import * as W from "./engine/workspace.js";
-import { initGuide, renderGuide, renderCalc } from "./guide.js";
+import { initGuide, renderGuide, renderCalc, heroScenes } from "./guide.js";
+import { initRecoveryScene } from "./hero_fx.js?v=press1";
+import { initScam, renderScam } from "./scam.js";
+import { initShelf, renderShelf } from "./shelf.js";
+import { initStage } from "./stage.js?v=press1";
 
 /* English first. The language choice is persisted in this browser only.
    Engine outputs stay canonical; only their presentation is translated. */
 const STORAGE_KEY = "wapas-language";
+const SIZE_KEY = "wapas-big-text";
 
 const I18N = {
   en: {
@@ -15,8 +20,11 @@ const I18N = {
     "header.privacy": "Rule-based guidance",
     "lang.switch": "हिन्दी",
     "lang.aria": "Switch to Hindi",
+    "size.on": "Bigger text",
+    "size.off": "Normal text size",
 
     "nav.how": "How it works",
+    "nav.check": "Check a message",
     "nav.why": "Why Wapas",
     "nav.rights": "Your case",
     "nav.tests": "Rule tests",
@@ -26,6 +34,33 @@ const I18N = {
     "nav.packet": "Packet",
     "nav.privacy": "Privacy",
 
+    "desk.eyebrow": "Wapas + your bank",
+    "desk.why": "The bank handles the payment. Wapas helps you build the case.",
+    "desk.whyText": "Call your bank using the number in its app or on your card. Your bank can block further payments and investigate the debit. Wapas helps you prepare for that call, keep the evidence together and work out what to do after the bank replies.",
+    "desk.seeCase": "See a sample case →",
+    "desk.callTitle": "What to say to your bank",
+    "desk.reason": "What happened?",
+    "desk.unknown": "I don’t recognise a debit",
+    "desk.tricked": "I was tricked into paying",
+    "desk.follow": "I’m following up on a complaint",
+    "desk.notes": "Add notes from the call",
+    "desk.ref": "Bank complaint number (optional)",
+    "desk.next": "When did they say to follow up?",
+    "desk.local": "These notes stay in this tab until you download or copy them. Leave out account numbers, PINs and passwords.",
+    "desk.copy": "Copy call sheet",
+    "desk.download": "Download .txt",
+    "desk.footerIntro": "Help with UPI and card fraud, in English and Hindi.",
+    "desk.tools": "Recovery tools",
+    "desk.callSheet": "Prepare for a bank call",
+    "desk.help": "Report fraud",
+    "desk.independent": "Wapas is an independent guide. Your bank handles your complaint.",
+    "desk.top": "Back to top ↑",
+    "desk.script.unknown": "I don’t recognise a debit on my account. Please help me secure the account and register a dispute. Which transaction details do you need? Please give me the complaint number and tell me when to follow up.",
+    "desk.script.tricked": "I made a payment because someone misled me. Please record it as fraud and check whether the transfer can be stopped or recalled. What proof should I send, and what is my complaint number?",
+    "desk.script.follow": "I’m calling about an existing fraud complaint. Could you check its status, confirm which evidence you received and tell me when I should expect a written reply?",
+    "desk.copied": "Call sheet copied.",
+    "desk.failed": "Copy is unavailable here. Use Download .txt to keep the call sheet.",
+    "desk.downloaded": "Call sheet prepared for download.",
     "footer.desc": "A rule-based recovery companion for unauthorised UPI and card transactions. Guidance only — no refund promises and no legal advice.",
     "footer.how": "How it works",
     "footer.tests": "Rule tests",
@@ -40,20 +75,57 @@ const I18N = {
     "step.packet": "Case packet",
 
     "landing.badge": "For UPI and card fraud",
-    "landing.h1": "Scammed online? Every day you wait can cost you money.",
-    "landing.lede": "Wapas works out from the RBI rules what you can get back if you report today, what waiting costs, and what the bank has to tell you. Then it walks you through every step.",
+    "landing.category": "UPI & card fraud",
+    "landing.h1": "Money gone?",
+    "landing.h1.end": "Start here.",
+    "landing.lede": "Tell us how the money left your account. We’ll help you report it to your bank, save the proof and work out what you could get back.",
+    "landing.paper.demo": "Sample receipt",
+    "landing.paper.debit": "UPI debit",
+    "landing.paper.inspect": "Inspect the receipt",
+    "landing.paper.close": "Close detail",
+    "landing.paper.reference": "Reference",
+    "landing.paper.time": "Time",
+    "landing.paper.amount": "Amount",
+    "landing.paper.referenceNote": "Keep the transaction reference from your original bank alert. It identifies the payment.",
+    "landing.paper.timeNote": "Save the date and time of the debit, and when you received the bank alert.",
+    "landing.paper.amountNote": "When you report the debit, use the exact amount shown on your bank statement.",
+    "landing.link.estimate": "Estimate your recovery",
+    "landing.link.secure": "Secure your account",
     "landing.cta.primary": "Start recovery",
     "landing.cta.guide": "Tell us what happened",
-    "landing.cta.form": "Prefer a form? Enter the details yourself",
+    "landing.cta.form": "Fill in the form",
     "guide.badge": "Guided recovery",
-    "guide.lede": "Write it the way you would tell a friend. Wapas reads a few things from it and asks the rest one question at a time.",
-    "landing.cta.secondary": "Explore a synthetic demo",
-    "landing.cta.contradiction": "See a conflict change the plan",
+    "guide.lede": "Start with what you remember. We’ll ask for the missing details one at a time.",
+    "landing.cta.secondary": "Try a sample case",
+    "landing.cta.contradiction": "Compare two versions of a payment",
     "landing.micro": "Rule-based guidance. No refund promises. No legal advice.",
+    "landing.scam.title": "Who sent that message?",
+    "landing.scam.lede": "Someone called about your refund? Paste their message or type what they said. We’ll point out anything that looks suspicious.",
+    "landing.scam.f1": "Police never arrest anyone on a video call.",
+    "landing.scam.f2": "No one can get your money back for a fee.",
+    "landing.scam.f3": "You never enter a PIN to receive money.",
+    "landing.scam.label": "The message, or what the caller said",
+    "landing.scam.placeholder": "Paste an SMS or WhatsApp message, or type what the caller told you",
+    "landing.scam.check": "Check this message",
+    "landing.scam.try": "Or try one:",
+    "landing.scam.s1": "A fake police call",
+    "landing.scam.s2": "A money-back offer",
+    "landing.scam.s3": "A real bank SMS",
+    "landing.scam.note": "Checked on your phone. Nothing is sent or saved. Wapas never calls a message safe; it only points out warning signs.",
+    "landing.trust.1": "No sign-up, nothing to install",
+    "landing.trust.2": "Hindi or English, by voice or text",
+    "landing.trust.3": "Your screenshot stays on your phone",
+    "landing.facts.title": "Three numbers to know",
+    "landing.fact.1": "The national helpline. Call it before anything else.",
+    "landing.fact.2": "What you may lose if someone else took the money and you report quickly.",
+    "landing.fact.3": "Of a loss up to ₹50,000 that the new compensation can pay back, from 1 January 2027.",
     "landing.emergency.title": "Report the fraud now — before anything else",
     "landing.emergency.desc": "These two steps protect your rights. Wapas is not a government service.",
     "landing.emergency.call": "Call 1930",
     "landing.emergency.report": "File online report",
+    "landing.emergency.more": "Report fraud",
+    "landing.dial.title": "What changes if you wait?",
+    "landing.dial.example": "Example: Money taken without your OTP or PIN",
     "act.didCall": "✓ I called 1930",
     "act.didBlock": "✓ I told the bank",
 
@@ -86,6 +158,32 @@ const I18N = {
     "bento.next": "Next: tell your bank today — it decides how much of the loss is yours",
 
     "landing.s1.kicker": "Built for this moment",
+    "landing.lock.title": "Stop the next debit.",
+    "landing.lock.lede": "Before you do anything else, stop the next debit. Tick each one as you finish it.",
+    "landing.lock.cardName": "Your debit card",
+    "landing.lock.i1": "Block your card and UPI",
+    "landing.lock.i1d": "In your bank app, or call the number on the back of your card.",
+    "landing.lock.i2": "Call 1930",
+    "landing.lock.i2d": "Write down the acknowledgement number they give you.",
+    "landing.lock.i3": "Change your UPI PIN and banking password",
+    "landing.lock.i3d": "Do it from a phone the scammer never had access to.",
+    "landing.lock.i4": "Keep every SMS and screenshot",
+    "landing.lock.i4d": "Do not delete anything. Wapas reads them for you.",
+    "landing.lock.i5": "Never share an OTP",
+    "landing.lock.i5d": "Your bank will never ask for it, not even to send money back.",
+    "landing.reply.stamp": "3 gaps",
+    "landing.reply.kicker": "When the bank answers",
+    "landing.reply.title": "“Not genuine.” Is that enough?",
+    "landing.reply.lede": "Paste the bank’s reply. Wapas checks it against what the rules say a reply must contain, and turns every gap into your next letter.",
+    "landing.reply.from": "From your bank",
+    "landing.reply.quote": "“Your complaint has been examined and the transaction was found to be genuine. The case is closed.”",
+    "landing.reply.c1": "Replied in time",
+    "landing.reply.c2": "No reason given for the decision",
+    "landing.reply.c3": "No proof shared that you approved it",
+    "landing.reply.c4": "Nothing said about compensation",
+    "landing.reply.next": "Your reply letter is ready",
+    "landing.priv.title": "Your screenshot never leaves your phone.",
+    "landing.priv.lede": "Choose a screenshot and check the amount, date and reference Wapas reads from it. You can also enter those details yourself.",
     "landing.s1.title": "Clarity first. Confidence next.",
     "landing.s1.lede": "A fraud leaves you with questions, screenshots and deadlines. Wapas turns them into one calm, reviewable case.",
     "feature1.title": "Act in the right order",
@@ -95,7 +193,7 @@ const I18N = {
     "feature3.title": "Carry a complete case",
     "feature3.desc": "Build a readable packet with deadlines, supporting evidence and the reasons behind each result.",
     "landing.s2.kicker": "How it works",
-    "landing.s2.title": "Five steps from panic to a plan",
+    "landing.s2.title": "How to build your case",
     "landing.s2.lede": "You stay in control. Every fact is confirmable and every result is explainable.",
     "step1.title": "Report",
     "step1.desc": "Call 1930 and notify your bank. Record what you did.",
@@ -116,24 +214,24 @@ const I18N = {
     "intake.badge": "Step 2 · Evidence",
     "intake.h1": "Tell us what happened",
     "intake.lede": "Choose the easiest way to give the details. You can check and edit everything before continuing.",
-    "intake.mode.upload": "Upload screenshot",
+    "intake.mode.upload": "Read a screenshot",
     "intake.mode.manual": "Enter manually",
     "intake.mode.paste": "Paste text",
     "intake.progressLabel": "Evidence · 0 of 4 checked",
-    "intake.manual.title": "Enter the facts yourself",
+    "intake.manual.title": "Transaction details",
     "intake.manual.desc": "Use the SMS or bank message as your source. You can switch methods at any time.",
     "intake.evidenceKicker": "A / evidence",
-    "intake.uploadTitle": "Suggest fields from a screenshot (optional)",
+    "intake.uploadTitle": "Use your bank screenshot",
     "intake.uploadLede": "The image stays on your device. Browser OCR loads Tesseract.js and reads it locally; a labelled synthetic sample also gives suggestions. You confirm every field.",
     "intake.drop.title": "Drop a screenshot here",
     "intake.drop.desc": "PNG, JPG or WEBP · up to 2 MB · OCR runs in your browser",
-    "intake.synthetic": "Load synthetic sample",
+    "intake.synthetic": "Try a sample receipt",
     "intake.extract": "Suggest fields",
     "intake.ocr": "OCR the image (on device)",
-    "intake.previewTitle": "Actual screenshot preview",
+    "intake.previewTitle": "Your screenshot",
     "intake.notice": "We could not find the bank alert time. Add it if you have it — older cases can depend on it.",
     "intake.pasteKicker": "C / message text",
-    "intake.typedTitle": "Or paste Hindi / English text",
+    "intake.typedTitle": "Paste your bank message",
     "intake.typedLede": "Paste an SMS or bank message. Typed text is sent to the public API only to propose fields; no model or AI decides. You confirm each field. No audio is uploaded.",
     "intake.typedLabel": "Transaction text",
     "intake.typedPlaceholder": "e.g. UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, HDFC Bank",
@@ -264,8 +362,8 @@ const I18N = {
     "p.ics": "Calendar file (.ics)",
 
     "pr.badge": "Privacy",
-    "pr.title": "Your data, your control",
-    "pr.lede": "We keep the boundary explicit: screenshots stay in this browser, typed text goes only to the deterministic field parser, and helper links may create a short-lived server session.",
+    "pr.title": "Where your details go",
+    "pr.lede": "Screenshots stay in this browser. If you paste a message, we send its text to our server to pick out the transaction details. Sharing a helper link can create a temporary copy of your case on the server.",
     "pr.statementLabel": "What happens to your data",
     "pr.1": "Screenshot images are never uploaded. Browser OCR loads Tesseract.js from a CDN and reads the image on your device.",
     "pr.2": "Typed Hindi/English text is sent to the public API only to propose fields. No AI model makes the decision; you confirm each field.",
@@ -302,8 +400,11 @@ const I18N = {
     "header.privacy": "नियम-आधारित मार्गदर्शन",
     "lang.switch": "English",
     "lang.aria": "Switch to English",
+    "size.on": "बड़े अक्षर",
+    "size.off": "सामान्य अक्षर",
 
     "nav.how": "कैसे काम करता है",
+    "nav.check": "संदेश जाँचें",
     "nav.why": "वापस क्यों",
     "nav.rights": "आपका केस",
     "nav.tests": "नियम-परीक्षण",
@@ -313,6 +414,33 @@ const I18N = {
     "nav.packet": "पैकेट",
     "nav.privacy": "गोपनीयता",
 
+    "desk.eyebrow": "Wapas और आपका बैंक",
+    "desk.why": "भुगतान बैंक देखता है। रिपोर्ट तैयार करने में Wapas मदद करता है।",
+    "desk.whyText": "बैंक के ऐप या कार्ड पर दिए नंबर पर कॉल करें। बैंक आगे के भुगतान रोक सकता है और कटौती की जाँच कर सकता है। Wapas पर कॉल की तैयारी करें, सबूत सँभालें और बैंक का जवाब मिलने पर अगला कदम देखें।",
+    "desk.seeCase": "एक नमूना केस देखें →",
+    "desk.callTitle": "बैंक को क्या बताएं",
+    "desk.reason": "क्या हुआ?",
+    "desk.unknown": "मुझे यह भुगतान याद नहीं",
+    "desk.tricked": "मुझसे धोखे से पैसे भिजवाए गए",
+    "desk.follow": "मुझे शिकायत की स्थिति जाननी है",
+    "desk.notes": "कॉल के नोट लिखें",
+    "desk.ref": "बैंक शिकायत नंबर (वैकल्पिक)",
+    "desk.next": "बैंक ने दोबारा कब संपर्क करने को कहा?",
+    "desk.local": "ये नोट इसी टैब में रहते हैं। इन्हें रखने के लिए डाउनलोड या कॉपी करें। खाता नंबर, PIN या पासवर्ड न लिखें।",
+    "desk.copy": "कॉल के नोट कॉपी करें",
+    "desk.download": "टेक्स्ट फ़ाइल लें",
+    "desk.footerIntro": "UPI और कार्ड से हुई ठगी में मदद, हिंदी और अंग्रेज़ी में।",
+    "desk.tools": "मदद के साधन",
+    "desk.callSheet": "बैंक कॉल की तैयारी करें",
+    "desk.help": "ठगी की रिपोर्ट करें",
+    "desk.independent": "Wapas एक स्वतंत्र मार्गदर्शक है। आपकी शिकायत बैंक देखता है।",
+    "desk.top": "ऊपर जाएँ ↑",
+    "desk.script.unknown": "मेरे खाते से एक ऐसी रकम कटी है जो मुझे याद नहीं। मेरा खाता सुरक्षित करने और शिकायत दर्ज करने में मदद करें। आपको लेन-देन की कौन सी जानकारी चाहिए? कृपया शिकायत नंबर दें और बताएं कि मैं दोबारा कब संपर्क करूँ।",
+    "desk.script.tricked": "किसी ने मुझे धोखा देकर भुगतान करवाया। कृपया ठगी की शिकायत दर्ज करें और जाँचें कि क्या भुगतान रोका या वापस मँगाया जा सकता है। मुझे कौन से सबूत भेजने हैं? मेरा शिकायत नंबर क्या है?",
+    "desk.script.follow": "मैं ठगी की अपनी शिकायत के बारे में कॉल कर रहा हूँ। कृपया उसकी स्थिति बताएं। आपको कौन से सबूत मिले हैं और मुझे लिखित जवाब कब तक मिलेगा?",
+    "desk.copied": "कॉल के नोट कॉपी हो गए।",
+    "desk.failed": "यहाँ कॉपी नहीं हो पाया। नोट रखने के लिए टेक्स्ट फ़ाइल डाउनलोड करें।",
+    "desk.downloaded": "कॉल के नोट डाउनलोड के लिए तैयार हैं।",
     "footer.desc": "अनधिकृत UPI और कार्ड लेनदेन के लिए नियम-आधारित रिकवरी साथी। केवल मार्गदर्शन — पैसे वापसी का वादा या कानूनी सलाह नहीं।",
     "footer.how": "कैसे काम करता है",
     "footer.tests": "नियम-परीक्षण",
@@ -327,20 +455,57 @@ const I18N = {
     "step.packet": "केस पैकेट",
 
     "landing.badge": "UPI और कार्ड धोखाधड़ी के लिए",
-    "landing.h1": "ऑनलाइन ठगी हुई? हर दिन की देरी आपको पैसे गँवा सकती है।",
-    "landing.lede": "Wapas RBI नियमों से बताता है कि आज रिपोर्ट करने पर क्या वापस मिल सकता है, देर की कीमत क्या है, और बैंक को आपको क्या बताना ज़रूरी है। फिर हर कदम पर साथ चलता है।",
+    "landing.category": "UPI और कार्ड से ठगी",
+    "landing.h1": "पैसे कट गए?",
+    "landing.h1.end": "यहाँ से शुरू करें।",
+    "landing.lede": "बताइए आपके खाते से पैसे कैसे गए। जानिए बैंक को क्या बताना है, कौन से सबूत रखने हैं और कितनी रकम वापस मिल सकती है।",
+    "landing.paper.demo": "नमूना रसीद",
+    "landing.paper.debit": "UPI से कटौती",
+    "landing.paper.inspect": "रसीद देखें",
+    "landing.paper.close": "विवरण बंद करें",
+    "landing.paper.reference": "रेफ़रेंस",
+    "landing.paper.time": "समय",
+    "landing.paper.amount": "रकम",
+    "landing.paper.referenceNote": "बैंक के मूल मैसेज में दिया रेफ़रेंस नंबर सहेजें। इससे भुगतान की पहचान होती है।",
+    "landing.paper.timeNote": "पैसे कटने की तारीख और समय लिखें। बैंक का मैसेज कब आया, यह भी दर्ज करें।",
+    "landing.paper.amountNote": "रिपोर्ट में वही रकम लिखें जो बैंक स्टेटमेंट में इस लेन-देन के लिए दर्ज है।",
+    "landing.link.estimate": "वापसी का अनुमान देखें",
+    "landing.link.secure": "खाता सुरक्षित करें",
     "landing.cta.primary": "रिकवरी शुरू करें",
     "landing.cta.guide": "बताइए क्या हुआ",
-    "landing.cta.form": "फ़ॉर्म पसंद है? ख़ुद विवरण भरें",
+    "landing.cta.form": "फ़ॉर्म भरें",
     "guide.badge": "मार्गदर्शित रिकवरी",
-    "guide.lede": "जैसे किसी दोस्त को बताते, वैसे लिखें। Wapas इसमें से कुछ बातें पढ़ता है और बाकी एक-एक सवाल करके पूछता है।",
-    "landing.cta.secondary": "नकली डेमो देखें",
-    "landing.cta.contradiction": "देखें कि मतभेद योजना कैसे बदलता है",
+    "guide.lede": "जितना याद है, उतना लिखें। बाकी बातें हम एक-एक करके पूछेंगे।",
+    "landing.cta.secondary": "एक नमूना केस देखें",
+    "landing.cta.contradiction": "भुगतान की दो अलग जानकारियाँ देखें",
     "landing.micro": "नियम-आधारित मार्गदर्शन। पैसे वापसी का वादा नहीं। कानूनी सलाह नहीं।",
+    "landing.scam.title": "मैसेज किसने भेजा?",
+    "landing.scam.lede": "रकम लौटाने के बारे में किसी का फ़ोन आया? उनका मैसेज चिपकाएँ या लिखें कि उन्होंने क्या कहा। संदिग्ध बातें यहाँ दिखेंगी।",
+    "landing.scam.f1": "पुलिस कभी वीडियो कॉल पर गिरफ़्तार नहीं करती।",
+    "landing.scam.f2": "फ़ीस लेकर कोई आपके पैसे वापस नहीं दिला सकता।",
+    "landing.scam.f3": "पैसे पाने के लिए कभी PIN नहीं डाला जाता।",
+    "landing.scam.label": "संदेश, या कॉल करने वाले ने जो कहा",
+    "landing.scam.placeholder": "SMS या WhatsApp संदेश चिपकाएं, या कॉल पर जो कहा गया वो लिखें",
+    "landing.scam.check": "यह संदेश जांचें",
+    "landing.scam.try": "या कोई उदाहरण आज़माएं:",
+    "landing.scam.s1": "नकली पुलिस कॉल",
+    "landing.scam.s2": "पैसे वापस दिलाने का ऑफ़र",
+    "landing.scam.s3": "बैंक का असली SMS",
+    "landing.scam.note": "आपके फ़ोन पर ही जांचा जाता है। कुछ भेजा या सहेजा नहीं जाता। Wapas किसी संदेश को सुरक्षित नहीं बताता; सिर्फ़ चेतावनी के संकेत दिखाता है।",
+    "landing.trust.1": "न साइन-अप, न कुछ इंस्टॉल करना",
+    "landing.trust.2": "हिंदी या अंग्रेज़ी, बोलकर या लिखकर",
+    "landing.trust.3": "आपका स्क्रीनशॉट आपके फ़ोन पर ही रहता है",
+    "landing.facts.title": "तीन संख्याएँ जो जाननी चाहिए",
+    "landing.fact.1": "राष्ट्रीय हेल्पलाइन। सबसे पहले यहीं कॉल करें।",
+    "landing.fact.2": "अगर पैसे किसी और ने लिए और आपने जल्दी रिपोर्ट की, तो आपका नुकसान इतना हो सकता है।",
+    "landing.fact.3": "1 जनवरी 2027 से, ₹50,000 तक के नुकसान का इतना हिस्सा नया मुआवज़ा वापस दे सकता है।",
     "landing.emergency.title": "धोखाधड़ी की अभी रिपोर्ट करें — सबसे पहले",
     "landing.emergency.desc": "ये दो कदम आपके अधिकार बचाते हैं। वापस सरकारी सेवा नहीं है।",
     "landing.emergency.call": "1930 पर कॉल करें",
     "landing.emergency.report": "ऑनलाइन रिपोर्ट करें",
+    "landing.emergency.more": "रिपोर्ट करें",
+    "landing.dial.title": "देर करने से क्या बदलता है?",
+    "landing.dial.example": "उदाहरण: आपके OTP या PIN के बिना पैसे गए",
     "act.didCall": "✓ मैंने 1930 पर कॉल किया",
     "act.didBlock": "✓ मैंने बैंक को सूचित किया",
 
@@ -373,6 +538,32 @@ const I18N = {
     "bento.next": "अगला कदम: आज बैंक को बताएँ — इसी से तय होता है कि नुकसान कितना आपका है",
 
     "landing.s1.kicker": "इसी पल के लिए बना",
+    "landing.lock.title": "अगली कटौती रोकें।",
+    "landing.lock.lede": "कुछ भी करने से पहले, अगली कटौती रोकें। हर काम पूरा होने पर उस पर टिक करें।",
+    "landing.lock.cardName": "आपका डेबिट कार्ड",
+    "landing.lock.i1": "कार्ड और UPI ब्लॉक करें",
+    "landing.lock.i1d": "अपने बैंक ऐप में, या कार्ड के पीछे लिखे नंबर पर कॉल करें।",
+    "landing.lock.i2": "1930 पर कॉल करें",
+    "landing.lock.i2d": "वे जो पावती नंबर दें, उसे लिख लें।",
+    "landing.lock.i3": "UPI PIN और बैंकिंग पासवर्ड बदलें",
+    "landing.lock.i3d": "ऐसे फ़ोन से बदलें जो ठग के हाथ कभी नहीं लगा।",
+    "landing.lock.i4": "हर SMS और स्क्रीनशॉट रखें",
+    "landing.lock.i4d": "कुछ भी डिलीट न करें। Wapas इन्हें आपके लिए पढ़ता है।",
+    "landing.lock.i5": "OTP कभी किसी को न बताएँ",
+    "landing.lock.i5d": "बैंक कभी OTP नहीं माँगता, पैसे वापस भेजने के लिए भी नहीं।",
+    "landing.reply.stamp": "3 कमियाँ",
+    "landing.reply.kicker": "जब बैंक जवाब दे",
+    "landing.reply.title": "“असली लेन-देन।” क्या इतना काफ़ी है?",
+    "landing.reply.lede": "बैंक का जवाब चिपकाएँ। Wapas देखता है कि नियमों के अनुसार जवाब में क्या होना चाहिए, और हर कमी को आपके अगले पत्र में बदल देता है।",
+    "landing.reply.from": "आपके बैंक से",
+    "landing.reply.quote": "“आपकी शिकायत की जाँच की गई और लेन-देन असली पाया गया। मामला बंद किया जाता है।”",
+    "landing.reply.c1": "समय पर जवाब दिया",
+    "landing.reply.c2": "फ़ैसले का कोई कारण नहीं बताया",
+    "landing.reply.c3": "आपकी मंज़ूरी का कोई सबूत नहीं दिया",
+    "landing.reply.c4": "मुआवज़े के बारे में कुछ नहीं कहा",
+    "landing.reply.next": "आपका जवाबी पत्र तैयार है",
+    "landing.priv.title": "आपका स्क्रीनशॉट आपके फ़ोन से बाहर नहीं जाता।",
+    "landing.priv.lede": "स्क्रीनशॉट चुनें और उसमें से पढ़ी गई रकम, तारीख और रेफ़रेंस नंबर जाँचें। चाहें तो ये जानकारी खुद भी भर सकते हैं।",
     "landing.s1.title": "पहले स्पष्टता, फिर भरोसा।",
     "landing.s1.lede": "धोखाधड़ी के बाद सवाल, स्क्रीनशॉट और डेडलाइन बचती हैं। वापस उन्हें एक शांत, जाँचने योग्य केस में बदलता है।",
     "feature1.title": "सही क्रम में काम करें",
@@ -382,7 +573,7 @@ const I18N = {
     "feature3.title": "पूरा केस साथ रखें",
     "feature3.desc": "डेडलाइन, सबूत और हर नतीजे के कारणों के साथ पढ़ने योग्य पैकेट बनाएँ।",
     "landing.s2.kicker": "कैसे काम करता है",
-    "landing.s2.title": "घबराहट से योजना तक पाँच कदम",
+    "landing.s2.title": "अपनी रिपोर्ट कैसे तैयार करें",
     "landing.s2.lede": "आप नियंत्रण में रहते हैं। हर तथ्य जाँचने योग्य और हर नतीजा समझाने योग्य है।",
     "step1.title": "रिपोर्ट",
     "step1.desc": "1930 पर कॉल करें और बैंक को सूचित करें। किए गए कदम दर्ज करें।",
@@ -403,24 +594,24 @@ const I18N = {
     "intake.badge": "कदम 2 · सबूत",
     "intake.h1": "बताइए क्या हुआ",
     "intake.lede": "जिस तरीके से आसान हो वो चुनें। आगे बढ़ने से पहले हर बात जाँच और बदल सकते हैं।",
-    "intake.mode.upload": "स्क्रीनशॉट अपलोड",
+    "intake.mode.upload": "स्क्रीनशॉट पढ़ें",
     "intake.mode.manual": "खुद भरें",
     "intake.mode.paste": "पाठ चिपकाएँ",
     "intake.progressLabel": "सबूत · 0 में से 4 जाँचे गए",
-    "intake.manual.title": "तथ्य खुद दर्ज करें",
+    "intake.manual.title": "लेन-देन की जानकारी",
     "intake.manual.desc": "SMS या बैंक संदेश का उपयोग करें। आप कभी भी तरीका बदल सकते हैं।",
     "intake.evidenceKicker": "अ / सबूत",
-    "intake.uploadTitle": "स्क्रीनशॉट से क्षेत्र सुझाएँ (वैकल्पिक)",
+    "intake.uploadTitle": "बैंक का स्क्रीनशॉट चुनें",
     "intake.uploadLede": "छवि आपके डिवाइस पर रहती है। ब्राउज़र OCR Tesseract.js लोड करके स्थानीय रूप से पढ़ता है; लेबल वाला नकली नमूना भी सुझाव देता है। हर क्षेत्र आप पुष्टि करते हैं।",
     "intake.drop.title": "स्क्रीनशॉट यहाँ छोड़ें",
     "intake.drop.desc": "PNG, JPG या WEBP · 2 MB तक · OCR आपके ब्राउज़र में चलता है",
-    "intake.synthetic": "नकली नमूना लोड करें",
+    "intake.synthetic": "एक नमूना रसीद देखें",
     "intake.extract": "क्षेत्र सुझाएँ",
     "intake.ocr": "छवि का OCR (डिवाइस पर)",
-    "intake.previewTitle": "वास्तविक स्क्रीनशॉट प्रीव्यू",
+    "intake.previewTitle": "आपका स्क्रीनशॉट",
     "intake.notice": "बैंक अलर्ट का समय नहीं मिला। यदि आपके पास हो तो जोड़ें — पुराने मामलों में यह महत्वपूर्ण हो सकता है।",
     "intake.pasteKicker": "स / संदेश पाठ",
-    "intake.typedTitle": "या हिंदी/अंग्रेज़ी पाठ चिपकाएँ",
+    "intake.typedTitle": "बैंक का मैसेज चिपकाएँ",
     "intake.typedLede": "SMS या बैंक मैसेज का पाठ चिपकाएँ। पाठ केवल क्षेत्र सुझावने के लिए सार्वजनिक API पर भेजा जाता है; कोई मॉडल या AI निर्णय नहीं करता। हर क्षेत्र आप पुष्टि करते हैं। ऑडियो अपलोड नहीं होता।",
     "intake.typedLabel": "लेनदेन का पाठ",
     "intake.typedPlaceholder": "जैसे: UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, HDFC Bank",
@@ -551,8 +742,8 @@ const I18N = {
     "p.ics": "कैलेंडर फ़ाइल (.ics)",
 
     "pr.badge": "गोपनीयता",
-    "pr.title": "आपका डेटा, आपका नियंत्रण",
-    "pr.lede": "हम सीमा स्पष्ट रखते हैं: स्क्रीनशॉट इसी ब्राउज़र में रहते हैं, पाठ केवल नियम-पार्सर को जाता है, और सहायक लिंक से छोटे समय के लिए सर्वर सत्र बन सकता है।",
+    "pr.title": "आपकी जानकारी कहाँ जाती है",
+    "pr.lede": "स्क्रीनशॉट इसी ब्राउज़र में रहते हैं। अगर आप कोई मैसेज चिपकाते हैं, तो लेन-देन की जानकारी पढ़ने के लिए उसका टेक्स्ट हमारे सर्वर पर जाता है। सहायक लिंक साझा करने पर आपके केस की एक कॉपी कुछ समय के लिए सर्वर पर रह सकती है।",
     "pr.statementLabel": "आपके डेटा के साथ क्या होता है",
     "pr.1": "स्क्रीनशॉट छवियाँ कभी अपलोड नहीं होतीं। ब्राउज़र OCR CDN से Tesseract.js लोड करता है और छवि आपके डिवाइस पर पढ़ता है।",
     "pr.2": "टाइप किया हिंदी/अंग्रेज़ी पाठ केवल क्षेत्र सुझावने के लिए सार्वजनिक API पर जाता है। निर्णय कोई AI मॉडल नहीं करता; हर क्षेत्र आप पुष्टि करते हैं।",
@@ -798,16 +989,35 @@ function renderI18n() {
   $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   $("#langToggleLabel").textContent = t("lang.switch");
   $("#langToggle").setAttribute("aria-label", t("lang.aria"));
+  renderSizeToggle();
+  renderBankScript();
   $("#uploadPreview").alt = t("intake.previewAlt");
   renderIntakeProgress();
   if (state.extraction) renderProposal(state.extraction, true);
   if (workspaceOpen()) renderWorkspace();
+}
+/* Bigger text: one tap scales every rem-based size and darkens secondary text. */
+function bigText() { return document.documentElement.classList.contains("big-text"); }
+function renderSizeToggle() {
+  const b = $("#sizeToggle");
+  if (!b) return;
+  const label = t(bigText() ? "size.off" : "size.on");
+  b.setAttribute("aria-pressed", String(bigText()));
+  b.setAttribute("aria-label", label);
+  b.title = label;
+}
+function setBigText(on) {
+  document.documentElement.classList.toggle("big-text", on);
+  try { localStorage.setItem(SIZE_KEY, on ? "1" : "0"); } catch { /* storage may be unavailable */ }
+  renderSizeToggle();
 }
 function setLang(next) {
   state.lang = next === "hi" ? "hi" : "en";
   try { localStorage.setItem(STORAGE_KEY, state.lang); } catch { /* storage may be unavailable */ }
   renderI18n();
   renderCalc();
+  renderScam();
+  renderShelf();
   if (!$("#screen-guide").hidden) renderGuide();
 }
 
@@ -831,10 +1041,13 @@ function show(name) {
     name = "intake";
   }
   $$(".screen").forEach((s) => { s.hidden = s.id !== `screen-${name}`; });
-  $$("[data-chapter]").forEach((c) => {
-    c.classList.toggle("current", c.dataset.chapter === CHAPTER_FOR[name]);
-    c.classList.toggle("passed", Boolean(CHAPTER_FOR[name]) &&
-      Object.keys(CHAPTER_FOR).indexOf(c.dataset.chapter) < Object.keys(CHAPTER_FOR).indexOf(CHAPTER_FOR[name]));
+  const chapters = $$("[data-chapter]");
+  const currentStep = chapters.findIndex((c) => c.dataset.chapter === CHAPTER_FOR[name]);
+  chapters.forEach((chapter, index) => {
+    chapter.classList.toggle("current", index === currentStep);
+    chapter.classList.toggle("passed", index < currentStep);
+    if (index === currentStep) chapter.setAttribute("aria-current", "step");
+    else chapter.removeAttribute("aria-current");
   });
   document.body.dataset.screen = name;
   document.body.dataset.view = name === "act" ? "landing" : "workspace";
@@ -1335,6 +1548,7 @@ $("#resetCase").onclick = async () => { await forgetCase(); location.reload(); }
 $("#resumeCase").onclick = () => { if ($("#resumeCase").dataset.mode === "draft") resumeDraft(); else void resumeOrIntake(); };
 
 $("#langToggle").onclick = () => setLang(hi() ? "en" : "hi");
+$("#sizeToggle").onclick = () => setBigText(!bigText());
 const drop = $("#uploadDrop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("dragging"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("dragging"));
@@ -1354,11 +1568,22 @@ drop.addEventListener("drop", (e) => {
 try {
   const savedLang = localStorage.getItem(STORAGE_KEY);
   if (savedLang === "hi" || savedLang === "en") state.lang = savedLang;
+  if (localStorage.getItem(SIZE_KEY) === "1") document.documentElement.classList.add("big-text");
 } catch { /* storage may be unavailable */ }
 initWorkspace({ lang: () => state.lang, show, trGap, trDeadline, trCondition, trBankClass, trBankStep });
 initGuide({ lang: () => state.lang, show, t, trDeadline });
+initScam({ lang: () => state.lang, show });
+initShelf({ lang: () => state.lang, show, t });
+initStage();
+initEmergency();
+initBankDesk();
+initRecoveryScene(heroScenes);
 renderI18n();
 show("act");
+const landingTarget = document.getElementById(location.hash.slice(1));
+if (landingTarget?.closest("#screen-act")) landingTarget.scrollIntoView({ behavior: "instant" });
+// The first-screen entrance plays once per visit; returning home later should feel instant.
+setTimeout(() => document.documentElement.classList.add("wp-settled"), 2600);
 void initHelper().finally(() => {
   applyHelperMode();
   if (!state.helper && savedCaseRef()) $("#resumeBanner").hidden = false;
@@ -1381,3 +1606,56 @@ void initHelper().finally(() => {
     revealables.forEach((el) => observer.observe(el));
   }
 });
+
+/* Report first: "Call 1930" is always on screen; the button opens the note and the online report.
+   Escape, a second tap, or a tap outside closes it. */
+function initEmergency() {
+  const btn = document.getElementById("emMore");
+  const panel = document.getElementById("emPanel");
+  if (!btn || !panel) return;
+  const set = (open) => { panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", () => set(panel.hidden));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { set(false); btn.focus(); } });
+  document.addEventListener("click", (e) => { if (!panel.hidden && !e.target.closest(".emergency-strip")) set(false); });
+}
+
+function renderBankScript() {
+  $("#bankWords").textContent = t("desk.script." + $("#bankReason").value);
+  $("#bankStatus").textContent = "";
+}
+
+function initBankDesk() {
+  const getSheet = () => [
+    "Wapas · " + t("desk.callTitle"),
+    $("#bankWords").textContent,
+    $("#bankRef").value.trim() && t("desk.ref").replace(/\s*\([^)]*\)$/, "") + ": " + $("#bankRef").value.trim(),
+    $("#bankFollow").value && t("desk.next") + " " + $("#bankFollow").value,
+  ].filter(Boolean).join("\n\n");
+  $("#bankReason").addEventListener("change", renderBankScript);
+  $("#bankLog").addEventListener("input", () => { $("#bankStatus").textContent = ""; });
+  $("#bankCopy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(getSheet());
+      $("#bankStatus").textContent = t("desk.copied");
+    } catch {
+      $("#bankStatus").textContent = t("desk.failed");
+    }
+  });
+  $("#bankDownload").addEventListener("click", () => {
+    const file = new Blob([getSheet() + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "wapas-bank-call.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $("#bankStatus").textContent = t("desk.downloaded");
+  });
+
+  // The same header stays visible while the landing sections are hidden.
+  for (const link of document.querySelectorAll('.main-nav a[href="#how"], .main-nav a[href="#scamcheck"]')) {
+    link.addEventListener("click", () => {
+      if ($("#screen-act").hidden) show("act");
+    });
+  }
+}

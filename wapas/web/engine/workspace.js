@@ -510,7 +510,10 @@ function atDay(facts           , day        , existing                          
   const fromExisting = existing ? normalize("reportedToBankAt", existing) : "";
   // A date-only report has no time of day; mirror setField's deterministic midday fallback.
   const time = /T\d{2}:\d{2}/.test(fromExisting) ? fromExisting.slice(11, 16) : existing ? "12:00" : normalize("occurredAt", first).slice(11, 16);
-  return `${date}T${time}:00+05:30`;
+  const out = `${date}T${time}:00+05:30`;
+  // Minute precision must never put a same-day report a few seconds before the money left.
+  if (!existing && Date.parse(out) < Date.parse(first)) return new Date(Date.parse(first)).toISOString();
+  return out;
 }
 
 /** Years needed so that every transaction falls under the 2027 Directions (0 if already there). */

@@ -15,7 +15,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from app import MAX_BODY, handle_event  # noqa: E402
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Module imports arrive in bursts when a browser opens or restores tabs.
+    request_queue_size = 128
+
+
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def _dispatch(self) -> None:
         length = int(self.headers.get("content-length", "0") or 0)
         if length > MAX_BODY:
@@ -44,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port: int = 0) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return PreviewServer(("127.0.0.1", port), Handler)
 
 
 if __name__ == "__main__":

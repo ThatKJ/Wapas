@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:57646",
+  "base": "http://127.0.0.1:64456",
   "viewports": {
     "375": {
       "steps": [
@@ -65,18 +65,18 @@
       ],
       "contrast": [],
       "typography": {
-        "bodyPx": 16,
-        "lineHeight": 1.55,
-        "h1Px": 38.4,
+        "bodyPx": 17,
+        "lineHeight": 1.5,
+        "h1Px": 40,
         "minPx": 12,
-        "fontFamily": "Inter, \"SF Pro Display\", -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
+        "fontFamily": "-apple-system, \"system-ui\", \"SF Pro Display\", \"SF Pro Text\", \"Wapas Sans\", \"Avenir Next\", \"Segoe UI\", Roboto, \"Noto Sans\", \"Kohinoor Devanagari\", \"Nirmala UI\", sans-serif"
       },
       "small_targets": [],
       "focus": {
         "tag": "BUTTON",
-        "id": "langToggle",
+        "id": "sizeToggle",
         "outlineStyle": "solid",
-        "outlineWidth": "3px"
+        "outlineWidth": "2px"
       },
       "states": {
         "loading": "Checking locally…",
@@ -148,18 +148,18 @@
       ],
       "contrast": [],
       "typography": {
-        "bodyPx": 16,
-        "lineHeight": 1.55,
-        "h1Px": 38.4,
-        "minPx": 11.52,
-        "fontFamily": "Inter, \"SF Pro Display\", -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
+        "bodyPx": 17,
+        "lineHeight": 1.5,
+        "h1Px": 40,
+        "minPx": 12,
+        "fontFamily": "-apple-system, \"system-ui\", \"SF Pro Display\", \"SF Pro Text\", \"Wapas Sans\", \"Avenir Next\", \"Segoe UI\", Roboto, \"Noto Sans\", \"Kohinoor Devanagari\", \"Nirmala UI\", sans-serif"
       },
       "small_targets": [],
       "focus": {
         "tag": "BUTTON",
-        "id": "langToggle",
+        "id": "sizeToggle",
         "outlineStyle": "solid",
-        "outlineWidth": "3px"
+        "outlineWidth": "2px"
       },
       "states": {
         "loading": "Checking locally…",
@@ -231,18 +231,18 @@
       ],
       "contrast": [],
       "typography": {
-        "bodyPx": 16,
-        "lineHeight": 1.55,
-        "h1Px": 62.4,
-        "minPx": 11.52,
-        "fontFamily": "Inter, \"SF Pro Display\", -apple-system, \"system-ui\", \"Segoe UI\", \"Noto Sans\", \"Noto Sans Devanagari\", sans-serif"
+        "bodyPx": 17,
+        "lineHeight": 1.5,
+        "h1Px": 57.6,
+        "minPx": 12.8,
+        "fontFamily": "-apple-system, \"system-ui\", \"SF Pro Display\", \"SF Pro Text\", \"Wapas Sans\", \"Avenir Next\", \"Segoe UI\", Roboto, \"Noto Sans\", \"Kohinoor Devanagari\", \"Nirmala UI\", sans-serif"
       },
       "small_targets": [],
       "focus": {
         "tag": "A",
         "id": "",
         "outlineStyle": "solid",
-        "outlineWidth": "3px"
+        "outlineWidth": "2px"
       },
       "states": {
         "loading": "Checking locally…",

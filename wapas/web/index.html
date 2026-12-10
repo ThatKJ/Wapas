@@ -3,31 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#E4E0D9">
+  <meta name="theme-color" content="#f5f4ec">
   <meta name="description" content="Wapas — a rule-based recovery companion for unauthorised UPI and card transactions.">
-  <title>Wapas — Take back control</title>
+  <title>Wapas — UPI and card fraud help</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./press.css?v=desk2">
+  <link rel="icon" href="./wapas-mark.svg" type="image/svg+xml">
 </head>
-<body data-screen="act" data-view="landing">
+<body id="top" data-screen="act" data-view="landing">
   <a class="skip-link" href="#app" data-i18n="common.skip">Skip to content</a>
 
   <header class="site-header topbar">
     <div class="header-inner">
       <a class="brand" href="./index.html" data-go="act" aria-label="Wapas home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4 10 4-7 4 7 4-10"/></svg>
-        </span>
+        <img class="identity-mark" src="./wapas-mark.svg" alt="" width="40" height="40">
         <span>Wapas<small data-i18n="brand.tag">recovery companion</small></span>
       </a>
       <nav class="main-nav" aria-label="Primary">
         <a href="#how" data-i18n="nav.how">How it works</a>
-        <a href="#why" data-i18n="nav.why">Why Wapas</a>
-        <a href="#app" data-go="workspace" data-i18n="nav.rights">Your case</a>
+        <a href="#scamcheck" data-i18n="nav.check">Check a message</a>
         <a href="#app" data-go="privacy" data-i18n="nav.privacy">Privacy</a>
-        <a href="#technical-details" data-i18n="nav.tests">Rule tests</a>
       </nav>
       <div class="header-actions header-status">
         <span class="privacy-chip" data-i18n="header.privacy">Rule-based guidance</span>
+        <button id="sizeToggle" class="lang-switch size-switch quiet" type="button" aria-pressed="false" aria-label="Bigger text" title="Bigger text"><span aria-hidden="true">A<b>A</b></span></button>
         <button id="langToggle" class="lang-switch quiet" type="button" aria-label="Switch to Hindi">
           <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
           <span id="langToggleLabel">हिन्दी</span>
@@ -53,15 +52,16 @@
 
     <!-- 01 · Landing and emergency reporting -->
     <section class="screen" id="screen-act" data-references="6,9,10,11,12,13,31">
+      <!-- Report first. "Call 1930" is always one tap away; the button opens the rest. Never animated. -->
       <aside class="emergency-strip" aria-label="Emergency reporting">
-        <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 4.3 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/></svg>
-        <div>
+        <div class="em-bar">
+          <a class="em-call" href="tel:1930"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4l2 5-2.5 1.5a15 15 0 0 0 6 6L15 14l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 3 5a1 1 0 0 1 1-1Z"/></svg><span data-i18n="landing.emergency.call">Call 1930</span></a>
+          <button class="em-more" id="emMore" type="button" aria-expanded="false" aria-controls="emPanel"><span data-i18n="landing.emergency.more">Report fraud</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div class="em-panel" id="emPanel" hidden>
           <strong data-i18n="landing.emergency.title">Report the fraud now — before anything else</strong>
           <p data-i18n="landing.emergency.desc">These two steps protect your rights. Wapas is not a government service.</p>
-        </div>
-        <div class="emergency-links">
-          <a href="tel:1930"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4l2 5-2.5 1.5a15 15 0 0 0 6 6L15 14l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 3 5a1 1 0 0 1 1-1Z"/></svg><span data-i18n="landing.emergency.call">Call 1930</span></a>
-          <a href="https://cybercrime.gov.in" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg><span data-i18n="landing.emergency.report">File online report</span></a>
+          <a class="em-report" href="https://cybercrime.gov.in" target="_blank" rel="noopener"><span data-i18n="landing.emergency.report">File online report</span></a>
         </div>
       </aside>
 
@@ -70,65 +70,204 @@
         <button class="btn btn-primary" id="resumeCase" type="button" data-i18n="resume.button">Resume my case</button>
       </div>
 
-      <section class="hero reveal-on-scroll" aria-labelledby="hero-title">
-        <div>
-          <span class="eyebrow" data-i18n="landing.badge">For UPI and card fraud</span>
-          <h1 id="hero-title" data-i18n="landing.h1">Scammed online? Every day you wait can cost you money.</h1>
-          <p class="lede" data-i18n="landing.lede">Wapas works out from the RBI rules what you can get back if you report today, what waiting costs, and what the bank has to tell you. Then it walks you through every step.</p>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="hero-category" data-i18n="landing.category">UPI &amp; card fraud</p>
+          <h1 id="hero-title"><span data-i18n="landing.h1">Money gone?</span> <em data-i18n="landing.h1.end">Start here.</em></h1>
+          <p class="lede" data-i18n="landing.lede">Tell us how the money left your account. We’ll help you report it to your bank, save the proof and work out what you could get back.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary button primary" id="toGuide" type="button"><span data-i18n="landing.cta.guide">Tell us what happened</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            <button class="btn btn-secondary button secondary" type="button" data-go="demo-contradiction"><span data-i18n="landing.cta.contradiction">See a conflict change the plan</span></button>
+            <button class="btn btn-primary button primary" id="toGuide" type="button"><span data-i18n="landing.cta.guide">Tell us what happened</span><span class="cta-arrow" aria-hidden="true">↗</span></button>
+            <button class="btn btn-quiet hero-form-link" id="toIntake" type="button" data-i18n="landing.cta.form">Fill in the form</button>
           </div>
-          <button class="btn btn-quiet hero-form-link" id="toIntake" type="button" data-i18n="landing.cta.form">Prefer a form? Enter the details yourself</button>
-          <p class="hero-micro">
-            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span data-i18n="landing.micro">Rule-based guidance. No refund promises. No legal advice.</span>
-          </p>
         </div>
+        <figure class="hero-art" id="heroArt">
+          <div class="receipt-press">
+            <div class="printer-bed">
+              <div class="printer-slot"></div>
+              <div class="paper-feed">
+                <div class="printed-slip">
+                  <div class="slip-top"><b>Wapas</b><span data-i18n="landing.paper.demo">Sample receipt</span></div>
+                  <div class="slip-value" data-ink="amount"><span data-i18n="landing.paper.debit">UPI debit</span><strong>₹25,000</strong></div>
+                  <div class="slip-line" data-ink="time"><span data-i18n="landing.paper.time">Time</span><b>14:32</b></div>
+                  <div class="slip-line" data-ink="reference"><span data-i18n="landing.paper.reference">Reference</span><b>•••• 8062</b></div>
+                  <div class="receipt-barcode"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="art-inspect">
+            <button type="button" id="inspectReceipt" aria-expanded="false" aria-controls="receiptDetail">
+              <span class="art-plus" aria-hidden="true"></span><span class="inspect-open" data-i18n="landing.paper.inspect">Inspect the receipt</span><span class="inspect-close" data-i18n="landing.paper.close" hidden>Close detail</span>
+            </button>
+            <div class="receipt-detail" id="receiptDetail" hidden>
+              <div class="receipt-fields">
+                <button type="button" data-field="reference" aria-pressed="true" data-i18n="landing.paper.reference">Reference</button>
+                <button type="button" data-field="time" aria-pressed="false" data-i18n="landing.paper.time">Time</button>
+                <button type="button" data-field="amount" aria-pressed="false" data-i18n="landing.paper.amount">Amount</button>
+              </div>
+              <div aria-live="polite" aria-atomic="true">
+                <p data-note="reference" data-i18n="landing.paper.referenceNote">Keep the transaction reference from your original bank alert. It identifies the payment.</p>
+                <p data-note="time" data-i18n="landing.paper.timeNote" hidden>Save the date and time of the debit, and when you received the bank alert.</p>
+                <p data-note="amount" data-i18n="landing.paper.amountNote" hidden>When you report the debit, use the exact amount shown on your bank statement.</p>
+              </div>
+            </div>
+          </figcaption>
+        </figure>
+      </section>
+
+      <nav class="chapter-links" aria-label="Recovery tools">
+        <a href="#recoveryScene"><span data-i18n="landing.link.estimate">Estimate your recovery</span><b aria-hidden="true">↘</b></a>
+        <a href="#lockdown"><span data-i18n="landing.link.secure">Secure your account</span><b aria-hidden="true">↘</b></a>
+        <a href="#scamcheck"><span data-i18n="nav.check">Check a message</span><b aria-hidden="true">↘</b></a>
+      </nav>
+      <div class="recovery-tools">
+        <section class="recovery-scene" id="recoveryScene" aria-labelledby="sceneTitle">
+          <header class="scene-heading">
+            <h2 id="sceneTitle" data-i18n="landing.dial.title">What changes if you wait?</h2>
+            <p data-i18n="landing.dial.example">Example: Money taken without your OTP or PIN</p>
+          </header>
+          <div class="scene-read" role="status" aria-atomic="true">
+            <p class="scene-day" id="sceneDay"></p>
+            <p class="scene-amount" id="sceneAmount" hidden></p>
+            <p class="scene-caption" id="sceneCaption"></p>
+          </div>
+          <ol class="scene-steps" id="sceneSteps"></ol>
+        </section>
 
         <div class="hero-visual">
           <div class="hero-calc" id="heroCalc" aria-labelledby="calcTitle"></div>
         </div>
+      </div>
+
+      <section class="bank-desk" id="bankDesk" aria-labelledby="bankDeskTitle">
+        <div class="desk-intro">
+          <p class="desk-label" data-i18n="desk.eyebrow">Wapas + your bank</p>
+          <h2 id="bankDeskTitle" data-i18n="desk.why">The bank handles the payment. Wapas helps you build the case.</h2>
+          <p data-i18n="desk.whyText">Call your bank using the number in its app or on your card. Your bank can block further payments and investigate the debit. Wapas helps you prepare for that call, keep the evidence together and work out what to do after the bank replies.</p>
+          <button class="desk-demo" type="button" data-go="demo" data-i18n="desk.seeCase">See a sample case →</button>
+        </div>
+        <div class="call-pad">
+          <h3 data-i18n="desk.callTitle">What to say to your bank</h3>
+          <label class="desk-field"><span data-i18n="desk.reason">What happened?</span>
+            <select id="bankReason">
+              <option value="unknown" data-i18n="desk.unknown">I don’t recognise a debit</option>
+              <option value="tricked" data-i18n="desk.tricked">I was tricked into paying</option>
+              <option value="follow" data-i18n="desk.follow">I’m following up on a complaint</option>
+            </select>
+          </label>
+          <p class="call-quote" id="bankWords" aria-live="polite"></p>
+          <details id="bankLog">
+            <summary data-i18n="desk.notes">Add notes from the call</summary>
+            <label class="desk-field"><span data-i18n="desk.ref">Bank complaint number (optional)</span><input id="bankRef" maxlength="80" autocomplete="off"></label>
+            <label class="desk-field"><span data-i18n="desk.next">When did they say to follow up?</span><input type="date" id="bankFollow"></label>
+            <small data-i18n="desk.local">These notes stay in this tab until you download or copy them. Leave out account numbers, PINs and passwords.</small>
+          </details>
+          <div class="desk-actions">
+            <button type="button" id="bankCopy" data-i18n="desk.copy">Copy call sheet</button>
+            <button type="button" id="bankDownload" data-i18n="desk.download">Download .txt</button>
+          </div>
+          <p id="bankStatus" class="bank-status" role="status"></p>
+        </div>
       </section>
 
-      <section class="section reveal-on-scroll" id="why">
-        <div class="section-head">
-          <span class="eyebrow" data-i18n="landing.s1.kicker">Built for this moment</span>
-          <h2 data-i18n="landing.s1.title">Clarity first. Confidence next.</h2>
-          <p class="lede" data-i18n="landing.s1.lede">A fraud leaves you with questions, screenshots and deadlines. Wapas turns them into one calm, reviewable case.</p>
+      <!-- Three numbers worth knowing before anything else. Each one comes from the rule files. -->
+      <section class="facts" aria-labelledby="factsTitle">
+        <h2 class="sr-only" id="factsTitle" data-i18n="landing.facts.title">Three numbers to know</h2>
+        <ul class="facts-list">
+          <li class="fact"><p class="fact-n"><span>1930</span></p><p class="fact-l" data-i18n="landing.fact.1">The national helpline. Call it before anything else.</p></li>
+          <li class="fact"><p class="fact-n"><span>₹0</span></p><p class="fact-l" data-i18n="landing.fact.2">What you may lose if someone else took the money and you report quickly.</p></li>
+          <li class="fact"><p class="fact-n"><span data-count="85">85</span><span>%</span></p><p class="fact-l" data-i18n="landing.fact.3">Of a loss up to ₹50,000 that the new compensation can pay back, from 1 January 2027.</p></li>
+        </ul>
+      </section>
+
+      <!-- Lock it down: the five things to do in the first minutes. Ticks stay on this page only. -->
+      <section class="section lockdown" id="lockdown" aria-labelledby="lockTitle">
+        <div class="lock-head">
+          <h2 id="lockTitle" data-i18n="landing.lock.title">Stop the next debit.</h2>
+          <p class="lede" data-i18n="landing.lock.lede">Before you do anything else, stop the next debit. Tick each one as you finish it.</p>
         </div>
-        <div class="feature-grid">
-          <article class="feature">
-            <div class="feature-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
-            <h3 data-i18n="feature1.title">Act in the right order</h3>
-            <p data-i18n="feature1.desc">See the emergency steps first, then move into evidence and assessment when you are ready.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-            <h3 data-i18n="feature2.title">Know what may apply</h3>
-            <p data-i18n="feature2.desc">Plain-language outcomes show what depends on timing, fault and evidence — without promising a refund.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
-            <h3 data-i18n="feature3.title">Carry a complete case</h3>
-            <p data-i18n="feature3.desc">Build a readable packet with deadlines, supporting evidence and the reasons behind each result.</p>
-          </article>
+        <div class="lock-body">
+          <div class="metal-card" aria-hidden="true">
+            <span class="mc-bank">Wapas</span>
+            <span class="mc-status" id="lockCardState">Card open</span>
+            <span class="mc-chip"></span>
+            <span class="mc-wave"></span>
+            <span class="mc-num">•••• •••• •••• 4821</span>
+            <span class="mc-name" data-i18n="landing.lock.cardName">Your debit card</span>
+            <span class="mc-holo"></span>
+          </div>
+          <fieldset class="lock-list">
+            <legend class="sr-only" data-i18n="landing.lock.title">Stop the next debit.</legend>
+            <label class="lock-item"><input type="checkbox" data-lock="card"><span><b data-i18n="landing.lock.i1">Block your card and UPI</b><small data-i18n="landing.lock.i1d">In your bank app, or call the number on the back of your card.</small></span></label>
+            <label class="lock-item"><input type="checkbox"><span><b data-i18n="landing.lock.i2">Call 1930</b><small data-i18n="landing.lock.i2d">Write down the acknowledgement number they give you.</small></span></label>
+            <label class="lock-item"><input type="checkbox"><span><b data-i18n="landing.lock.i3">Change your UPI PIN and banking password</b><small data-i18n="landing.lock.i3d">Do it from a phone the scammer never had access to.</small></span></label>
+            <label class="lock-item"><input type="checkbox"><span><b data-i18n="landing.lock.i4">Keep every SMS and screenshot</b><small data-i18n="landing.lock.i4d">Do not delete anything. Wapas reads them for you.</small></span></label>
+            <label class="lock-item"><input type="checkbox"><span><b data-i18n="landing.lock.i5">Never share an OTP</b><small data-i18n="landing.lock.i5d">Your bank will never ask for it, not even to send money back.</small></span></label>
+            <p class="lock-count" id="lockCount" role="status" aria-live="polite">0 of 5 done</p>
+          </fieldset>
         </div>
       </section>
 
-      <section class="section reveal-on-scroll" id="how">
-        <div class="section-head">
-          <span class="eyebrow" data-i18n="landing.s2.kicker">How it works</span>
-          <h2 data-i18n="landing.s2.title">Five steps from panic to a plan</h2>
+      <section class="chapter reply-demo" aria-labelledby="replyTitle">
+        <div class="wrap reply-grid">
+          <div class="reply-copy">
+            <h2 id="replyTitle" data-i18n="landing.reply.title">“Not genuine.” Is that enough?</h2>
+            <p class="lede" data-i18n="landing.reply.lede">Paste the bank’s reply. Wapas checks it against what the rules say a reply must contain, and turns every gap into your next letter.</p>
+          </div>
+          <div class="reply-view">
+            <div class="reply-letter" aria-hidden="true">
+              <p class="rl-from" data-i18n="landing.reply.from">From your bank</p>
+              <p class="rl-body"><span data-i18n="landing.reply.quote">“Your complaint has been examined and the transaction was found to be genuine. The case is closed.”</span></p>
+              <ul class="rl-notes">
+                <li class="ok" data-i18n="landing.reply.c1">Replied in time</li>
+                <li class="gap" data-i18n="landing.reply.c2">No reason given for the decision</li>
+                <li class="gap" data-i18n="landing.reply.c3">No proof shared that you approved it</li>
+                <li class="gap" data-i18n="landing.reply.c4">Nothing said about compensation</li>
+              </ul>
+              <span class="rl-stamp" data-i18n="landing.reply.stamp">3 gaps</span>
+              <p class="rl-next" data-i18n="landing.reply.next">Your reply letter is ready</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Second-scam check: runs in the browser, the message is never sent or saved. -->
+      <section class="section scamcheck" id="scamcheck" aria-labelledby="scamTitle">
+        <div class="scam-copy">
+          <h2 id="scamTitle" data-i18n="landing.scam.title">Who sent that message?</h2>
+          <p class="lede" data-i18n="landing.scam.lede">Someone called about your refund? Paste their message or type what they said. We’ll point out anything that looks suspicious.</p>
+          <ul class="scam-facts">
+            <li data-i18n="landing.scam.f1">Police never arrest anyone on a video call.</li>
+            <li data-i18n="landing.scam.f2">No one can get your money back for a fee.</li>
+            <li data-i18n="landing.scam.f3">You never enter a PIN to receive money.</li>
+          </ul>
+        </div>
+        <div class="scam-panel">
+          <form id="scamForm" class="scam-form" novalidate>
+            <label class="scam-label" for="scamText" data-i18n="landing.scam.label">The message, or what the caller said</label>
+            <textarea id="scamText" rows="4" maxlength="4000" autocomplete="off" spellcheck="false" data-i18n-placeholder="landing.scam.placeholder" placeholder="Paste an SMS or WhatsApp message, or type what the caller told you"></textarea>
+            <div class="scam-row">
+              <button class="btn btn-primary" type="submit"><span data-i18n="landing.scam.check">Check this message</span></button>
+              <p class="scam-status" id="scamStatus" role="status" aria-live="polite"></p>
+            </div>
+            <div class="scam-try">
+              <span data-i18n="landing.scam.try">Or try one:</span>
+              <button type="button" class="scam-chip" data-scam-sample="police" data-i18n="landing.scam.s1">A fake police call</button>
+              <button type="button" class="scam-chip" data-scam-sample="recovery" data-i18n="landing.scam.s2">A money-back offer</button>
+              <button type="button" class="scam-chip" data-scam-sample="bank" data-i18n="landing.scam.s3">A real bank SMS</button>
+            </div>
+          </form>
+          <div class="scam-out" id="scamOut" aria-live="polite" hidden></div>
+          <p class="scam-note" data-i18n="landing.scam.note">Checked on your phone. Nothing is sent or saved. Wapas never calls a message safe; it only points out warning signs.</p>
+        </div>
+      </section>
+
+      <section class="section steps-pro" id="how" aria-labelledby="howTitle">
+        <div class="ledger-head">
+          <h2 id="howTitle" data-i18n="landing.s2.title">How to build your case</h2>
           <p class="lede" data-i18n="landing.s2.lede">You stay in control. Every fact is confirmable and every result is explainable.</p>
         </div>
-        <div class="steps">
-          <article class="step"><h3 data-i18n="step1.title">Report</h3><p data-i18n="step1.desc">Call 1930 and notify your bank. Record what you did.</p></article>
-          <article class="step"><h3 data-i18n="step2.title">Evidence</h3><p data-i18n="step2.desc">Upload a screenshot, enter details, or paste a transaction message.</p></article>
-          <article class="step"><h3 data-i18n="step3.title">Assessment</h3><p data-i18n="step3.desc">Move through the timeline to see how reporting dates change possibilities.</p></article>
-          <article class="step"><h3 data-i18n="step4.title">Recovery plan</h3><p data-i18n="step4.desc">Get the next action and the evidence that supports it.</p></article>
-          <article class="step"><h3 data-i18n="step5.title">Case packet</h3><p data-i18n="step5.desc">Download or print a clear packet with deadlines and citations.</p></article>
-        </div>
+        <div class="shelf" id="shelf" data-step="all"></div>
       </section>
 
       <details class="technical section-card secondary-technical" id="technical-details">
@@ -140,13 +279,15 @@
       </details>
 
       <section class="cta-band" aria-labelledby="cta-title">
+        <span class="hero-mark" aria-hidden="true">वापस</span>
         <div>
-          <h2 id="cta-title" data-i18n="landing.cta.title">Start with what you know</h2>
-          <p data-i18n="landing.cta.desc">You can begin with a single screenshot. Try the synthetic demonstration first if you want to see how it works.</p>
+          <h2 id="cta-title" data-i18n="landing.priv.title">Your screenshot never leaves your phone.</h2>
+          <p data-i18n="landing.priv.lede">Choose a screenshot and check the amount, date and reference Wapas reads from it. You can also enter those details yourself.</p>
         </div>
         <div class="hero-actions">
           <button class="btn btn-primary button primary" type="button" data-go="intake"><span data-i18n="landing.cta.primary">Start recovery</span></button>
-          <button class="btn btn-secondary button secondary" type="button" data-go="demo"><span data-i18n="landing.cta.secondary">Explore a synthetic demo</span></button>
+          <button class="btn btn-secondary button secondary" type="button" data-go="demo"><span data-i18n="landing.cta.secondary">Try a sample case</span></button>
+          <button class="btn btn-quiet cta-conflict" type="button" data-go="demo-contradiction"><span data-i18n="landing.cta.contradiction">Compare two versions of a payment</span></button>
         </div>
       </section>
     </section>
@@ -156,7 +297,7 @@
       <div class="page-head">
         <span class="eyebrow" data-i18n="guide.badge">Guided recovery</span>
         <h1 id="guideTitle" data-i18n="intake.h1">Tell us what happened</h1>
-        <p class="lede" data-i18n="guide.lede">Write it the way you would tell a friend. Wapas reads a few things from it and asks the rest one question at a time.</p>
+        <p class="lede" data-i18n="guide.lede">Start with what you remember. We’ll ask for the missing details one at a time.</p>
       </div>
       <div id="guideRoot"></div>
     </section>
@@ -169,7 +310,7 @@
       </div>
 
       <div class="mode-switch" role="group" aria-label="Evidence method">
-        <button type="button" class="active" data-intake-mode="upload" aria-pressed="true"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span data-i18n="intake.mode.upload">Upload screenshot</span></button>
+        <button type="button" class="active" data-intake-mode="upload" aria-pressed="true"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span data-i18n="intake.mode.upload">Read a screenshot</span></button>
         <button type="button" data-intake-mode="manual" aria-pressed="false"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span data-i18n="intake.mode.manual">Enter manually</span></button>
         <button type="button" data-intake-mode="paste" aria-pressed="false"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 6H5v14h14V6h-2"/><path d="M9 12h6M9 16h4"/></svg><span data-i18n="intake.mode.paste">Paste text</span></button>
       </div>
@@ -182,8 +323,8 @@
 
       <div class="intake-layout">
         <div class="panel panel-pad" data-intake-panel="manual" hidden>
-          <h2 data-i18n="intake.manual.title">Enter the facts yourself</h2>
-          <p class="hint" data-i18n="intake.manual.desc">Use the SMS or bank message as your source. You can switch methods at any time.</p>
+          <div class="intake-head"><h2 data-i18n="intake.manual.title">Transaction details</h2>
+          <p class="hint" data-i18n="intake.manual.desc">Use the SMS or bank message as your source. You can switch methods at any time.</p></div>
           <div class="manual-grid">
             <label class="form-field"><span><span data-i18n="field.amount">Amount lost (₹)</span> <span class="req" data-i18n="common.required">Required</span></span><input id="inAmount" inputmode="decimal" autocomplete="off" placeholder="18400"></label>
             <label class="form-field"><span><span data-i18n="field.date">When was the money taken?</span> <span class="req" data-i18n="common.required">Required</span></span><input id="inDate" type="datetime-local" step="60"></label>
@@ -195,16 +336,16 @@
 
         <div class="evidence-desk">
           <div class="card panel panel-pad" data-intake-panel="upload">
-            <p class="card-kicker" data-i18n="intake.evidenceKicker">A / evidence</p>
-            <h2 data-i18n="intake.uploadTitle">Suggest fields from a screenshot (optional)</h2>
-            <p class="hint" data-i18n="intake.uploadLede">The image stays on your device. Browser OCR loads Tesseract.js and reads it locally; a labelled synthetic sample also gives suggestions. You confirm every field.</p>
+            <div class="intake-head"><p class="card-kicker" data-i18n="intake.evidenceKicker">A / evidence</p>
+            <h2 data-i18n="intake.uploadTitle">Use your bank screenshot</h2>
+            <p class="hint" data-i18n="intake.uploadLede">The image stays on your device. Browser OCR loads Tesseract.js and reads it locally; a labelled synthetic sample also gives suggestions. You confirm every field.</p></div>
             <label class="dropzone upload-drop" id="uploadDrop">
               <span class="drop-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
               <span><strong data-i18n="intake.drop.title">Drop a screenshot here</strong><small data-i18n="intake.drop.desc">PNG, JPG or WEBP · up to 2 MB · OCR runs in your browser</small></span>
               <input id="screenshotFile" type="file" accept="image/png,image/jpeg,image/webp">
             </label>
             <div class="row buttons">
-              <button class="btn btn-secondary button secondary" id="loadSynthetic" type="button" data-i18n="intake.synthetic">Load synthetic sample</button>
+              <button class="btn btn-secondary button secondary" id="loadSynthetic" type="button" data-i18n="intake.synthetic">Try a sample receipt</button>
               <button class="btn btn-secondary button secondary" id="extractFields" type="button" data-i18n="intake.extract">Suggest fields</button>
               <button class="btn btn-secondary button secondary" id="ocrFields" type="button" data-i18n="intake.ocr">OCR the image (on device)</button>
             </div>
@@ -212,7 +353,7 @@
             <div class="preview-row" id="uploadPreviewRow" hidden>
               <img class="preview-image" id="uploadPreview" alt="Uploaded screenshot preview" hidden>
               <div class="preview-meta">
-                <h3 data-i18n="intake.previewTitle">Actual screenshot preview</h3>
+                <h3 data-i18n="intake.previewTitle">Your screenshot</h3>
                 <p class="stamp" id="uploadMeta"></p>
               </div>
             </div>
@@ -220,9 +361,9 @@
           </div>
 
           <div class="card panel panel-pad" data-intake-panel="paste" hidden>
-            <p class="card-kicker" data-i18n="intake.pasteKicker">C / message text</p>
-            <h2 data-i18n="intake.typedTitle">Or paste Hindi / English text</h2>
-            <p class="hint" data-i18n="intake.typedLede">Paste an SMS or bank message. Typed text is sent to the public API only to propose fields; no model or AI decides. You confirm each field. No audio is uploaded.</p>
+            <div class="intake-head"><p class="card-kicker" data-i18n="intake.pasteKicker">C / message text</p>
+            <h2 data-i18n="intake.typedTitle">Paste your bank message</h2>
+            <p class="hint" data-i18n="intake.typedLede">Paste an SMS or bank message. Typed text is sent to the public API only to propose fields; no model or AI decides. You confirm each field. No audio is uploaded.</p></div>
             <label class="form-field"><span data-i18n="intake.typedLabel">Transaction text</span><textarea id="hindiText" rows="4" data-i18n-placeholder="intake.typedPlaceholder" placeholder="e.g. UPI Ref UPIREF123456789, Rs 18,500.00, 10 Jan 2027, HDFC Bank"></textarea></label>
             <button class="btn btn-secondary button secondary" id="parseHindi" type="button" data-i18n="intake.parse">Suggest fields from text</button>
           </div>
@@ -357,8 +498,8 @@
     <section class="screen" id="screen-privacy" hidden data-references="7,8,29">
       <div class="page-head">
         <span class="eyebrow" data-i18n="pr.badge">Privacy</span>
-        <h1 data-i18n="pr.title">Your data, your control</h1>
-        <p class="lede" data-i18n="pr.lede">We keep the boundary explicit: screenshots stay in this browser, typed text goes only to the deterministic field parser, and helper links may create a short-lived server session.</p>
+        <h1 data-i18n="pr.title">Where your details go</h1>
+        <p class="lede" data-i18n="pr.lede">Screenshots stay in this browser. If you paste a message, we send its text to our server to pick out the transaction details. Sharing a helper link can create a temporary copy of your case on the server.</p>
       </div>
       <div class="privacy-grid">
         <div class="privacy-statement card panel panel-pad">
@@ -382,22 +523,32 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <div>
-        <strong>Wapas</strong>
-        <p data-i18n="footer.desc">A rule-based recovery companion for unauthorised UPI and card transactions. Guidance only — no refund promises and no legal advice.</p>
+      <div class="footer-brand">
+        <a href="./index.html" data-go="act"><img class="identity-mark" src="./wapas-mark.svg" alt="" width="40" height="40"><strong>Wapas</strong></a>
+        <p data-i18n="desk.footerIntro">Help with UPI and card fraud, in English and Hindi.</p>
       </div>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="#how" data-i18n="footer.how">How it works</a>
-        <a href="./tests.html" data-i18n="footer.tests">Rule tests</a>
-        <button type="button" data-go="privacy" data-i18n="footer.privacy">Privacy</button>
-        <a href="tel:1930" data-i18n="footer.helpline">Call 1930</a>
+      <nav class="footer-links" aria-labelledby="footerTools">
+        <h2 id="footerTools" data-i18n="desk.tools">Recovery tools</h2>
+        <a href="#recoveryScene" data-i18n="landing.link.estimate">Estimate your recovery</a>
+        <a href="#bankDesk" data-i18n="desk.callSheet">Prepare for a bank call</a>
+        <a href="#scamcheck" data-i18n="nav.check">Check a message</a>
       </nav>
-      <p class="footer-note" data-i18n="footer.note">Not a government service. For emergencies, contact your bank and the national helpline first.</p>
+      <nav class="footer-links" aria-labelledby="footerHelp">
+        <h2 id="footerHelp" data-i18n="desk.help">Report fraud</h2>
+        <a href="tel:1930" data-i18n="footer.helpline">Call 1930</a>
+        <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener" data-i18n="landing.emergency.report">File online report</a>
+      </nav>
+      <div class="footer-base">
+        <p data-i18n="desk.independent">Wapas is an independent guide. Your bank handles your complaint.</p>
+        <button type="button" data-go="privacy" data-i18n="footer.privacy">Privacy</button>
+        <a href="./tests.html" data-i18n="footer.tests">Rule tests</a>
+        <a href="#top" data-i18n="desk.top">Back to top ↑</a>
+      </div>
     </div>
   </footer>
 
   <div class="ws-toast" id="wsToast" role="status" aria-live="polite"></div>
   <pre class="print-area" id="printArea" aria-hidden="true"></pre>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=desk2"></script>
 </body>
 </html>

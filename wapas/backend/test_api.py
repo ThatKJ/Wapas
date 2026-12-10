@@ -1063,7 +1063,11 @@ class PublicAssetTest(unittest.TestCase):
             self.assertEqual(res["statusCode"], 200, path)
             self.assertEqual(res["headers"]["content-type"], mime, path)
             self.assertEqual(res["headers"]["referrer-policy"], "no-referrer", path)
-            self.assertFalse(res["isBase64Encoded"], path)
+            if mime.startswith("image/"):
+                self.assertTrue(res["isBase64Encoded"], path)
+                self.assertEqual(base64.b64decode(res["body"]), (app.PUBLIC_DIR / _relative).read_bytes())
+            else:
+                self.assertFalse(res["isBase64Encoded"], path)
             self.assertTrue(res["body"], path)
             head = self._get(path, "HEAD")
             self.assertEqual(head["statusCode"], 200, path)
@@ -1107,6 +1111,44 @@ class PublicAssetTest(unittest.TestCase):
         payload = json.loads(res["body"])
         self.assertTrue(payload["helper_url"].startswith(f"/dev/#helper="), payload["helper_url"])
         self.assertIn(f"case={case_id}", payload["helper_url"])
+
+    def test_secure_headers_on_pages_and_json(self):
+        page = self._get("/")["headers"]
+        csp = page["content-security-policy"]
+        for directive in ("default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'"):
+            self.assertIn(directive, csp)
+        self.assertNotIn("'unsafe-eval'", csp.replace("'wasm-unsafe-eval'", ""))
+        self.assertNotIn("script-src 'self' 'unsafe-inline'", csp)
+        for name, value in (("x-frame-options", "DENY"), ("cross-origin-opener-policy", "same-origin"),
+                            ("x-content-type-options", "nosniff"), ("referrer-policy", "no-referrer")):
+            self.assertEqual(page[name], value, name)
+        self.assertIn("max-age=", page["strict-transport-security"])
+        self.assertIn("camera=()", page["permissions-policy"])
+        self.assertIn("microphone=(self)", page["permissions-policy"])
+        api = self._get("/health")["headers"]
+        self.assertEqual(api["content-security-policy"], "default-src 'none'; frame-ancestors 'none'")
+        self.assertEqual(api["cache-control"], "no-store")
+        self.assertEqual(api["x-frame-options"], "DENY")
+        # Inline scripts would be blocked by this policy, so the page must not contain any.
+        self.assertNotRegex(self._get("/")["body"], r"<script(?![^>]*\bsrc=)[^>]*>")
+
+    def test_cross_site_and_form_posts_are_refused(self):
+        body = json.dumps({"text": "Rs 500 debited"})
+        forged = app.handle_event({"httpMethod": "POST", "path": "/intake", "body": body,
+                                   "headers": {"Sec-Fetch-Site": "cross-site", "content-type": "application/json"}})
+        self.assertEqual(forged["statusCode"], 403)
+        for media in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x"):
+            form = app.handle_event({"httpMethod": "POST", "path": "/intake", "body": body,
+                                     "headers": {"content-type": media, "sec-fetch-site": "same-origin"}})
+            self.assertEqual(form["statusCode"], 415, media)
+        own = app.handle_event({"httpMethod": "POST", "path": "/intake", "body": body,
+                                "headers": {"content-type": "application/json", "sec-fetch-site": "same-origin"}})
+        self.assertEqual(own["statusCode"], 200)
+        # A cross-site link that opens the page itself still works: pages are not API calls.
+        self.assertEqual(app.handle_event({"httpMethod": "GET", "path": "/",
+                                           "headers": {"sec-fetch-site": "cross-site"}})["statusCode"], 200)
+        self.assertEqual(app.handle_event({"httpMethod": "GET", "path": "/health",
+                                           "headers": {"sec-fetch-site": "cross-site"}})["statusCode"], 403)
 
     def test_binary_asset_uses_base64_flag(self):
         with tempfile.TemporaryDirectory() as tmp:
