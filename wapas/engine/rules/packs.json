@@ -68,7 +68,8 @@
         "postReport": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76O",
         "waiver": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76P",
         "response": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76Q",
-        "ccResponse": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76Q (credit card)"
+        "ccResponse": "RBI RBC (CB) 3rd Amendment Directions 2026, para 76Q (credit card)",
+        "fraudulentEbt": "RBI RBC (CB) 3rd Amendment Directions 2026, para 4(15A)"
       }
     }
   },

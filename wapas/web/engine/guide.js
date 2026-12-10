@@ -3,7 +3,7 @@
 // shows the engine's plan at once (provisional while facts are missing), asks the most
 // urgent unanswered question, and builds the case from confirmed answers only.
 import { assess, istDate } from "./index.js";
-                                                                                                      
+                                                                                                                      
 import {
   buildStrategy, findContradictions, newModel, nextAction, parseEvidenceText, provKey, sameValue,
 } from "./workspace.js";
@@ -12,7 +12,7 @@ import {
                                                                                                                              
                                                                                                                                                           
 /** Plain facts about how the money left. The engine's fault category is derived, never asked. */
-                                                                                        
+                                                                                                   
                                                                                                                                     
 
                                                                                 
@@ -31,7 +31,12 @@ import {
                                                                         
                      
                
+                                                                                            
+                                                                                        
+                                                                                                
+                                                                                                             
  
+                                                                        
                              
        
                                                                               
@@ -51,8 +56,10 @@ import {
 
 export const MAX_TEXT = 2000;
 const MAX_PAISE = 1_000_000_000; // ₹1 crore
-export const HOW_OPTIONS        = ["paid_myself", "shared_otp", "without_me", "bank_error", "unsure"];
-const HOW_FAULT                     = { paid_myself: "customer", shared_otp: "customer", without_me: "third_party", bank_error: "bank", unsure: "unknown" };
+export const HOW_OPTIONS        = ["paid_myself", "forced", "shared_otp", "without_me", "bank_error", "unsure"];
+const HOW_FAULT                     = { paid_myself: "customer", forced: "customer", shared_otp: "customer", without_me: "third_party", bank_error: "bank", unsure: "unknown" };
+/** 2026 Directions para 4(15A): which customer-fault situations are named as "fraudulent EBTs". */
+const HOW_ACTION                                       = { paid_myself: "voluntary", forced: "coerced", shared_otp: "shared_credentials" };
 export const BANK_OPTIONS             = ["sbi", "hdfc", "icici", "axis", "kotak", "pnb", "bob", "canara", "union", "payments_bank", "other"];
 const BANK_CATEGORY                                 = {
   sbi: "commercial", hdfc: "commercial", icici: "commercial", axis: "commercial", kotak: "commercial", pnb: "commercial",
@@ -71,9 +78,9 @@ const QUESTIONS               = ["ncrp", "bank", "amount", "when", "how", "recov
 const INTENT_RULES                     = [
   ["bank_rejected", /\b(reject\w*|declin\w*|denied|refused)\b|\bmy (own )?(fault|mistake)\b|\b(bank|they) (says?|said|told me|is saying)\b.{0,30}\b(fault|mistake|negligen\w*)|अस्वीकार|रिजेक्ट|मना कर|meri galti|मेरी गलती/i],
   ["partial_recovery", /\b(partial\w*|part of|only (got|received|returned|refunded)|some of (my|the) money)\b|\b(got|received|get|getting)\b.{0,30}\bback\b|\b(got|received|get|getting) (a |my |some )?(partial )?refund\b|\brefunded\b|\bpartial refund\b|आंशिक|कुछ ही पैसे|आधे पैसे|वापस (मिल|आ)|wapas (mil|aa)/i],
-  ["unauthorised_debit", /without (my )?(permission|knowledge|consent)|\bsomeone (took|debited|withdrew|stole)\b|\bunauthori[sz]ed\b|\bdid ?n[o']t (make|do|authori[sz]e)\b|(जानकारी|अनुमति) के बिना|किसी ने|bina bataye|bina puche/i],
+  ["unauthorised_debit", /\bhack(ed|er|ers)?\b|\b(maine|mene) (nahi|nhi|nahin) kiya\b|without (my )?(permission|knowledge|consent)|\bsomeone (took|debited|withdrew|stole)\b|\bunauthori[sz]ed\b|\bdid ?n[o']t (make|do|authori[sz]e)\b|(जानकारी|अनुमति) के बिना|किसी ने|bina bataye|bina puche/i],
   ["paid_scammer", /\b(i|we) (paid|sent|transferred)\b|\bshared (my |the )?(otp|pin)\b|\bapproved (a |the )?(collect )?request\b|मैंने .{0,30}(भेजे|भुगतान|पे किया)|ओटीपी (बताया|दिया)|maine .{0,30}(bheje|bhej diye|pay kiya)/i],
-  ["lost_money", /\b(lost|scam\w*|fraud\w*|cheat\w*|thug\w*)\b|ठगी|धोखा|फ्रॉड|गंवा|चले गए|कट गए|chale gaye|chala gaya|kat gaye|kat gaya|nikal gaye/i],
+  ["lost_money", /\b(lost|scam\w*|fraud\w*|cheat\w*|thug\w*)\b|\bdigital(ly)? arrest\w*|डिजिटल अरेस्ट|ठगी|धोखा|फ्रॉड|गंवा|चले गए|कट गए|chale gaye|chala gaya|kat gaye|kat gaya|nikal gaye/i],
 ];
 /** Which reply the statement points to. A hint only: the user always confirms. */
 const HOW_HINT                               = { paid_scammer: "paid_myself", unauthorised_debit: "without_me" };
@@ -95,12 +102,22 @@ function relativeDate(text        , asOf        )                     {
   if (!today) return undefined;
   const rules                                              = [
     [/\b(\d{1,2}) days? ago\b|(\d{1,2}) दिन पहले|\b(\d{1,2}) din pehle\b/i, m => addDays(today, -Number(m[1] ?? m[2] ?? m[3]))],
-    [/\byesterday\b|\bकल\b|\bkal\b/i, () => addDays(today, -1)],
-    [/\btoday\b|\bआज\b|\baaj\b/i, () => today],
+    [/\byesterday\b|(?<![\u0900-\u097F\w])कल(?![\u0900-\u097F\w])|\bkal\b/i, () => addDays(today, -1)],
+    [/\btoday\b|(?<![\u0900-\u097F\w])आज(?![\u0900-\u097F\w])|\baaj\b/i, () => today],
+    // "on 15 Dec" with no year: this year, or last year if that date is still to come.
+    [/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b(?!\s*,?\s*\d{2,4})/i, m => {
+      const mon = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[2].toLowerCase()) + 1;
+      const day = Number(m[1]);
+      let year = Number(today.slice(0, 4));
+      const iso = (y        ) => `${y}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      if (iso(year) > today) year -= 1;
+      const d = iso(year);
+      return Number.isFinite(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).getUTCDate() === day ? d : "";
+    }],
   ];
   for (const [re, date] of rules) {
     const m = text.match(re);
-    if (m && !ABOUT_REPORT.test(text.slice(0, m.index ?? 0))) return date(m);
+    if (m && !ABOUT_REPORT.test(text.slice(0, m.index ?? 0))) { const d = date(m); if (d) return d; }
   }
   return undefined;
 }
@@ -109,7 +126,9 @@ const UNIT                         = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar
 // A number counts as money only with a currency word, a unit, or a money verb right before it.
 // Dates, times, references and acknowledgement numbers are excluded by those rules.
 const MONEY = /(₹|\brs\.?|\binr\b|\brupees?\b)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(k\b|thousand\b|hazaa?r\b|हज़ार|हजार|lakh\b|lac\b|लाख)?\s*(?:(rupees?\b|rupaye\b|rupay\b|rs\b|inr\b|रुपये|रुपए|रु\b)(?!\.?\s*\d))?/gi;
-const MONEY_VERB = /\b(lost|paid|sent|took|taken|debited|transferred|stole|for|of|got|received|refunded|returned|gaye|गए|गंवाए)\s*$/i;
+const MONEY_VERB = /\b(lost|paid|sent|took|taken|debited|transferred|stole|for|of|got|received|refunded|returned|invested|deposited|gaye|गए|गंवाए)\s*$/i;
+// A plain number right before "kat gaye", "debited", "gone"... is money too ("mere account se 25000 kat gaye").
+const MONEY_AFTER = /^\s*(?:(?:rs|rupees?|rupaye|rupay)\b\s*)?(?:(?:got|was|were|has been|have been|had been|ho|hogaye)\s+)?(kat\w*|cut|debit\w*|deduct\w*|gaye|gaya|gayi|gone|lost|chale|chala|nikal\w*|withdrawn|transferred|udd?\w*|कट|गए|गया|चले|निकल)/i;
 const BACK_AFTER = /^\s*(\w+\s+){0,2}(back|refund\w*|returned)\b|^\s*(वापस|wapas)/i;
 const BACK_BEFORE = /\b(got|received|refund(ed)?|returned|get)\s+(\w+\s+)?$/i;
 
@@ -128,7 +147,7 @@ export function moneyMentions(text        )                 {
     const after = text.slice(start + whole.length, start + whole.length + 30);
     if (/[\d:/.-]$/.test(before) || /^[:/.-]\d/.test(after)) continue; // part of a date, time or longer number
     const digits = num.replaceAll(",", "");
-    const sure = Boolean(cur || unit || suffix || MONEY_VERB.test(before));
+    const sure = Boolean(cur || unit || suffix || MONEY_VERB.test(before) || MONEY_AFTER.test(after));
     if (!sure && (digits.length < 3 || digits.length > 8 || /^(19|20)\d\d$/.test(digits))) continue; // years, references
     if (sure && !cur && !suffix && !unit && digits.length > 8) continue;
     const rupees = Number(digits) * (unit ? UNIT[unit.toLowerCase()] ?? 1 : 1);
@@ -136,6 +155,41 @@ export function moneyMentions(text        )                 {
     out.push({ paise: Math.round(rupees * 100), back: BACK_AFTER.test(after) || BACK_BEFORE.test(before), sure });
   }
   return out;
+}
+
+// Banks named in the text. Only unambiguous names: "Paytm" alone is an app, not a bank.
+const BANK_HINTS                       = [
+  ["payments_bank", /\b(paytm|airtel|india post) payments? bank\b|\bippb\b/i],
+  ["sbi", /\bsbi\b|\bstate bank\b|एसबीआई|स्टेट बैंक/i],
+  ["hdfc", /\bhdfc\b|एचडीएफसी/i], ["icici", /\bicici\b|आईसीआईसीआई/i], ["axis", /\baxis bank\b|एक्सिस/i],
+  ["kotak", /\bkotak\b|कोटक/i], ["pnb", /\bpnb\b|punjab national|पंजाब नेशनल/i],
+  ["bob", /\bbank of baroda\b|\bbaroda bank\b|बैंक ऑफ़? बड़ौदा/i], ["canara", /\bcanara\b|केनरा/i],
+  ["union", /\bunion bank\b|यूनियन बैंक/i],
+];
+// How the money went, from plain words. Negations are checked first: "OTP nahi diya" is not "shared OTP".
+const NO_OTP = /\b(otp|pin)\b.{0,12}\b(nahi|nahin|nhi|never|not)\b|\b(didn'?t|did not|never|not)\b.{0,10}\b(share|give|gave|tell|told)\b.{0,15}\b(otp|pin)\b|\bno (otp|pin)\b|\bwithout (sharing |giving )?(an? |any |the )?(otp|pin)\b|(ओटीपी|otp|पिन).{0,8}नहीं/i;
+const SHARED_OTP = /\b(shared|gave|told|entered|share kiya|bata diya|de diya)\b.{0,15}\b(otp|pin)\b|\b(otp|pin)\b.{0,12}\b(de diya|diya|bata diya|bataya|share kiya|shared|gave|told)\b|ओटीपी (बताया|दिया|बता दिया|दे दिया)/i;
+const PAID_MYSELF = /\b(i|we|maine|mene) (paid|sent|transferred|approved|invested|deposited|bheje|bhej diye|pay kiya)\b|\bapproved (a |the )?(collect )?request\b|\bscanned (a |the )?qr\b|मैंने .{0,30}(भेजे|भुगतान|पे किया)/i;
+// Coercion / "digital arrest": threatened, fake police/CBI/customs, blackmail. Checked before OTP and payment hints.
+const COERCED = /\bdigital(ly)? arrest\w*|\b(threat\w*|blackmail\w*|dhamk\w*|darr?a(ya|ke|kar)|dara diya)\b|\b(fake |nakli )?(police|cbi|customs|ed|narcotics|ncb|trai)\b.{0,25}\b(bankar|ban ?ke|banke|posing|pretend\w*|officer|wala|wale)\b|\b(arrest|giraftar|girftar|jail)\b.{0,30}\b(karne|kar denge|threat|dhamki|warrant|bola|said|told)\b|डिजिटल अरेस्ट|धमकी|धमका|डराकर|डरा कर|गिरफ्तार/i;
+const BANK_ERROR = /\b(debited twice|double debit|deducted twice|failed (transaction|payment)|technical (error|glitch))\b|\bpaisa kat gaya (par|lekin) (payment )?(fail|nahi)\b/i;
+const NOT_ME = /\bhack(ed|er|ers)?\b|\b(maine|mene) (nahi|nhi|nahin) kiya\b|\bdid ?n[o']t (make|do|authori[sz]e)\b|without (my )?(permission|knowledge|consent)|\bunauthori[sz]ed\b|bina bataye|bina puche|(जानकारी|अनुमति) के बिना/i;
+function howHint(s        )                  {
+  if (BANK_ERROR.test(s)) return "bank_error";
+  if (COERCED.test(s)) return "forced";
+  if (NO_OTP.test(s)) return "without_me";
+  if (SHARED_OTP.test(s)) return "shared_otp";
+  if (PAID_MYSELF.test(s)) return "paid_myself";
+  if (NOT_ME.test(s)) return "without_me";
+  return undefined;
+}
+const COUNT_WORD                         = { two: 2, three: 3, four: 4, five: 5, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5 };
+function debitCount(s        )                     {
+  if (/\btwice\b/i.test(s)) return 2;
+  const m = s.match(/(?:^|[^\w\u0900-\u097F])(\d|two|three|four|five|do|teen|chaa?r|paanch|दो|तीन|चार|पांच|पाँच)\s*(baar|bar|times|transactions?|payments?|debits?|किश्तों|बार|ट्रांजैक्शन)/i);
+  if (!m) return undefined;
+  const n = /^\d$/.test(m[1]) ? Number(m[1]) : COUNT_WORD[m[1].toLowerCase()];
+  return n && n > 1 && n <= 9 ? n : undefined;
 }
 
 /** Start a guide from a free-text statement. Nothing read here is a fact yet. */
@@ -157,7 +211,14 @@ export function startGuide(text        , asOf        )             {
   if (/\b(don'?t|do not|can'?t|cannot|not sure)\b.{0,20}\b(know|remember|recall|sure)?\b.{0,15}\b(when|date|time|day)\b|pata nahi kab|याद नहीं/i.test(s)) proposals.whenUnknown = true;
   if (parsed.reference) proposals.reference = parsed.reference;
   if (parsed.ackNumber) proposals.ack = parsed.ackNumber;
+  const bank = BANK_HINTS.find(([, re]) => re.test(s));
+  if (bank) proposals.bankName = bank[0];
+  const how = howHint(s);
+  if (how) proposals.how = how;
+  const debits = debitCount(s);
+  if (debits) proposals.debits = debits;
   let intent = detectIntent(s);
+  if (intent === "unknown" && (proposals.amount !== undefined || proposals.amountChoices) && /\b(kat|cut|debit|deduct|gaye|gone|nikal)|कट|निकल/i.test(s)) intent = "lost_money";
   if (proposals.recovered !== undefined && intent !== "bank_rejected") intent = "partial_recovery";
   return { v: 2, text: s, intent, proposals, answers: {}, extra: [], synced: null };
 }
@@ -191,10 +252,10 @@ export function nextQuestion(state            )                  {
   if (id === "amount") { if (p.amount !== undefined) q.proposal = p.amount; if (p.amountChoices) q.choices = p.amountChoices; }
   if (id === "recovered" && p.recovered !== undefined) q.proposal = p.recovered;
   if (id === "when") { if (p.when !== undefined) q.proposal = p.when; if (p.whenUnknown) q.suggested = "unknown"; }
-  if (id === "how") { q.options = HOW_OPTIONS; const hint = HOW_HINT[state.intent]; if (hint) q.suggested = hint; }
+  if (id === "how") { q.options = HOW_OPTIONS; const hint = p.how ?? HOW_HINT[state.intent]; if (hint) q.suggested = hint; }
   if (id === "ncrp" && p.ack !== undefined) { q.proposal = p.ack; q.suggested = "yes"; }
   if (id === "bank" && (state.intent === "bank_rejected" || state.intent === "partial_recovery")) q.suggested = "yes";
-  if (id === "bankName") q.options = BANK_OPTIONS;
+  if (id === "bankName") { q.options = BANK_OPTIONS; if (p.bankName) q.suggested = p.bankName; }
   if (id === "accountType") q.options = ACCOUNTS;
   if (id === "holderType") q.options = HOLDERS;
   return q;
@@ -308,6 +369,7 @@ export function factsFrom(state            , answers          = state.answers)  
     accountType: a.accountType ?? "unknown",
     holderType: a.holderType ?? "unknown",
     fault: faultOf(a),
+    ...(a.how && HOW_ACTION[a.how] ? { customerAction: HOW_ACTION[a.how] } : {}),
     compensationUsedBefore: a.compensationUsedBefore ?? null,
     reportedToNcrpAt: a.ncrp?.done ? a.ncrp.at ?? null : null,
     ncrpAckNumber: a.ncrp?.done ? a.ncrp.ack ?? null : null,
@@ -383,7 +445,7 @@ export const showEmergency = (state                   ) => !state || state.answe
 export function changedFacts(state            )                                                                                                                 {
   const now = factsFrom(state), before = factsFrom(state, state.synced ?? {});
   const caseFields                     = {};
-  for (const k of ["bankCategory", "accountType", "holderType", "fault", "compensationUsedBefore", "reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt", "recoveredPaise"]         ) {
+  for (const k of ["bankCategory", "accountType", "holderType", "fault", "customerAction", "compensationUsedBefore", "reportedToNcrpAt", "ncrpAckNumber", "reportedToBankAt", "recoveredPaise"]         ) {
     if (JSON.stringify(now[k] ?? null) !== JSON.stringify(before[k] ?? null)) (caseFields                           )[k] = now[k] ?? null;
   }
   const txn                                                         = {};
@@ -393,6 +455,48 @@ export function changedFacts(state            )                                 
   return { txn, caseFields, txnId: txnRef(state) };
 }
 export const markSynced = (state            )             => ({ ...state, synced: { ...state.answers } });
+
+/* ───────────── optional AI reader ───────────── */
+
+                                                                                                                      
+/**
+ * Fill gaps left by the fixed rules with values from the optional AI reader. Every value is
+ * validated against the same allowlists the questions use, never overrides what the rules read,
+ * and stays a proposal: the user still confirms each one. Rights are never computed from it.
+ */
+export function mergeProposals(state            , reading                              , asOf        )             {
+  if (!reading || typeof reading !== "object") return state;
+  const p            = { ...state.proposals };
+  const ai            = [...(p.ai ?? [])];
+  const amt = reading.amount_paise;
+  if (p.amount === undefined && !p.amountChoices && typeof amt === "number" && Number.isInteger(amt) && amt > 0 && amt <= MAX_PAISE) { p.amount = amt; ai.push("amount"); }
+  const when = reading.when;
+  const today = istDate(asOf) ?? "0000";
+  if (p.when === undefined && !p.whenUnknown && typeof when === "string" && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)?)?$/.test(when) && Number.isFinite(Date.parse(when.slice(0, 10))) && when.slice(0, 10) <= today && when >= "2000") {
+    p.when = when.length === 10 ? when : (/([+-]\d{2}:\d{2}|Z)$/.test(when) ? when : `${when.slice(0, 16)}:00+05:30`);
+    if (p.when.length > 10 && Date.parse(p.when) > Date.parse(asOf)) p.when = p.when.slice(0, 10);
+    ai.push("when");
+  }
+  if (p.bankName === undefined && BANK_OPTIONS.includes(reading.bank            ) && reading.bank !== "other") { p.bankName = reading.bank            ; ai.push("bankName"); }
+  if (p.how === undefined && HOW_OPTIONS.includes(reading.how       ) && reading.how !== "unsure") { p.how = reading.how       ; ai.push("how"); }
+  const n = reading.debits;
+  if (p.debits === undefined && typeof n === "number" && Number.isInteger(n) && n > 1 && n <= 9) { p.debits = n; ai.push("debits"); }
+  if (!ai.length) return state;
+  p.ai = [...new Set(ai)];
+  let intent = state.intent;
+  if (intent === "unknown" && p.amount !== undefined) intent = "lost_money";
+  return { ...state, intent, proposals: p };
+}
+/** What the fixed rules could not read, so the AI reader is only asked when it can help. */
+export function gaps(state            )            {
+  const p = state.proposals;
+  const out            = [];
+  if (p.amount === undefined && !p.amountChoices) out.push("amount");
+  if (p.when === undefined && !p.whenUnknown) out.push("when");
+  if (p.bankName === undefined) out.push("bankName");
+  if (p.how === undefined) out.push("how");
+  return out;
+}
 
 /* ───────────── persistence ───────────── */
 

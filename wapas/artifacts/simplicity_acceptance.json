@@ -1,21 +1,36 @@
 {
-  "passed": 30,
-  "total": 30,
+  "passed": 33,
+  "total": 33,
   "results": [
     {
       "target": "emergency actions visible on first paint at 320px",
       "ok": true,
-      "detail": "{\"top\": 100, \"bottom\": 351.765625, \"opacity\": \"1\", \"vh\": 640, \"linksVisible\": true}"
+      "detail": "{\"top\": 64, \"bottom\": 114.5, \"opacity\": \"1\", \"vh\": 640, \"call\": true, \"more\": true, \"report\": false}"
+    },
+    {
+      "target": "online report one tap away at 320px",
+      "ok": true,
+      "detail": "{\"top\": 64, \"bottom\": 114.5, \"opacity\": \"1\", \"vh\": 640, \"call\": true, \"more\": true, \"report\": true}"
     },
     {
       "target": "emergency actions visible on first paint at 390px",
       "ok": true,
-      "detail": "{\"top\": 100, \"bottom\": 330.9375, \"opacity\": \"1\", \"vh\": 844, \"linksVisible\": true}"
+      "detail": "{\"top\": 64, \"bottom\": 114.5, \"opacity\": \"1\", \"vh\": 844, \"call\": true, \"more\": true, \"report\": false}"
+    },
+    {
+      "target": "online report one tap away at 390px",
+      "ok": true,
+      "detail": "{\"top\": 64, \"bottom\": 114.5, \"opacity\": \"1\", \"vh\": 844, \"call\": true, \"more\": true, \"report\": true}"
     },
     {
       "target": "emergency actions visible on first paint at 1440px",
       "ok": true,
-      "detail": "{\"top\": 92, \"bottom\": 172.640625, \"opacity\": \"1\", \"vh\": 900, \"linksVisible\": true}"
+      "detail": "{\"top\": 76, \"bottom\": 130.5, \"opacity\": \"1\", \"vh\": 900, \"call\": true, \"more\": true, \"report\": false}"
+    },
+    {
+      "target": "online report one tap away at 1440px",
+      "ok": true,
+      "detail": "{\"top\": 76, \"bottom\": 130.5, \"opacity\": \"1\", \"vh\": 900, \"call\": true, \"more\": true, \"report\": true}"
     },
     {
       "target": "synthetic demo opens in one click",

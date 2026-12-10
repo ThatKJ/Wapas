@@ -478,5 +478,45 @@ class Invariants(unittest.TestCase):
                           "simulateCount": simulate_count}, EXPECTED_DIGESTS)
 
 
+class FraudulentEbtClassificationTest(unittest.TestCase):
+    """Para 4(15A): mirrors the TypeScript suite of the same name in engine/test/engine.test.ts."""
+    CITE = "RBI RBC (CB) 3rd Amendment Directions 2026, para 4(15A)"
+
+    def run_case(self, **overrides):
+        profile = CASES["profiles"]["r27"]
+        facts = {**copy.deepcopy(profile["facts"]), **overrides}
+        result = engine.assess(facts, profile["asOf"])
+        return result, next((p for p in result["pathways"] if p["id"] == "R2027.compensation"), None)
+
+    def test_coerced_is_fraudulent_ebt(self):
+        _, c = self.run_case(fault="customer", customerAction="coerced")
+        self.assertEqual(c["status"], "likely")
+        self.assertEqual(c["amountPaise"], 1700000)
+        self.assertEqual(c["conditions"][0], {"text": "You approved the payment under coercion or duress (a fraudulent EBT)",
+                                              "met": True, "cite": self.CITE})
+        self.assertEqual(len(c["conditions"]), 6)
+
+    def test_shared_credentials_is_fraudulent_ebt(self):
+        _, c = self.run_case(fault="customer", customerAction="shared_credentials")
+        self.assertEqual((c["status"], c["amountPaise"], c["conditions"][0]["met"]), ("likely", 1700000, True))
+
+    def test_voluntary_shows_no_amount(self):
+        result, c = self.run_case(fault="customer", customerAction="voluntary")
+        self.assertEqual(c["status"], "conditional")
+        self.assertIsNone(c.get("amountPaise"))
+        self.assertIsNone(c["conditions"][0]["met"])
+        self.assertIn("para 76K", c["note"])
+        self.assertTrue(any(t["ruleId"] == "R27-compensation" and t["inputs"].get("action") == "voluntary" for t in result["trace"]))
+
+    def test_ignored_unless_customer_fault(self):
+        _, tp = self.run_case(fault="third_party", customerAction="coerced")
+        self.assertIsNone(tp)
+        _, base = self.run_case(fault="customer")
+        _, junk = self.run_case(fault="customer", customerAction="xyz")
+        self.assertEqual(junk, base)
+        self.assertEqual(len(base["conditions"]), 5)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

@@ -25,6 +25,11 @@ export type HolderType = "individual" | "sole_proprietor" | "other" | "unknown";
 /** Who was at fault, as the user believes. The BANK decides (2026 Dir. 76K). */
 export type Fault = "bank" | "third_party" | "customer" | "unknown";
 
+/** When the customer is at fault: how the payment happened. Under the 2026 Directions
+ *  para 4(15A), credentials obtained by fraud and approvals given under coercion or duress
+ *  are "fraudulent EBTs"; a payment approved freely is not named there. */
+export type CustomerAction = "shared_credentials" | "coerced" | "voluntary";
+
 export interface Transaction {
   id: string;                 // e.g. UTR or user label; must be unique within a case
   occurredAt: string;         // instant
@@ -39,6 +44,7 @@ export interface CaseFacts {
   accountType: AccountType;
   holderType: HolderType;
   fault: Fault;
+  customerAction?: CustomerAction | null;  // only read when fault = "customer" (2027 rules)
   reportedToBankAt?: string | null;   // instant of first report to the bank
   reportedToNcrpAt?: string | null;   // instant of report to 1930 / cybercrime.gov.in
   ncrpAckNumber?: string | null;      // 14-digit acknowledgement

@@ -1,7 +1,7 @@
 // Recovery workspace. Every outcome on screen is computed by the engine from confirmed facts;
 // hypothetical (twin) facts are kept separately and never written back.
 import { assess, istDate } from "./engine/index.js";
-import { classifyBankReply } from "./engine/bank_reply.js";
+import { classifyBankReply, auditBankReply } from "./engine/bank_reply.js";
 import * as W from "./engine/workspace.js";
 
 const CASE_KEY = "wapas-case";
@@ -191,6 +191,27 @@ const S = {
   "bk.lede": ["Paste what the bank wrote. We tell you what kind of reply it is and what to do next. Only the bank decides.", "बैंक ने जो लिखा उसे चिपकाएँ। हम बताएँगे कि यह किस तरह का जवाब है और आगे क्या करें। निर्णय केवल बैंक का है।"],
   "bk.text": ["What did the bank write?", "बैंक ने क्या लिखा?"], "bk.received": ["Date received", "प्राप्ति की तारीख़"],
   "bk.sample": ["Fill sample reply", "नमूना जवाब भरें"], "bk.analyse": ["Classify and record reply", "जवाब वर्गीकृत और दर्ज करें"],
+  "ck.title": ["Rule check of this reply", "इस जवाब की नियम-जाँच"],
+  "ck.lede": ["What the rules say this reply had to contain. The bank still decides.", "नियमों के अनुसार इस जवाब में क्या होना चाहिए था। निर्णय फिर भी बैंक का है।"],
+  "ck.on_time.ok": ["Replied on time (due {d})", "समय पर जवाब ({d} तक)"],
+  "ck.on_time.late": ["Replied late: it was due by {d}", "देर से जवाब: {d} तक आना था"],
+  "ck.reasons.ok": ["Gives a reason", "कारण बताया"],
+  "ck.reasons.missing": ["No reason given. A rejection must state the reason with supporting details.", "कोई कारण नहीं। अस्वीकृति में कारण और सहायक विवरण देना ज़रूरी है।"],
+  "ck.evidence.ok": ["Points to evidence for “your fault”", "“आपकी गलती” का सबूत बताया"],
+  "ck.evidence.missing": ["No evidence for “your fault”. The bank has to prove customer liability.", "“आपकी गलती” का कोई सबूत नहीं। ग्राहक की देयता बैंक को साबित करनी है।"],
+  "ck.compensation.ok": ["Mentions the compensation scheme", "मुआवज़ा योजना का ज़िक्र है"],
+  "ck.compensation.missing": ["Says it was your fault but says nothing about compensation. On your facts that is up to {a}, and in eligible cases the reply must explain it.", "आपकी गलती बताई पर मुआवज़े का कोई ज़िक्र नहीं। आपके तथ्यों पर यह {a} तक है, और पात्र मामलों में जवाब में इसे बताना ज़रूरी है।"],
+  "ck.future": ["Same case on or after 1 Jan 2027", "यही मामला 1 जनवरी 2027 या उसके बाद"],
+  "ck.futureLede": ["A what-if: these checks apply to frauds from 1 Jan 2027 under the RBI 2026 Directions, not to this case today.", "एक अनुमान: ये जाँचें RBI 2026 निर्देशों के तहत 1 जनवरी 2027 से होने वाली धोखाधड़ी पर लागू हैं, आज के इस मामले पर नहीं।"],
+  "ck.claim": ["Prepare the compensation application", "मुआवज़ा आवेदन तैयार करें"],
+  "ck.gap1": ["1 thing the reply should have said", "1 बात जो जवाब में होनी चाहिए थी"],
+  "ck.gaps": ["{n} things the reply should have said", "{n} बातें जो जवाब में होनी चाहिए थीं"],
+  "ck.claimFuture": ["See the 2027 compensation form", "2027 का मुआवज़ा फ़ॉर्म देखें"],
+  "ap.whatIf": ["What-if: this is how the compensation application would look if the same fraud happened on or after 1 Jan 2027. It does not apply to this case today.", "अनुमान: अगर यही धोखाधड़ी 1 जनवरी 2027 या उसके बाद होती, तो मुआवज़ा आवेदन ऐसा दिखता। यह आज के इस मामले पर लागू नहीं है।"],
+  "ap.whatIfTag": ["What-if (2027 rules)", "अनुमान (2027 नियम)"],
+  "ck.clean": ["Nothing missing that the rules require", "नियमों के अनुसार कुछ नहीं छूटा"],
+  "ap.compensation": ["Compensation form", "मुआवज़ा फ़ॉर्म"],
+  "ap.reason.not_eligible_comp": ["Not available on these facts. Compensation needs a fraud or coercion case of ₹50,000 or less, reported to the bank and 1930 within 5 calendar days, claimed for the first time.", "इन तथ्यों पर उपलब्ध नहीं। मुआवज़े के लिए धोखाधड़ी या दबाव का मामला, ₹50,000 या कम, 5 कैलेंडर दिनों में बैंक और 1930 को रिपोर्ट, और पहली बार दावा ज़रूरी है।"],
   "bk.empty": ["Paste the bank's reply to classify it.", "वर्गीकृत करने के लिए बैंक का जवाब चिपकाएँ।"],
   "bk.decides": ["The bank decides.", "निर्णय बैंक का है।"], "bk.deadline": ["Bank deadline", "बैंक की समय सीमा"], "bk.noDeadline": ["No bank deadline yet — report to the bank first.", "अभी कोई बैंक समय सीमा नहीं — पहले बैंक को रिपोर्ट करें।"],
   "bk.history": ["Recorded replies", "दर्ज जवाब"], "bk.partialAmount": ["The reply mentions {a}. Record it as refunded?", "जवाब में {a} का उल्लेख है। क्या इसे वापसी के रूप में दर्ज करें?"],
@@ -219,6 +240,8 @@ const S = {
   "fm.create": ["Create read-only link", "केवल-पढ़ने का लिंक बनाएँ"], "fm.revoke": ["Revoke access", "पहुँच रद्द करें"],
   "fm.revoked": ["Access revoked. Existing helper sessions end immediately.", "पहुँच रद्द। मौजूदा सहायक सत्र तुरंत समाप्त।"],
   "fm.link": ["Share this link privately. It works once within 15 minutes; the helper session lasts 30 minutes.", "यह लिंक निजी रूप से साझा करें। यह 15 मिनट में एक बार काम करता है; सहायक सत्र 30 मिनट चलता है।"],
+  "fm.share": ["Share (WhatsApp, SMS…)", "शेयर करें (WhatsApp, SMS…)"],
+  "fm.shareText": ["Please help me with my fraud case. This read-only link works once, for 15 minutes.", "मेरे फ्रॉड केस में मदद करें। यह केवल-पढ़ने वाला लिंक 15 मिनट में एक बार काम करता है।"],
   "fm.scope": ["The helper can read facts, the assessment, the plan and drafts. They cannot change facts.", "सहायक तथ्य, आकलन, योजना और मसौदे पढ़ सकता है। तथ्य नहीं बदल सकता।"],
   "fm.helperView": ["You are viewing this case as a helper. Facts cannot be changed.", "आप यह केस सहायक के रूप में देख रहे हैं। तथ्य नहीं बदले जा सकते।"],
   "fm.error": ["Could not create the link. Try again.", "लिंक नहीं बन सका। फिर प्रयास करें।"],
@@ -266,6 +289,7 @@ const NOTE_HI = {
   "Even after a reporting window closes, ask the bank to consider a waiver or goodwill credit under its board-approved policy. A missed window never means nothing can be done.": "रिपोर्टिंग अवधि बीतने के बाद भी बैंक से उसकी नीति के अंतर्गत छूट या सद्भावना क्रेडिट पर विचार करने को कहें। अवधि चूकने का अर्थ यह नहीं कि कुछ नहीं हो सकता।",
   "If the bank rejects the complaint or does not respond by the deadline, complain to the RBI Integrated Ombudsman. Waiting periods are not encoded here; check the current scheme.": "यदि बैंक शिकायत अस्वीकार करे या समय सीमा तक जवाब न दे, तो RBI एकीकृत लोकपाल से शिकायत करें। प्रतीक्षा अवधि यहाँ दर्ज नहीं है; वर्तमान योजना जाँचें।",
   "Liable only to the extent not eligible for compensation, until reported.": "रिपोर्ट करने तक, केवल उतनी राशि के लिए देयता जो मुआवज़े के योग्य नहीं है।",
+  "Para 4(15A) names credentials obtained by fraud and approvals given under coercion or duress. A payment you approved freely is not named, so no amount is shown. The bank classifies your complaint (para 76K); ask it in writing.": "पैरा 4(15A) में धोखे से ली गई जानकारी और दबाव या धमकी में दी गई मंज़ूरी शामिल हैं। अपनी मर्ज़ी से किया गया भुगतान इसमें नहीं लिखा है, इसलिए कोई राशि नहीं दिखाई गई। आपकी शिकायत को बैंक वर्गीकृत करता है (पैरा 76K); उससे लिखित में पूछें।",
   "Outcome depends on the bank's board-approved policy.": "परिणाम बैंक की बोर्ड-स्वीकृत नीति पर निर्भर है।",
   "Report to 1930 or cybercrime.gov.in immediately and ask the bank to freeze the receiving account. Frozen sums may be restored through the I4C Money Restoration Module using the 14-digit acknowledgement. Press reports describe restoration of small amounts without a court order; verify the current MHA SOP before relying on it.": "तुरंत 1930 या cybercrime.gov.in पर रिपोर्ट करें और बैंक से प्राप्तकर्ता खाता फ्रीज़ करने को कहें। फ्रीज़ राशि 14 अंकों की पावती से I4C धन वापसी मॉड्यूल के ज़रिए लौट सकती है। समाचारों के अनुसार छोटी राशि बिना कोर्ट आदेश के लौटाई गई है; भरोसा करने से पहले वर्तमान MHA SOP जाँचें।",
   "Reporting time does not affect this pathway.": "रिपोर्ट का समय इस रास्ते को प्रभावित नहीं करता।",
@@ -1316,6 +1340,28 @@ function renderStrategy(panel, d) {
 }
 
 /* ───────────── bank replies ───────────── */
+function auditHtml(last, a) {
+  const audit = auditBankReply(last.text, model.facts, nowIso(), last.receivedOn);
+  // Under the 2017 rules today: also show the same case under the 2027 Directions, clearly labelled as a what-if.
+  let future = [];
+  if (!a.regimes.some((r) => r.regime === "R2027")) {
+    const tw = W.twinFacts(model.facts, { future2027: true }, nowIso());
+    if (tw.shiftedYears) {
+      const rec = last.receivedOn ? `${Number(last.receivedOn.slice(0, 4)) + tw.shiftedYears}${last.receivedOn.slice(4)}` : null;
+      const seen = new Set(audit.checks.map((c) => c.id));
+      future = auditBankReply(last.text, tw.facts, tw.asOf, rec).checks.filter((c) => !seen.has(c.id) && c.id !== "on_time");
+    }
+  }
+  if (!audit.checks.length && !future.length) return "";
+  const li = (c) => {
+    const msg = s(`ck.${c.id}.${c.status}`, { d: c.due ? fmtDate(c.due) : "", a: money(c.amountPaise) });
+    return `<li class="ck-${c.status === "ok" ? "ok" : "gap"}${c.id === "compensation" && c.status !== "ok" ? " ck-money" : ""}"><span class="ck-mark" aria-hidden="true">${c.status === "ok" ? "✓" : "!"}</span>
+      <div><p>${esc(msg)}</p><small>${esc(c.cite)}</small>${c.id === "compensation" && c.status !== "ok" ? `<button type="button" class="btn ${future.includes(c) ? "btn-secondary" : "btn-primary"} ws-mini" id="ckClaim">${esc(s(future.includes(c) ? "ck.claimFuture" : "ck.claim"))} →</button>` : ""}</div></li>`;
+  };
+  return `<div class="ck-audit"><h3>${esc(s("ck.title"))} <span class="ws-status ${audit.gaps ? "bk-REJECTED_NO_REASON" : "bk-RESOLVED"}">${esc(audit.gaps === 1 ? s("ck.gap1") : audit.gaps ? s("ck.gaps", { n: audit.gaps }) : s("ck.clean"))}</span></h3>
+    <p class="hint">${esc(s("ck.lede"))}</p>${audit.checks.length ? `<ul class="ck-list">${audit.checks.map(li).join("")}</ul>` : ""}
+    ${future.length ? `<div class="whatif"><span class="whatif-tag">${esc(s("ap.whatIfTag"))}</span><h4 class="ck-future">${esc(s("ck.future"))}</h4><p class="hint">${esc(s("ck.futureLede"))}</p><ul class="ck-list is-future">${future.map(li).join("")}</ul></div>` : ""}</div>`;
+}
 function renderBank(panel, d) {
   const last = d.reply;
   const result = last ? classifyBankReply(last.text, model.facts, d.asOf) : null;
@@ -1331,9 +1377,11 @@ function renderBank(panel, d) {
         <div class="class" data-class="${esc(result.class)}">${esc(ctx.trBankClass(result.class))}</div>
         <p>${esc(s("bk.decides"))} ${result.deadline ? `${esc(s("bk.deadline"))}: ${esc(fmtDate(result.deadline))}` : esc(s("bk.noDeadline"))} · ${esc(result.cite)}</p>
         <ol>${result.next_steps.map((x) => `<li>${esc(ctx.trBankStep(x))}</li>`).join("")}</ol>
-        ${partialAmt ? `<p class="notice">${esc(s("bk.partialAmount", { a: money(partialAmt) }))}</p><button type="button" class="btn btn-secondary ws-mini" id="bankRefund" data-amount="${partialAmt}">${esc(s("bk.recordRefund", { a: money(partialAmt) }))}</button>` : ""}` : `<p class="hint">${esc(s("bk.empty"))}</p>`}</div></section>
+        ${partialAmt ? `<p class="notice">${esc(s("bk.partialAmount", { a: money(partialAmt) }))}</p><button type="button" class="btn btn-secondary ws-mini" id="bankRefund" data-amount="${partialAmt}">${esc(s("bk.recordRefund", { a: money(partialAmt) }))}</button>` : ""}
+        ${auditHtml(last, d.a)}` : `<p class="hint">${esc(s("bk.empty"))}</p>`}</div></section>
     </div>
     ${model.bankReplies.length ? `<section class="ws-block"><div class="ws-block-head"><h2>${esc(s("bk.history"))}</h2></div><ul class="bk-history">${model.bankReplies.map((r) => `<li><span class="ws-status bk-${esc(r.cls)}">${esc(ctx.trBankClass(r.cls))}</span><time>${esc(fmtDate(r.receivedOn))}</time><q>${esc(r.text.slice(0, 160))}</q></li>`).reverse().join("")}</ul></section>` : ""}`;
+  $("#ckClaim")?.addEventListener("click", () => { draftKind = "compensation"; go("appeals"); });
   $("#bankSample").addEventListener("click", () => { $("#bankReplyText").value = "We reject the claim because the OTP was shared."; });
   $("#analyseReply").addEventListener("click", () => {
     const text = $("#bankReplyText").value.trim();
@@ -1359,15 +1407,28 @@ function renderBank(panel, d) {
 }
 
 /* ───────────── appeal studio ───────────── */
+/** Same case under the 2027 Directions (whole-year shift), only when today's case is under the 2017 circular. */
+function future2027(a) {
+  if (a.regimes.some((r) => r.regime === "R2027")) return null;
+  const tw = W.twinFacts(model.facts, { future2027: true }, nowIso());
+  if (!tw.shiftedYears) return null;
+  const fa = assess(tw.facts, tw.asOf);
+  return W.compensationClaim(fa) ? { facts: tw.facts, asOf: tw.asOf, a: fa, years: tw.shiftedYears } : null;
+}
 function renderAppeals(panel, d) {
-  const draft = W.buildDraft(draftKind, { model, assessment: d.a, contradictions: d.contradictions, lang: lang(), today: today(), bankReply: d.reply });
+  const fut = !W.compensationClaim(d.a) ? future2027(d.a) : null;
+  const whatIf = draftKind === "compensation" && fut;
+  const draft = whatIf
+    ? W.buildDraft("compensation", { model: { ...model, facts: fut.facts }, assessment: fut.a, contradictions: [], lang: lang(), today: today() })
+    : W.buildDraft(draftKind, { model, assessment: d.a, contradictions: d.contradictions, lang: lang(), today: today(), bankReply: d.reply });
   const edited = model.drafts[draftKind];
   const text = edited ?? draft.text;
-  const kinds = ["complaint", "reasons", "rejection", "ombudsman"];
+  const kinds = ["complaint", "reasons", "rejection", "ombudsman", ...(W.compensationClaim(d.a) || fut || draftKind === "compensation" ? ["compensation"] : [])];
   panel.innerHTML = moduleHead(s("ap.title"), s("ap.lede")) + `
     <div class="mode-tabs ap-tabs" role="tablist">${kinds.map((k) => `<button type="button" role="tab" data-kind="${k}" class="${k === draftKind ? "active" : ""}" aria-selected="${k === draftKind}">${esc(s(`ap.${k}`))}</button>`).join("")}</div>
     <div class="ap-layout">
-      <div class="ap-doc"><div class="ap-status ${draft.appropriate ? "ok" : "wait"}">${esc(draft.appropriate ? s("ap.ready") : s(`ap.reason.${draft.reason}`))}${edited !== undefined ? ` · <em>${esc(s("ap.edited"))}</em>` : ""}</div>
+      <div class="ap-doc"><div class="ap-status ${draft.appropriate && !whatIf ? "ok" : "wait"}">${esc(whatIf ? s("ap.whatIfTag") : draft.appropriate ? s("ap.ready") : s(`ap.reason.${draft.reason}`))}${edited !== undefined ? ` · <em>${esc(s("ap.edited"))}</em>` : ""}</div>
+        ${whatIf ? `<p class="notice notice-whatif"><span class="whatif-tag">${esc(s("ap.whatIfTag"))}</span><br>${esc(s("ap.whatIf"))}</p>` : ""}
         ${d.contradictions.length ? `<p class="notice notice-amber">${esc(s("ap.disputedWarn"))}</p>` : ""}
         <label class="sr-only" for="draftText">${esc(s(`ap.${draftKind}`))}</label>
         <textarea id="draftText" class="ap-text" rows="24" spellcheck="true">${esc(text)}</textarea></div>
@@ -1390,7 +1451,7 @@ function renderAppeals(panel, d) {
   $("#apDownload").addEventListener("click", () => download(`wapas-${draftKind}.txt`, $("#draftText").value, "text/plain"));
   $("#apPrint").addEventListener("click", () => printText($("#draftText").value));
   $("#apRegen").addEventListener("click", () => { const drafts = { ...model.drafts }; delete drafts[draftKind]; update({ ...model, drafts }); });
-  const doneId = { complaint: "written_complaint", reasons: "request_reasons", rejection: "respond_rejection", ombudsman: "ombudsman" }[draftKind];
+  const doneId = { complaint: "written_complaint", reasons: "request_reasons", rejection: "respond_rejection", ombudsman: "ombudsman", compensation: "claim_compensation" }[draftKind];
   $("#apSent").addEventListener("click", () => { update({ ...model, done: { ...model.done, [doneId]: today() } }); flash(s("ap.sentDone")); });
 }
 function download(name, text, type) {
@@ -1433,7 +1494,7 @@ function renderFamily(panel) {
   if (readOnly()) body = `<p class="notice">${esc(s("fm.helperView"))}</p>`;
   else if (!saved) body = `<p class="notice notice-amber">${esc(s("fm.needSave"))}</p><button type="button" class="btn btn-primary" id="fmSave">${esc(s("save.button"))}</button><p class="ws-fine">${esc(s("save.hint"))}</p>`;
   else body = `<p>${esc(s("fm.scope"))}</p><div class="buttons"><button type="button" class="btn btn-primary" id="fmCreate">${esc(s("fm.create"))}</button><button type="button" class="btn btn-secondary" id="fmRevoke">${esc(s("fm.revoke"))}</button></div>
-    ${lastHelperUrl ? `<div class="fm-link"><label class="form-field"><span>${esc(s("fm.link"))}</span><input id="fmUrl" readonly value="${esc(lastHelperUrl)}"></label><button type="button" class="btn btn-secondary ws-mini" id="fmCopy">${esc(s("ap.copy"))}</button></div>` : ""}
+    ${lastHelperUrl ? `<div class="fm-link"><label class="form-field"><span>${esc(s("fm.link"))}</span><input id="fmUrl" readonly value="${esc(lastHelperUrl)}"></label><button type="button" class="btn btn-secondary ws-mini" id="fmCopy">${esc(s("ap.copy"))}</button>${navigator.share ? `<button type="button" class="btn btn-secondary ws-mini" id="fmShare">${esc(s("fm.share"))}</button>` : ""}</div>` : ""}
     <p class="ws-fine" id="fmMsg" role="status"></p>`;
   panel.innerHTML = moduleHead(s("fm.title"), s("fm.lede")) + `<section class="ws-block fm-block">${body}</section>`;
   $("#fmSave")?.addEventListener("click", () => void saveCase());
@@ -1449,6 +1510,9 @@ function renderFamily(panel) {
     try { await api(`cases/${encodeURIComponent(saved.caseId)}/helpers`, "DELETE"); lastHelperUrl = null; render(); flash(s("fm.revoked")); }
     catch { $("#fmMsg").textContent = s("fm.error"); }
   });
+  // The phone's own share sheet (WhatsApp, SMS…): the one-time link goes straight to the chosen app,
+  // never into a URL query string on a web request.
+  $("#fmShare")?.addEventListener("click", async () => { try { await navigator.share({ title: "Wapas", text: s("fm.shareText"), url: $("#fmUrl").value }); } catch { /* dismissed */ } });
   $("#fmCopy")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#fmUrl").value); flash(s("ap.copied")); } catch { $("#fmUrl").select(); } });
 }
 

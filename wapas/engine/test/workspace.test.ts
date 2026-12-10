@@ -306,3 +306,106 @@ test("sanity checks flag future dates and malformed acknowledgements without tou
   assert.ok(issues.includes("future.transaction"));
   assert.ok(issues.includes("format.ncrpAckNumber"));
 });
+
+/* ───────── what waiting costs · compensation application ───────── */
+import { waitingCost, rupeesInWords, compensationClaim } from "../src/workspace.ts";
+import { auditBankReply } from "../src/bank_reply.ts";
+
+{ const it = (n: string, f: () => void) => test(`waiting cost ladder: ${n}`, f);
+  const one = (y: string, fault: string, extra: Record<string, unknown> = {}) => ({
+    transactions: [{ id: "T1", occurredAt: `${y}-01-10T14:00:00+05:30`, amountPaise: 2000000, bankAlertAt: `${y}-01-10T14:00:00+05:30` }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault, compensationUsedBefore: false, ...extra,
+  }) as never;
+  it("2017 third party: full → capped → bank policy, by date", () => {
+    const w = waitingCost(one("2026", "third_party"), "2026-01-11T10:00:00+05:30")!;
+    assert.deepEqual(w.steps.map(s => [s.fromDate, s.toDate, s.backPaise, s.basis]), [
+      ["2026-01-11", "2026-01-14", 2000000, "zero_liability"],
+      ["2026-01-15", "2026-01-19", 1000000, "limited_liability"],
+      ["2026-01-20", null, null, "bank_policy"],
+    ]);
+  });
+  it("2027 coerced payment: compensation until day 5, then nothing", () => {
+    const w = waitingCost(one("2027", "customer", { customerAction: "coerced" }), "2027-01-11T10:00:00+05:30")!;
+    assert.deepEqual(w.pending, ["bank", "ncrp"]);
+    assert.deepEqual(w.steps.map(s => [s.toDate, s.backPaise, s.basis]), [["2027-01-15", 1700000, "compensation"], [null, 0, "none"]]);
+  });
+  it("no alert time: counts from when the money left and says so", () => {
+    const noAlert = { ...(one("2026", "third_party") as object), transactions: [{ id: "T1", occurredAt: "2026-01-10T14:00:00+05:30", amountPaise: 2000000, bankAlertAt: null }] } as never;
+    const w = waitingCost(noAlert, "2026-01-11T10:00:00+05:30")!;
+    assert.equal(w.assumedAlert, true);
+    assert.equal(w.steps[0].basis, "zero_liability");
+    assert.equal(waitingCost(one("2026", "third_party"), "2026-01-11T10:00:00+05:30")!.assumedAlert, false);
+  });
+  it("only missing reports move; nothing shown when the date changes nothing", () => {
+    const reported = waitingCost(one("2027", "customer", { reportedToBankAt: "2027-01-10T15:00:00+05:30" }), "2027-01-11T10:00:00+05:30")!;
+    assert.deepEqual(reported.pending, ["ncrp"]);
+    assert.equal(waitingCost(one("2027", "customer", { customerAction: "voluntary" }), "2027-01-11T10:00:00+05:30"), null);
+    assert.equal(waitingCost(one("2027", "unknown"), "2027-01-11T10:00:00+05:30"), null);
+    assert.equal(waitingCost(one("2027", "third_party", { reportedToBankAt: "2027-01-10T15:00:00+05:30", reportedToNcrpAt: "2027-01-10T15:00:00+05:30" }), "2027-01-11T10:00:00+05:30"), null);
+  });
+}
+
+{ const it = (n: string, f: () => void) => test(`compensation application: ${n}`, f);
+  const facts = {
+    transactions: [{ id: "UPI1", occurredAt: "2027-01-10T14:00:00+05:30", amountPaise: 1850000 }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer", customerAction: "coerced",
+    reportedToBankAt: "2027-01-11T10:00:00+05:30", reportedToNcrpAt: "2027-01-11T10:00:00+05:30", ncrpAckNumber: "31201270012345", compensationUsedBefore: false,
+  } as never;
+  const draft = (f: never, lang: "en" | "hi" = "en") => buildDraft("compensation", { model: newModel(f, "2027-01-12T10:00:00+05:30"), assessment: assess(f, "2027-01-12T10:00:00+05:30"), contradictions: [], lang, today: "2027-01-12" });
+  it("amount in words uses the Indian system", () => {
+    assert.equal(rupeesInWords(1572500), "Rupees fifteen thousand seven hundred twenty-five only");
+    assert.equal(rupeesInWords(1234567890), "Rupees one crore twenty-three lakh forty-five thousand six hundred seventy-eight and ninety paise only");
+  });
+  it("fills the form fields in Annex order with the computed amount", () => {
+    const d = draft(facts);
+    assert.equal(d.appropriate, true);
+    const order = ["Application for Compensation for Small Value Fraudulent Electronic Banking Transactions", "31201270012345", "available only once", "₹15,725 (Rupees fifteen thousand seven hundred twenty-five only)", "undertake to refund", "debit from my account any excess", "Unique Customer Identification Code", "Copy of the NCRP / 1930 complaint", "para 76T(2)"];
+    let at = -1;
+    for (const part of order) { const i = d.text.indexOf(part); assert.ok(i > at, part); at = i; }
+    assert.ok(d.citations.some(c => c.includes("76T(4)–(5)")));
+    assert.match(draft(facts, "hi").text, /मुआवज़/);
+  });
+  it("is not offered for a freely approved payment or a missed window", () => {
+    const voluntary = { ...(facts as object), customerAction: "voluntary" } as never;
+    assert.equal(draft(voluntary).appropriate, false);
+    assert.equal(draft(voluntary).reason, "not_eligible_comp");
+    const late = { ...(facts as object), reportedToNcrpAt: "2027-01-20T10:00:00+05:30" } as never;
+    assert.equal(compensationClaim(assess(late, "2027-01-21T10:00:00+05:30")), null);
+  });
+  it("bank-reply check flags a fault finding that hides the compensation", () => {
+    const r = auditBankReply("We reject the claim because the OTP was shared.", facts, "2027-01-20T10:00:00+05:30", "2027-01-20");
+    const comp = r.checks.find(c => c.id === "compensation")!;
+    assert.equal(comp.status, "missing");
+    assert.equal(comp.amountPaise, 1572500);
+    assert.equal(r.checks.find(c => c.id === "evidence")!.status, "missing");
+  });
+}
+
+test("rejection letter quotes what the bank's reply left out, with the rule", () => {
+  const facts = {
+    transactions: [{ id: "UPI1", occurredAt: "2027-01-10T14:00:00+05:30", amountPaise: 1850000 }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer", customerAction: "coerced",
+    reportedToBankAt: "2027-01-11T10:00:00+05:30", reportedToNcrpAt: "2027-01-11T10:00:00+05:30", compensationUsedBefore: false,
+  } as never;
+  const reply = { receivedOn: "2027-01-20", text: "We reject the claim because the OTP was shared.", cls: "REJECTED_NEGLIGENCE" };
+  const draft = (kind: "rejection" | "complaint", r: typeof reply | null) => buildDraft(kind, { model: newModel(facts, "2027-01-21T10:00:00+05:30"), assessment: assess(facts, "2027-01-21T10:00:00+05:30"), contradictions: [], lang: "en", today: "2027-01-21", bankReply: r as never });
+  const t = draft("rejection", reply).text;
+  assert.match(t, /does not meet the following requirements/);
+  assert.match(t, /compensation of up to ₹15,725 under para 76T\(1\)/);
+  assert.match(t, /burden of proving customer liability lies on the bank \(.*76K\)/);
+  assert.doesNotMatch(t, /does not state the reason/);
+  assert.doesNotMatch(draft("complaint", reply).text, /does not meet the following requirements/);
+  const full = { ...reply, text: "We reject the claim because the OTP was shared; device logs attached. You may apply for compensation under para 76T." };
+  assert.doesNotMatch(draft("rejection", full).text, /does not meet the following requirements/);
+});
+
+test("waiting cost: a fraud that happened seconds ago is still fully recoverable today", () => {
+  const now = "2026-12-08T14:04:34.465Z";
+  const facts = { transactions: [{ id: "T", occurredAt: now, amountPaise: 2500000, bankAlertAt: now }],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "third_party",
+    compensationUsedBefore: false, reportedToBankAt: null, reportedToNcrpAt: null } as any;
+  const w = waitingCost(facts, now)!;
+  assert.equal(w.steps[0].fromDate, "2026-12-08");
+  assert.equal(w.steps[0].basis, "zero_liability");
+  assert.equal(w.steps[0].backPaise, 2500000);
+});

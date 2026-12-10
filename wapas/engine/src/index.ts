@@ -3,7 +3,7 @@
 // by backend/engine.py. All money is integer paise; all dates are IST dates.
 import rawPacks from "../rules/packs.json" with { type: "json" };
 import type {
-  Assessment, CaseFacts, CasePatch, Change, Condition, Deadline, Gap,
+  Assessment, CaseFacts, CasePatch, Change, Condition, CustomerAction, Deadline, Gap,
   Pathway, PathwayKind, PathwayStatus, RegimeId, TraceStep, Tri, Transaction,
 } from "./types.ts";
 
@@ -274,6 +274,13 @@ function buildR2017(ctx: Ctx, txns: Transaction[]): { pathways: Pathway[]; deadl
 
 /* ---------------------------------------------------------------- 2027 */
 
+const CUSTOMER_ACTION: Record<CustomerAction, [string, boolean | null]> = {
+  shared_credentials: ["Your card, OTP or PIN details were obtained by fraud (a fraudulent EBT)", true],
+  coerced: ["You approved the payment under coercion or duress (a fraudulent EBT)", true],
+  voluntary: ["A payment you approved freely may not count as a fraudulent EBT", null],
+};
+const VOLUNTARY_NOTE = "Para 4(15A) names credentials obtained by fraud and approvals given under coercion or duress. A payment you approved freely is not named, so no amount is shown. The bank classifies your complaint (para 76K); ask it in writing.";
+
 function buildR2027(ctx: Ctx, txns: Transaction[]): { pathways: Pathway[]; deadlines: Deadline[] } {
   const { facts } = ctx;
   const p = packs.regimes.R2027;
@@ -352,6 +359,10 @@ function buildR2027(ctx: Ctx, txns: Transaction[]): { pathways: Pathway[]; deadl
         cond(`Reported to 1930 / NCRP within ${reportDays} calendar days`, daysNcrp === undefined ? null : daysNcrp <= reportDays, c("compensation", "para 76T(1)")),
         cond("Compensation not claimed before", facts.compensationUsedBefore == null ? null : facts.compensationUsedBefore === false, c("compensation", "para 76T(1)")),
       ];
+      // Para 4(15A): is this a "fraudulent EBT" at all? Only read for customer fault.
+      const action = facts.fault === "customer" && facts.customerAction ? CUSTOMER_ACTION[facts.customerAction] : undefined;
+      if (action) conditions.unshift(cond(action[0], action[1], c("fraudulentEbt", "para 4(15A)")));
+      const voluntary = facts.fault === "customer" && facts.customerAction === "voluntary";
       const unknown = conditions.some(x => x.met === null);
       const failedWindowOnly = conditions.filter(x => x.met === false).every(x => x.text.includes("calendar days"));
       const hasFailed = conditions.some(x => x.met === false);
@@ -360,15 +371,15 @@ function buildR2027(ctx: Ctx, txns: Transaction[]): { pathways: Pathway[]; deadl
       if (unsupportedTxn) status = "unsupported";
       const recovered = facts.recoveredPaise ?? 0;
       const net = Math.max(0, total - recovered);
-      const amount = amountsValid && Number.isFinite(recovered) && !unsupportedTxn && (status === "likely" || status === "conditional")
+      const amount = amountsValid && Number.isFinite(recovered) && !unsupportedTxn && !voluntary && (status === "likely" || status === "conditional")
         ? Math.min(Math.floor((net * comp.ratePercent) / 100), comp.capPaise) : undefined;
       trace(ctx, "R27-compensation", c("compensation", "paras 76N, 76T(1)"),
-        { grossPaise: total, recoveredPaise: recovered, daysBank, daysNcrp, holder: facts.holderType, usedBefore: facts.compensationUsedBefore },
+        { grossPaise: total, recoveredPaise: recovered, daysBank, daysNcrp, holder: facts.holderType, usedBefore: facts.compensationUsedBefore, ...(action ? { action: facts.customerAction } : {}) },
         `${status}; ${amount === undefined ? "no amount" : inr(amount)}`);
       pathways.push(path({
         id: "R2027.compensation", kind: "compensation", regime: "R2027", status: a(status), txnIds: txns.map(t => t.id),
         amountPaise: amount, conditions, cite: c("compensation", "paras 76N and 76T(1)"),
-        note: amount === undefined ? undefined : "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides.",
+        note: voluntary ? VOLUNTARY_NOTE : amount === undefined ? undefined : "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides.",
         ...(unsupportedTxn ? { note: "Transactions on or after 1 Jan 2028 are outside the verified mechanism; the scheme may be reviewed." } : {}),
       }, ctx));
     }

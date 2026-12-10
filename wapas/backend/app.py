@@ -23,7 +23,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import engine
-from public_assets import static_response
+from public_assets import BASE_HEADERS, static_response
 
 PUBLIC_DIR = Path(__file__).resolve().parent / "public"
 MAX_EVIDENCE_BYTES = 2 * 1024 * 1024
@@ -31,6 +31,16 @@ HELPER_INVITE_TTL_SECONDS = 15 * 60
 HELPER_SESSION_TTL_SECONDS = 30 * 60
 # Base64 in JSON is ~4/3 of the binary size, plus field overhead.
 MAX_BODY = 3 * 1024 * 1024
+# JSON responses: never cached, never framed, never rendered as a page.
+API_HEADERS = {
+    "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+    "referrer-policy": BASE_HEADERS["referrer-policy"], "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY", "strict-transport-security": BASE_HEADERS["strict-transport-security"],
+    "cross-origin-resource-policy": "same-origin",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+}
+# Content types an HTML form on another site can send without a CORS preflight.
+FORM_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data", "text/plain")
 # Optimistic concurrency: every save is a compare-and-set on this counter.
 # Records written before versioning have no field and are treated as version 0.
 CASE_VERSION = "version"
@@ -156,7 +166,7 @@ def _authorize(case_id: str, headers: dict[str, str], write: bool = False,
     if not isinstance(token, str) or not token:
         raise ApiError(401, "invalid token")
     digest = hashlib.sha256(token.encode()).hexdigest()
-    owner = secrets.compare_digest(digest, case["token_hash"])
+    owner = secrets.compare_digest(digest, str(case.get("token_hash") or ""))  # counters have none
     helper = False
     if not owner:
         session_hash = case.get("helper_session_hash")
@@ -308,6 +318,38 @@ def _ai_budget(case: dict, *, record: bool = False) -> None:
     case["ai_calls"][day] = case_used + 1
 
 
+def _understand_budget() -> bool:
+    return _daily_budget("understand", int(os.environ.get("UNDERSTAND_DAILY_CAP", "300")))
+
+
+def _daily_budget(name: str, cap: int) -> bool:
+    """One atomic daily counter per optional AWS feature; False once the cap is reached."""
+    day = datetime.now(timezone.utc).date().isoformat()
+    key = f"__{name}_counter__"
+    table = _dynamo()
+    if table is not None:
+        try:
+            table.update_item(
+                Key={"case_id": key},
+                UpdateExpression="ADD #field.#day :one",
+                ConditionExpression="attribute_not_exists(#field.#day) OR #field.#day < :cap",
+                ExpressionAttributeNames={"#field": "counts", "#day": day},
+                ExpressionAttributeValues={":one": 1, ":cap": cap},
+            )
+            return True
+        except Exception as exc:  # botocore ClientError in Lambda
+            code = (getattr(exc, "response", {}) or {}).get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                return False
+            raise
+    with _cases_guard:
+        counts = _CASES.setdefault(key, {"case_id": key, "counts": {}})["counts"]
+        if int(counts.get(day, 0)) >= cap:
+            return False
+        counts[day] = int(counts.get(day, 0)) + 1
+        return True
+
+
 def _is_owner(case: dict, headers: dict[str, str]) -> bool:
     auth = headers.get("authorization", "")
     if not isinstance(auth, str) or not auth.lower().startswith("bearer "):
@@ -355,7 +397,11 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         raise ApiError(400, "body must be a JSON object")
     path = path.rstrip("/") or "/"
     if path == "/health" and method == "GET":
-        return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"]}
+        import speak
+        import understand
+
+        return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"],
+                     "understand": understand.enabled(), "speak": speak.enabled()}
     if path == "/rules/packs" and method == "GET":
         return 200, engine.PACKS
     if path == "/intake" and method == "POST":
@@ -367,6 +413,33 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         if not isinstance(text, str):
             text = ""
         return 200, voice.fields_from_text(text[:5000])
+    if path == "/understand" and method == "POST":
+        # Optional Amazon Bedrock reader. It only proposes values the browser validates
+        # again and the person confirms; it never decides rights. Capped per day.
+        import understand
+
+        text = body.get("text", "")
+        as_of = body.get("asOf")
+        if not isinstance(text, str) or not text.strip():
+            raise ApiError(400, "text required")
+        if not isinstance(as_of, str):
+            as_of = None
+        if not understand.enabled():
+            return 200, {"source": "rules", "fields": {}}
+        if not _understand_budget():
+            return 200, {"source": "rules", "fields": {}, "note": "ai_daily_limit"}
+        return 200, understand.understand(text[:understand.MAX_TEXT], as_of)
+    if path == "/speak" and method == "POST":
+        # Optional Amazon Polly voice for "Do this now". Short text, daily cap, browser fallback.
+        import speak
+
+        text = body.get("text", "")
+        lang = body.get("lang", "en")
+        if not isinstance(text, str) or not text.strip():
+            raise ApiError(400, "text required")
+        if not speak.enabled() or not _daily_budget("speak", int(os.environ.get("SPEAK_DAILY_CAP", "300"))):
+            return 200, {"source": "browser"}
+        return 200, speak.speak(text, lang if lang in ("hi", "en") else "en")
     if path in ("/assess", "/simulate") and method == "POST":
         if path == "/assess":
             facts = body.get("facts")
@@ -649,6 +722,23 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
     raise ApiError(405, "method not allowed")
 
 
+def request_guard(method: str, headers: dict[str, str], raw: str) -> None:
+    """Refuse requests another website could forge from a visitor's browser.
+
+    Browsers label every request with Sec-Fetch-Site; the app itself only ever calls
+    its own origin, so a cross-site call can only be a forged one (it would otherwise
+    burn the daily AI caps or poke at a case). Requests without the header (curl,
+    older browsers, AWS tests) are still subject to every token and cap check.
+    A JSON body is also required, so a plain HTML form cannot reach a handler.
+    """
+    if headers.get("sec-fetch-site", "").strip().lower() == "cross-site":
+        raise ApiError(403, "cross-site request blocked")
+    if method in ("POST", "PATCH", "PUT", "DELETE") and raw:
+        media = headers.get("content-type", "").split(";")[0].strip().lower()
+        if media in FORM_TYPES:
+            raise ApiError(415, "send the request body as application/json")
+
+
 def handle_event(event: dict) -> dict:
     """API Gateway proxy handler for both the public app and the JSON API."""
     headers = {k.lower(): str(v) for k, v in (event.get("headers") or {}).items()}
@@ -677,6 +767,7 @@ def handle_event(event: dict) -> dict:
         # Match the local HTTP server's cap before decoding or parsing the body.
         if len(raw) > MAX_BODY:
             raise ApiError(413, "body too large")
+        request_guard(method, headers, raw)
         if event.get("isBase64Encoded"):
             raw = base64.b64decode(raw).decode()
         body = json.loads(raw) if raw else {}
@@ -688,9 +779,7 @@ def handle_event(event: dict) -> dict:
         status, payload = exc.status, {"error": exc.message}
     except (KeyError, TypeError, ValueError, AttributeError, json.JSONDecodeError):
         status, payload = 400, {"error": "invalid request"}
-    return {"statusCode": status,
-            "headers": {"content-type": "application/json; charset=utf-8", "cache-control": "no-store",
-                        "referrer-policy": "no-referrer", "x-content-type-options": "nosniff"},
+    return {"statusCode": status, "headers": dict(API_HEADERS),
             "body": json.dumps(payload, ensure_ascii=False)}
 
 
@@ -712,10 +801,8 @@ class Handler(BaseHTTPRequestHandler):
     def _reply(self, status: int, payload: dict) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode()
         self.send_response(status)
-        self.send_header("content-type", "application/json; charset=utf-8")
-        self.send_header("cache-control", "no-store")
-        self.send_header("referrer-policy", "no-referrer")
-        self.send_header("x-content-type-options", "nosniff")
+        for name, value in API_HEADERS.items():
+            self.send_header(name, value)
         self.send_header("content-length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -727,6 +814,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         raw = self.rfile.read(length).decode() if length else ""
         try:
+            request_guard(self.command, {k.lower(): v for k, v in self.headers.items()}, raw)
             body = json.loads(raw) if raw else {}
             if not isinstance(body, dict):
                 raise ApiError(400, "body must be a JSON object")

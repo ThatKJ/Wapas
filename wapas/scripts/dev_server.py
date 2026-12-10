@@ -15,7 +15,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from app import MAX_BODY, handle_event  # noqa: E402
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Module imports arrive in bursts when a browser opens or restores tabs.
+    request_queue_size = 128
+
+    def handle_error(self, request, client_address) -> None:
+        # A browser that closes an idle keep-alive connection is not a server fault.
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def _dispatch(self) -> None:
         length = int(self.headers.get("content-length", "0") or 0)
         if length > MAX_BODY:
@@ -44,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port: int = 0) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return PreviewServer(("127.0.0.1", port), Handler)
 
 
 if __name__ == "__main__":

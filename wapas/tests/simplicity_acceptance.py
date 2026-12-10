@@ -59,15 +59,21 @@ def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        # 1. Emergency actions immediately visible (no animation delay) at small and large widths.
+        # 1. Emergency actions immediately visible (no animation delay) at small and large widths:
+        #    "Call 1930" is one tap on first paint; the report button opens the online report in one more.
         for w, h in ((320, 640), (390, 844), (1440, 900)):
             page = browser.new_page(viewport={"width": w, "height": h})
             page.goto(base, wait_until="domcontentloaded")
-            info = page.evaluate("""() => { const s = document.querySelector('.emergency-strip'); const r = s.getBoundingClientRect();
-              const links = [...s.querySelectorAll('a')].map(a => a.getBoundingClientRect());
+            js = """() => { const s = document.querySelector('.emergency-strip'); const r = s.getBoundingClientRect();
+              const ok = (el) => { if (!el) return false; const b = el.getBoundingClientRect(); return b.height >= 40 && b.bottom <= innerHeight && b.top >= 0; };
               return { top: r.top, bottom: r.bottom, opacity: getComputedStyle(s).opacity, vh: innerHeight,
-                       linksVisible: links.every(l => l.bottom <= innerHeight && l.height >= 40) }; }""")
-            check(f"emergency actions visible on first paint at {w}px", info["bottom"] <= info["vh"] and info["opacity"] == "1" and info["linksVisible"], json.dumps(info))
+                       call: ok(s.querySelector('a[href^="tel:1930"]')), more: ok(s.querySelector('#emMore')),
+                       report: ok(s.querySelector('a[href*="cybercrime.gov.in"]')) }; }"""
+            info = page.evaluate(js)
+            check(f"emergency actions visible on first paint at {w}px", info["bottom"] <= info["vh"] and info["opacity"] == "1" and info["call"] and info["more"], json.dumps(info))
+            page.click("#emMore")
+            info = page.evaluate(js)
+            check(f"online report one tap away at {w}px", info["report"], json.dumps(info))
             page.close()
 
         # 2. Synthetic demo in one click → a dominant next step at the top of the case.

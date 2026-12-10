@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:58629",
+  "base": "http://127.0.0.1:65235",
   "desktop": [
     {
       "step": "act",
@@ -19,12 +19,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "YOUR SITUATION\nYou bear no loss — full reversal · third-party breach\nDepends on missing details\n₹18,400\nCurrent RBI rules\n\nIf the bank accepts these facts, you should not carry this loss. This still depends on details we don't have yet.\n\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
+      "verdict": "Your situation\nYou bear no loss — full reversal · third-party breach\nDepends on missing details\n₹18,400\nCurrent RBI rules\n\nIf the bank accepts these facts, you should not carry this loss. This still depends on details we don't have yet.\n\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
       "screenshot": "artifacts/screenshots/desktop-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "What changes, and why\nYou bear no loss — full reversal · third-party breach Current RBI rules\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nThe bank's own policy decides Current RBI rules · now shown Applies to you · bank decides\nYour share of the loss is capped Current RBI rules · no longer applies\nReport to the bank (3 working days from its alert)\n2 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n7 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 16 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 3 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
+      "diff": "What changes, and why\nYou bear no loss — full reversal · third-party breach Current RBI rules\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nThe bank's own policy decides Current RBI rules · now shown Applies to you · bank decides\nYour share of the loss is capped Current RBI rules · no longer applies\nReport to the bank (3 working days from its alert)\n10 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n16 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 24 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 13 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/desktop-05-counterfactual.png"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "step": "packet",
-      "length": 1944,
+      "length": 1943,
       "screenshot": "artifacts/screenshots/desktop-08-packet.png"
     },
     {
@@ -84,12 +84,12 @@
     },
     {
       "step": "timeline",
-      "verdict": "YOUR SITUATION\nYou bear no loss — full reversal · third-party breach\nDepends on missing details\n₹18,400\nCurrent RBI rules\n\nIf the bank accepts these facts, you should not carry this loss. This still depends on details we don't have yet.\n\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
+      "verdict": "Your situation\nYou bear no loss — full reversal · third-party breach\nDepends on missing details\n₹18,400\nCurrent RBI rules\n\nIf the bank accepts these facts, you should not carry this loss. This still depends on details we don't have yet.\n\nWapas shows which rules may apply. The bank decides; no refund is guaranteed.",
       "screenshot": "artifacts/screenshots/mobile-04-timeline.png"
     },
     {
       "step": "counterfactual",
-      "diff": "What changes, and why\nYou bear no loss — full reversal · third-party breach Current RBI rules\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nThe bank's own policy decides Current RBI rules · now shown Applies to you · bank decides\nYour share of the loss is capped Current RBI rules · no longer applies\nReport to the bank (3 working days from its alert)\n2 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n7 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 16 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 3 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
+      "diff": "What changes, and why\nYou bear no loss — full reversal · third-party breach Current RBI rules\n₹18,400 → —\n?→✗ Reported within 3 working days of the bank's alert\nRBI circular 2017 (DBR.No.Leg.BC.78/09.07.005/2017-18), para 6(b)\nThe bank's own policy decides Current RBI rules · now shown Applies to you · bank decides\nYour share of the loss is capped Current RBI rules · no longer applies\nReport to the bank (3 working days from its alert)\n10 Dec 2026\nUpcoming\n→\nMissed\nLast day of the 4-7 working day limited-liability window\n16 Dec 2026\nUpcoming\n→\nMet\nBank should complete shadow reversal (10 working days)\n— → 24 Dec 2026\nUpcoming\nBank resolution deadline (90 days)\n— → 13 Mar 2027\nUpcoming\nNo longer needed · The bank-report timestamp sets your deadlines.",
       "screenshot": "artifacts/screenshots/mobile-05-counterfactual.png"
     },
     {
@@ -108,7 +108,7 @@
     },
     {
       "step": "packet",
-      "length": 1944,
+      "length": 1943,
       "screenshot": "artifacts/screenshots/mobile-08-packet.png"
     },
     {
@@ -161,16 +161,16 @@
     "tab_sequence": [
       "A:Wapasrecovery comp",
       "A:How it works",
-      "A:Why Wapas",
-      "A:Your case",
+      "A:Check a message",
+      "A:Questions",
       "A:Privacy",
-      "A:Rule tests",
+      "BUTTON:sizeToggle",
       "BUTTON:langToggle",
       "A:Start recovery",
       "A:Call 1930",
-      "A:File online report",
+      "BUTTON:emMore",
       "BUTTON:toGuide",
-      "BUTTON:See a conflict cha"
+      "BUTTON:toIntake"
     ]
   },
   "error_state": {

@@ -121,8 +121,8 @@ def main() -> int:
             page.locator("#wsNav [data-privacy]").click()
             step("privacy")
             privacy_text = page.locator("#screen-privacy").inner_text()
-            for phrase in ("screenshots stay in this browser", "Tesseract.js",
-                           "deterministic field parser", "short-lived server session"):
+            for phrase in ("Screenshots stay in this browser", "Tesseract.js",
+                           "we send its text to our server to pick out the transaction details", "short-lived server session"):
                 if phrase not in privacy_text:
                     note(f"{width}px", f"privacy disclosure missing: {phrase!r}")
 

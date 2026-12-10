@@ -307,6 +307,16 @@ def build_2017(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
     return pathways, deadlines
 
 
+CUSTOMER_ACTION = {
+    "shared_credentials": ("Your card, OTP or PIN details were obtained by fraud (a fraudulent EBT)", True),
+    "coerced": ("You approved the payment under coercion or duress (a fraudulent EBT)", True),
+    "voluntary": ("A payment you approved freely may not count as a fraudulent EBT", None),
+}
+VOLUNTARY_NOTE = ("Para 4(15A) names credentials obtained by fraud and approvals given under coercion or duress. "
+                  "A payment you approved freely is not named, so no amount is shown. "
+                  "The bank classifies your complaint (para 76K); ask it in writing.")
+
+
 def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
     facts, p, comp = ctx.facts, PACKS["regimes"]["R2027"], PACKS["regimes"]["R2027"]["compensation"]
     c = lambda key, fallback: ctx.cite("R2027", key, fallback)
@@ -411,6 +421,11 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
                      None if facts.get("compensationUsedBefore") is None else facts["compensationUsedBefore"] is False,
                      c("compensation", "para 76T(1)")),
             ]
+            # Para 4(15A): is this a "fraudulent EBT" at all? Only read for customer fault.
+            action = CUSTOMER_ACTION.get(facts.get("customerAction")) if fault == "customer" and facts.get("customerAction") else None
+            if action:
+                conditions.insert(0, cond(action[0], action[1], c("fraudulentEbt", "para 4(15A)")))
+            voluntary = fault == "customer" and facts.get("customerAction") == "voluntary"
             unknown = any(x["met"] is None for x in conditions)
             failed = [x for x in conditions if x["met"] is False]
             failed_window_only = all("calendar days" in x["text"] for x in failed)
@@ -421,19 +436,20 @@ def build_2027(ctx: Context, txns: list[dict]) -> tuple[list[dict], list[dict]]:
             recovered = facts.get("recoveredPaise") or 0
             net = max(0, total - recovered)
             amount = (min((net * comp["ratePercent"]) // 100, comp["capPaise"])
-                      if valid and not unsupported and status in ("likely", "conditional") else None)
+                      if valid and not unsupported and not voluntary and status in ("likely", "conditional") else None)
             ctx.add_trace("R27-compensation", c("compensation", "paras 76N, 76T(1)"),
                           json_inputs({"grossPaise": total, "recoveredPaise": recovered, "daysBank": days_bank,
                                        "daysNcrp": days_ncrp, "holder": facts.get("holderType")})
                           | ({} if "compensationUsedBefore" not in facts
-                             else {"usedBefore": facts["compensationUsedBefore"]}),
+                             else {"usedBefore": facts["compensationUsedBefore"]})
+                          | ({"action": facts["customerAction"]} if action else {}),
                           f"{status}; {'no amount' if amount is None else '₹' + format(amount / 100, '.2f')}")
             pathways.append(ctx.path(id="R2027.compensation", kind="compensation", regime="R2027",
                                      status=a(status),
                                      txnIds=[t["id"] for t in txns], amountPaise=amount, conditions=conditions,
                                      cite=c("compensation", "paras 76N and 76T(1)"),
                                      note="Transactions on or after 1 Jan 2028 are outside the verified mechanism; the scheme may be reviewed."
-                                     if unsupported else ("Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
+                                     if unsupported else VOLUNTARY_NOTE if voluntary else ("Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides."
                                                           if amount is not None else None)))
 
     if facts.get("fault") == "unknown":

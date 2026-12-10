@@ -15,6 +15,18 @@ Parameters:
     AllowedValues: ['true', 'false']
     Description: Set false only while AWS account verification blocks new CloudFront distributions
 
+  UnderstandEnabled:
+    Type: String
+    Default: '0'
+    AllowedValues: ['0', '1']
+    Description: Set 1 to let Amazon Nova fill gaps in the guided statement (proposals only)
+
+  SpeakEnabled:
+    Type: String
+    Default: '0'
+    AllowedValues: ['0', '1']
+    Description: Set 1 to read the next step aloud with Amazon Polly (Hindi/English)
+
 Conditions:
   WithCloudFront: !Equals [!Ref IncludeCloudFront, 'true']
 
@@ -29,6 +41,15 @@ Resources:
     Type: AWS::Serverless::Api
     Properties:
       StageName: !Ref Stage
+      Name: !Sub 'wapas-${Stage}'
+      # Stage-wide throttle: one client cannot burn the Bedrock/Polly daily caps or
+      # the Lambda concurrency. Legitimate use is a few requests per person per minute.
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 20
+          ThrottlingBurstLimit: 40
+          MetricsEnabled: true
       # Binary responses are base64-decoded by API Gateway if binary assets are
       # ever added to the public allowlist. Current assets are UTF-8 text only.
       BinaryMediaTypes:
@@ -69,7 +90,15 @@ Resources:
           # Visibility-only AWS Budget alerts complement, but are not, a hard cap.
           AI_DAILY_CAP: '20'
           AI_PER_CASE_CAP: '3'
-          BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
+          # Nova in ap-south-1 is served through the APAC cross-Region inference profile.
+          BEDROCK_MODEL_ID: apac.amazon.nova-lite-v1:0
+          # Optional AI reader for the guided statement ("AI reads, rules decide").
+          UNDERSTAND_ENABLED: !Ref UnderstandEnabled
+          UNDERSTAND_MODEL_ID: apac.amazon.nova-micro-v1:0
+          UNDERSTAND_DAILY_CAP: '300'
+          # Optional Amazon Polly voice (Hindi/English) for "Do this now".
+          SPEAK_ENABLED: !Ref SpeakEnabled
+          SPEAK_DAILY_CAP: '300'
           SES_SENDER: !Ref SesSender
           SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
           REMINDER_LAMBDA_ARN: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:wapas-${Stage}'
@@ -82,7 +111,15 @@ Resources:
               Resource: !Sub 'arn:aws:ses:ap-south-1:${AWS::AccountId}:identity/${SesSender}'
             - Effect: Allow
               Action: [bedrock:InvokeModel]
-              Resource: 'arn:aws:bedrock:ap-south-1::foundation-model/amazon.nova-lite-v1:0'
+              Resource:
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-lite-v1:0'
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-micro-v1:0'
+                # A cross-Region profile may route to any APAC Region that hosts the model.
+                - 'arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0'
+                - 'arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0'
+            - Effect: Allow
+              Action: [polly:SynthesizeSpeech]
+              Resource: '*'
             - Effect: Allow
               Action: [scheduler:CreateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule, scheduler:ListSchedules]
               Resource: !Sub 'arn:aws:scheduler:ap-south-1:${AWS::AccountId}:schedule/default/wapas-*'
@@ -258,7 +295,23 @@ Resources:
             Condition:
               StringEquals: { AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}' }
 
+  OpsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub 'wapas-${Stage}'
+      DashboardBody: !Sub |
+        {"widgets":[
+          {"type":"text","x":0,"y":0,"width":24,"height":2,"properties":{"markdown":"## Wapas (${Stage}) live health\nAPI Gateway, Lambda and DynamoDB in ap-south-1. Bedrock and Polly calls are capped per day in the app and fall back to rules or browser voice."}},
+          {"type":"metric","x":0,"y":2,"width":8,"height":6,"properties":{"title":"API requests and errors","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/ApiGateway","Count","ApiName","wapas-${Stage}","Stage","${Stage}"],[".","4XXError",".",".",".","."],[".","5XXError",".",".",".","."]]}},
+          {"type":"metric","x":8,"y":2,"width":8,"height":6,"properties":{"title":"API latency (p50 / p95, ms)","region":"${AWS::Region}","period":300,"metrics":[["AWS/ApiGateway","Latency","ApiName","wapas-${Stage}","Stage","${Stage}",{"stat":"p50"}],["...",{"stat":"p95"}]]}},
+          {"type":"metric","x":16,"y":2,"width":8,"height":6,"properties":{"title":"Lambda invocations, errors, throttles","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/Lambda","Invocations","FunctionName","wapas-${Stage}"],[".","Errors",".","."],[".","Throttles",".","."]]}},
+          {"type":"metric","x":0,"y":8,"width":12,"height":6,"properties":{"title":"Lambda duration (p50 / p95, ms)","region":"${AWS::Region}","period":300,"metrics":[["AWS/Lambda","Duration","FunctionName","wapas-${Stage}",{"stat":"p50"}],["...",{"stat":"p95"}]]}},
+          {"type":"metric","x":12,"y":8,"width":12,"height":6,"properties":{"title":"DynamoDB: writes and rejected stale writes","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/DynamoDB","ConsumedWriteCapacityUnits","TableName","${CasesTable}"],[".","ConditionalCheckFailedRequests",".","."]]}}
+        ]}
+
 Outputs:
+  DashboardUrl:
+    Value: !Sub 'https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=wapas-${Stage}'
   ApiUrl: { Value: !Sub 'https://${WapasApi}.execute-api.ap-south-1.amazonaws.com/${Stage}' }
   WebUrl:
     Condition: WithCloudFront

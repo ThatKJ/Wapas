@@ -19,6 +19,12 @@ PUBLIC_FILES: dict[str, tuple[str, str]] = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/workspace.js": ("workspace.js", "text/javascript; charset=utf-8"),
     "/guide.js": ("guide.js", "text/javascript; charset=utf-8"),
+    "/scam.js": ("scam.js", "text/javascript; charset=utf-8"),
+    "/shelf.js": ("shelf.js", "text/javascript; charset=utf-8"),
+    "/stage.js": ("stage.js", "text/javascript; charset=utf-8"),
+    "/hero_fx.js": ("hero_fx.js", "text/javascript; charset=utf-8"),
+    "/wapas-mark.svg": ("wapas-mark.svg", "image/svg+xml"),
+    "/press.css": ("press.css", "text/css; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/tests.html": ("tests.html", "text/html; charset=utf-8"),
     "/tests.js": ("tests.js", "text/javascript; charset=utf-8"),
@@ -27,16 +33,43 @@ PUBLIC_FILES: dict[str, tuple[str, str]] = {
     "/engine/types.js": ("engine/types.js", "text/javascript; charset=utf-8"),
     "/engine/workspace.js": ("engine/workspace.js", "text/javascript; charset=utf-8"),
     "/engine/guide.js": ("engine/guide.js", "text/javascript; charset=utf-8"),
+    "/engine/scam_check.js": ("engine/scam_check.js", "text/javascript; charset=utf-8"),
     "/rules/packs.json": ("rules/packs.json", "application/json; charset=utf-8"),
     "/fixtures/cases.json": ("fixtures/cases.json", "application/json; charset=utf-8"),
 }
 
 BINARY_MIMES = ("image/", "font/", "application/octet-stream")
-SECURITY_HEADERS = {
-    "cache-control": "public, max-age=300",
+# OWASP secure-headers baseline, applied to every static response.
+BASE_HEADERS = {
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    # Voice input needs the microphone on this origin; nothing else is ever used.
+    "permissions-policy": "camera=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "
+                          "magnetometer=(), gyroscope=(), accelerometer=(), microphone=(self)",
 }
+SECURITY_HEADERS = {"cache-control": "public, max-age=300", **BASE_HEADERS}
+
+# Scripts only from this origin, plus the pinned OCR library that reads a screenshot
+# on the device (its worker, WebAssembly core and language data come from jsDelivr).
+# Inline style attributes are allowed; inline script is not. No framing, no plugins.
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+    "worker-src 'self' blob: https://cdn.jsdelivr.net",
+    "connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com",
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
 
 
 def stage(web_dir: Path, out_dir: Path) -> dict[str, str]:
@@ -71,6 +104,8 @@ def static_response(method: str, path: str, base_dir: Path) -> dict[str, Any] | 
         return None
     raw = source.read_bytes()
     headers = {"content-type": mime, **SECURITY_HEADERS}
+    if mime.startswith("text/html"):
+        headers["content-security-policy"] = CONTENT_SECURITY_POLICY
     is_base64 = mime.startswith(BINARY_MIMES)
     body = base64.b64encode(raw).decode("ascii") if is_base64 else raw.decode("utf-8")
     return {
