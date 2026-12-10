@@ -172,14 +172,14 @@ def _authorize(case_id: str, headers: dict[str, str], write: bool = False,
         session_hash = case.get("helper_session_hash")
         session_scope = case.get("helper_session_scope")
         session_expiry = case.get("helper_session_expires_at")
-        if (session_hash and session_scope in ("read", "write")
+        if (session_hash and session_scope == "read"
                 and isinstance(session_expiry, (int, float)) and time.time() <= float(session_expiry)
                 and secrets.compare_digest(digest, session_hash)):
             helper = True
         else:
             raise ApiError(401, "invalid token")
     _check_case_expiry(case)
-    if helper and write and session_scope == "read":
+    if helper and write:
         raise ApiError(403, "read-only helper token")
     return case
 
@@ -318,8 +318,31 @@ def _ai_budget(case: dict, *, record: bool = False) -> None:
     case["ai_calls"][day] = case_used + 1
 
 
-def _understand_budget() -> bool:
-    return _daily_budget("understand", int(os.environ.get("UNDERSTAND_DAILY_CAP", "300")))
+def _client_budget_key(headers: dict[str, str] | None) -> str:
+    """Hash an anonymous feature-quota key; addresses are never retained."""
+    headers = headers or {}
+    raw = (headers.get("cloudfront-viewer-address") or headers.get("_wapas_source_ip")
+           or headers.get("x-forwarded-for", "").split(",")[0].strip() or "anonymous")
+    # CloudFront normally sends IPv4:port. Leave IPv6 untouched rather than
+    # guessing at its shape; a hash of either form is safe for a quota key.
+    if raw.count(".") == 3 and raw.rsplit(":", 1)[-1].isdigit():
+        raw = raw.rsplit(":", 1)[0]
+    return hashlib.sha256(raw.encode()).hexdigest()[:20]
+
+
+def _optional_feature_budget(name: str, cap: int, client_cap: int,
+                             headers: dict[str, str]) -> bool:
+    """Apply an anonymous-client cap before consuming the shared AWS quota."""
+    if not _daily_budget(f"{name}_client_{_client_budget_key(headers)}", client_cap):
+        return False
+    return _daily_budget(name, cap)
+
+
+def _understand_budget(headers: dict[str, str] | None = None) -> bool:
+    return _optional_feature_budget(
+        "understand", int(os.environ.get("UNDERSTAND_DAILY_CAP", "300")),
+        int(os.environ.get("UNDERSTAND_PER_CLIENT_DAILY_CAP", "6")), headers,
+    )
 
 
 def _daily_budget(name: str, cap: int) -> bool:
@@ -426,7 +449,7 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
             as_of = None
         if not understand.enabled():
             return 200, {"source": "rules", "fields": {}}
-        if not _understand_budget():
+        if not _understand_budget(headers):
             return 200, {"source": "rules", "fields": {}, "note": "ai_daily_limit"}
         return 200, understand.understand(text[:understand.MAX_TEXT], as_of)
     if path == "/speak" and method == "POST":
@@ -437,7 +460,9 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
         lang = body.get("lang", "en")
         if not isinstance(text, str) or not text.strip():
             raise ApiError(400, "text required")
-        if not speak.enabled() or not _daily_budget("speak", int(os.environ.get("SPEAK_DAILY_CAP", "300"))):
+        if not speak.enabled() or not _optional_feature_budget(
+                "speak", int(os.environ.get("SPEAK_DAILY_CAP", "300")),
+                int(os.environ.get("SPEAK_PER_CLIENT_DAILY_CAP", "8")), headers):
             return 200, {"source": "browser"}
         return 200, speak.speak(text, lang if lang in ("hi", "en") else "en")
     if path in ("/assess", "/simulate") and method == "POST":
@@ -632,7 +657,9 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
             raise ApiError(403, "owner token required")
         invite = secrets.token_urlsafe(18)
         case["helper_hash"] = _sha256_text(invite)
-        case["helper_scope"] = "write" if body.get("scope") == "write" else "read"
+        # Helpers are deliberately view-only. Ignore a legacy write request
+        # rather than widening access for an older browser.
+        case["helper_scope"] = "read"
         case["helper_expires_at"] = int(time.time()) + HELPER_INVITE_TTL_SECONDS
         case.pop("helper_session_hash", None)
         case.pop("helper_session_scope", None)
@@ -742,6 +769,11 @@ def request_guard(method: str, headers: dict[str, str], raw: str) -> None:
 def handle_event(event: dict) -> dict:
     """API Gateway proxy handler for both the public app and the JSON API."""
     headers = {k.lower(): str(v) for k, v in (event.get("headers") or {}).items()}
+    source_ip = ((event.get("requestContext") or {}).get("identity") or {}).get("sourceIp")
+    if isinstance(source_ip, str) and source_ip:
+        # This internal key is overwritten from API Gateway, never trusted from
+        # a client-provided header.
+        headers["_wapas_source_ip"] = source_ip
     method = event.get("httpMethod", "GET")
     path = urlparse(event.get("path", "/")).path
     # requestContext.path includes the stage; event.path does not. The prefix

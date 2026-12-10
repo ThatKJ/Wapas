@@ -125,6 +125,7 @@ const S = {
   "g.listen": ["Listen", "सुनें"],
   "g.reading": ["Reading what you wrote…", "आपका लिखा पढ़ रहे हैं…"],
   "g.aiRead": ["Some details ({list}) were read by Amazon Nova on AWS. AI only reads — the rules decide, and you confirm every value.", "कुछ विवरण ({list}) AWS पर Amazon Nova ने पढ़े। AI सिर्फ़ पढ़ता है — फ़ैसला नियम करते हैं, और हर मान आप पुष्टि करते हैं।"],
+  "g.aiOptIn": ["Optional: let Amazon Nova on AWS read this statement to suggest missing details. Rules-only is the default; do not include passwords, OTPs or PINs.", "वैकल्पिक: छूटी जानकारी सुझाने के लिए AWS पर Amazon Nova को यह विवरण पढ़ने दें। डिफ़ॉल्ट केवल नियम हैं; पासवर्ड, OTP या PIN न लिखें।"],
   "g.ai.amount": ["amount", "रकम"], "g.ai.when": ["date", "तारीख"], "g.ai.bankName": ["bank", "बैंक"], "g.ai.how": ["how it happened", "कैसे हुआ"], "g.ai.debits": ["number of debits", "डेबिट की संख्या"],
   "g.debits": ["You mentioned {n} debits. Wapas plans one payment at a time — after this one, add the others with “Another payment was taken”.", "आपने {n} डेबिट बताए। Wapas एक बार में एक भुगतान देखता है — इसके बाद बाकी “एक और भुगतान गया” से जोड़ें।"],
   "g.src.ai": ["read by AI, not confirmed", "AI ने पढ़ा, पुष्टि नहीं"],
@@ -280,8 +281,8 @@ async function health(flag) {
   if (!healthInfo) { try { const r = await fetch("health"); healthInfo = r.ok ? await r.json() : {}; } catch { healthInfo = {}; } }
   return healthInfo[flag] === true;
 }
-async function readWithAi(started) {
-  if (!G.gaps(started).length || !(await health("understand"))) return;
+async function readWithAi(started, allowed) {
+  if (!allowed || !G.gaps(started).length || !(await health("understand"))) return;
   aiPending = true; renderGuide();
   try {
     const r = await fetch("understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: started.text, asOf: nowIso() }) });
@@ -710,6 +711,7 @@ function startHtml() {
       <label class="form-field"><span>${esc(s("g.label"))}</span>
         <textarea id="guideText" maxlength="${G.MAX_TEXT}" rows="3" placeholder="${esc(s("g.placeholder"))}"></textarea></label>
       <p class="hint">${esc(s("g.limits"))}</p>
+      <label class="guide-ai-consent"><input id="guideAiConsent" type="checkbox"> <span>${esc(s("g.aiOptIn"))}</span></label>
       <p class="hint guide-mic-hint" id="guideMicHint" role="status" hidden></p>
       <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideStart">${esc(s("g.start"))}</button>
         ${Recognition ? `<button type="button" class="btn btn-secondary guide-mic" id="guideMic" aria-pressed="false"><span aria-hidden="true">🎙</span><span>${esc(s("g.mic"))}</span></button>` : ""}</div>
@@ -743,7 +745,7 @@ export function renderGuide(moveFocus = false) {
       if (!text.trim()) { $("#guideText").focus(); return; }
       const started = G.startGuide(text, nowIso());
       setState(started);
-      readWithAi(started);
+      readWithAi(started, Boolean($("#guideAiConsent")?.checked));
     };
     $("#guideMic")?.addEventListener("click", toggleMic);
     $$("[data-example]", root).forEach((b) => { b.onclick = () => begin(EXAMPLES[Number(b.dataset.example)][hi() ? 1 : 0]); });

@@ -631,7 +631,7 @@ class MalformedInputTest(unittest.TestCase):
         for scope in ["read", "write", "read", "write"]:
             _, h = app.route("POST", f"/cases/{case_id}/helpers", {"scope": scope}, auth)
             tokens.append(_exchange(case_id, h))
-            self.assertEqual(h["scope"], scope)
+            self.assertEqual(h["scope"], "read")
         # only the last invitation's exchanged session remains valid
         for old in tokens[:-1]:
             with self.assertRaises(app.ApiError) as cm:

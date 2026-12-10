@@ -155,8 +155,8 @@ def main() -> int:
         raise SystemExit("API cache policy must not forward query strings (helper tokens use fragments)")
     origin_policy = resources["ApiOriginRequestPolicy"]["Properties"]["OriginRequestPolicyConfig"]
     headers = origin_policy["HeadersConfig"]["Headers"]
-    if not {"authorization", "content-type", "origin"} <= {str(h) for h in headers}:
-        raise SystemExit("API origin request policy must forward auth and origin headers")
+    if not {"authorization", "content-type", "origin", "cloudfront-viewer-address"} <= {str(h) for h in headers}:
+        raise SystemExit("API origin request policy must forward auth, origin, and client quota headers")
     if str(origin_policy["QueryStringsConfig"]["QueryStringBehavior"]) != "none":
         raise SystemExit("API origin request policy must not forward query strings")
     app_source = (ROOT / "backend" / "app.py").read_text(encoding="utf-8")
@@ -165,9 +165,11 @@ def main() -> int:
 
     distribution = resources["WebDistribution"]["Properties"]["DistributionConfig"]
     behaviours = {str(b["PathPattern"]) for b in distribution.get("CacheBehaviors", [])}
-    needed = {"/health", "/cases", "/cases/*", "/assess", "/simulate", "/rules/*"}
+    needed = {"/health", "/cases", "/cases/*", "/assess", "/simulate", "/intake", "/understand", "/speak", "/rules/*"}
     if not needed <= behaviours:
         raise SystemExit(f"CloudFront is missing API paths: {sorted(needed - behaviours)}")
+    if "ResponseHeadersPolicyId" not in distribution["DefaultCacheBehavior"]:
+        raise SystemExit("static CloudFront responses need a security headers policy")
 
     env = function["Environment"]["Variables"]
     for name in ("CASES_TABLE", "EVIDENCE_BUCKET", "BEDROCK_MODEL_ID", "SES_SENDER",

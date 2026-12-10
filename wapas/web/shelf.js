@@ -117,10 +117,9 @@ export function renderShelf() {
       <span class="sleeve-disc" aria-hidden="true"><i></i></span>
       <span class="sleeve-face">${art(d.art)}<span class="sleeve-label${LABEL_DARK.has(d.art) ? " dark" : ""}">${esc(t(d.title))}</span></span>
     </button>`).join("");
-  const wasIn = root.querySelector(".shelf-row")?.classList.contains("in");
   root.dataset.step = step;
   root.innerHTML = `<div class="shelf-tabs" role="tablist" aria-label="${esc(ctx.t("landing.s2.title"))}">${tabs}</div>
-    <div class="shelf-stage"><div class="shelf-row${wasIn || still() ? " in" : ""}" id="shelfRow">${sleeves}</div><div class="shelf-plank" aria-hidden="true"></div></div>
+    <div class="shelf-stage"><div class="shelf-row in" id="shelfRow">${sleeves}</div><div class="shelf-plank" aria-hidden="true"></div></div>
     <p class="shelf-caption" id="shelfCaption"></p>`;
   caption(null);
   bind(root);
