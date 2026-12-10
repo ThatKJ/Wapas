@@ -5,7 +5,7 @@ import { initGuide, renderGuide, renderCalc, heroScenes } from "./guide.js";
 import { initRecoveryScene } from "./hero_fx.js?v=press1";
 import { initScam, renderScam } from "./scam.js";
 import { initShelf, renderShelf } from "./shelf.js";
-import { initStage } from "./stage.js?v=press1";
+import { initStage } from "./stage.js?v=press2";
 
 /* English first. The language choice is persisted in this browser only.
    Engine outputs stay canonical; only their presentation is translated. */
@@ -35,6 +35,39 @@ const I18N = {
     "nav.privacy": "Privacy",
 
     "desk.eyebrow": "Wapas + your bank",
+    "nav.faq": "Questions",
+    "quick.call": "Call 1930",
+    "cmp.eyebrow": "Why use Wapas too",
+    "cmp.title": "What your bank does, and what Wapas adds.",
+    "cmp.lede": "Keep calling your bank. Wapas doesn’t replace it. It fills the gaps the bank won’t fill for you.",
+    "cmp.colBank": "Your bank",
+    "cmp.colWapas": "With Wapas",
+    "cmp.bank.1": "Blocks your card and UPI",
+    "cmp.wapas.1": "A checklist so you don’t miss a step in the first hour",
+    "cmp.bank.2": "Registers your complaint",
+    "cmp.wapas.2": "Tells you what to say on the call, in English or Hindi",
+    "cmp.bank.3": "Investigates the debit",
+    "cmp.wapas.3": "Shows what you could get back under RBI rules, with the paragraph",
+    "cmp.bank.4": "Sends you a decision",
+    "cmp.wapas.4": "Checks that reply against what RBI says it must contain",
+    "cmp.bank.5": "Keeps its own records",
+    "cmp.wapas.5": "Gives you an evidence list and a case packet you can print",
+    "cmp.bank.6": "Not part of its job",
+    "cmp.wapas.6": "Flags fake “recovery agent” and police calls that come after",
+    "faq.eyebrow": "Straight answers",
+    "faq.title": "Questions people ask first",
+    "faq.q1": "Is Wapas a bank or a government service?",
+    "faq.a1": "No. Wapas is an independent guide. Your bank decides your complaint, and 1930 and cybercrime.gov.in take the police report. Wapas helps you prepare for both.",
+    "faq.q2": "What should I do first?",
+    "faq.a2": "Block your card and UPI in your bank app, call 1930, and report the debit to your bank. Keep every SMS and screenshot. Then come back here to build your case.",
+    "faq.q3": "Will I get my money back?",
+    "faq.a3": "Nobody can promise that, and Wapas never will. If someone else took the money and you report it quickly, RBI rules say you may lose nothing. The longer you wait, the less you can claim.",
+    "faq.q4": "Will Wapas ever ask for my OTP, PIN or password?",
+    "faq.a4": "Never. Not Wapas, not your bank, not the police. Anyone who asks for them is trying to take more money.",
+    "faq.q5": "Where does my information go?",
+    "faq.a5": "Screenshots are read on your phone and never uploaded. Typed messages go to our server only to pick out the amount, date and reference. A case is stored only if you choose “Save case securely”.",
+    "faq.q6": "The bank rejected my complaint. What now?",
+    "faq.a6": "Paste the bank’s reply into Wapas. It checks the reply against what RBI says the bank must tell you, then drafts your next letter, including when to go to the RBI Ombudsman.",
     "desk.why": "The bank handles the payment. Wapas helps you build the case.",
     "desk.whyText": "Call your bank using the number in its app or on your card. Your bank can block further payments and investigate the debit. Wapas helps you prepare for that call, keep the evidence together and work out what to do after the bank replies.",
     "desk.seeCase": "See a sample case →",
@@ -415,6 +448,39 @@ const I18N = {
     "nav.privacy": "गोपनीयता",
 
     "desk.eyebrow": "Wapas और आपका बैंक",
+    "nav.faq": "सवाल",
+    "quick.call": "कॉल 1930",
+    "cmp.eyebrow": "Wapas क्यों",
+    "cmp.title": "बैंक क्या करता है, और Wapas क्या जोड़ता है।",
+    "cmp.lede": "बैंक से बात करते रहें। Wapas उसकी जगह नहीं लेता। जो काम बैंक आपके लिए नहीं करता, वो Wapas करता है।",
+    "cmp.colBank": "आपका बैंक",
+    "cmp.colWapas": "Wapas के साथ",
+    "cmp.bank.1": "कार्ड और UPI बंद करता है",
+    "cmp.wapas.1": "एक चेकलिस्ट, ताकि पहले घंटे में कोई कदम न छूटे",
+    "cmp.bank.2": "शिकायत दर्ज करता है",
+    "cmp.wapas.2": "कॉल पर क्या कहना है, हिंदी या अंग्रेज़ी में बताता है",
+    "cmp.bank.3": "कटौती की जाँच करता है",
+    "cmp.wapas.3": "RBI नियमों के हिसाब से कितना वापस मिल सकता है, पैराग्राफ़ के साथ दिखाता है",
+    "cmp.bank.4": "फ़ैसला भेजता है",
+    "cmp.wapas.4": "जाँचता है कि जवाब में वो सब है जो RBI के अनुसार होना चाहिए",
+    "cmp.bank.5": "अपना रिकॉर्ड रखता है",
+    "cmp.wapas.5": "सबूतों की सूची और प्रिंट करने लायक केस फ़ाइल देता है",
+    "cmp.bank.6": "यह उसका काम नहीं",
+    "cmp.wapas.6": "बाद में आने वाले नकली “रिकवरी एजेंट” और पुलिस कॉल पहचानता है",
+    "faq.eyebrow": "सीधे जवाब",
+    "faq.title": "लोग सबसे पहले ये पूछते हैं",
+    "faq.q1": "क्या Wapas कोई बैंक या सरकारी सेवा है?",
+    "faq.a1": "नहीं। Wapas एक स्वतंत्र गाइड है। शिकायत पर फ़ैसला आपका बैंक करता है, और पुलिस रिपोर्ट 1930 और cybercrime.gov.in पर होती है। Wapas दोनों की तैयारी में मदद करता है।",
+    "faq.q2": "सबसे पहले क्या करूँ?",
+    "faq.a2": "बैंक ऐप में कार्ड और UPI बंद करें, 1930 पर कॉल करें, और बैंक को कटौती की रिपोर्ट करें। हर SMS और स्क्रीनशॉट रखें। फिर यहाँ आकर अपना केस बनाएँ।",
+    "faq.q3": "क्या मेरा पैसा वापस मिलेगा?",
+    "faq.a3": "कोई इसका वादा नहीं कर सकता, और Wapas कभी नहीं करेगा। अगर पैसा किसी और ने निकाला और आपने जल्दी रिपोर्ट किया, तो RBI नियमों के अनुसार आपका नुकसान शून्य हो सकता है। जितनी देर करेंगे, दावा उतना कम होगा।",
+    "faq.q4": "क्या Wapas कभी मेरा OTP, PIN या पासवर्ड माँगेगा?",
+    "faq.a4": "कभी नहीं। न Wapas, न बैंक, न पुलिस। जो भी ये माँगे, वो और पैसे लेने की कोशिश कर रहा है।",
+    "faq.q5": "मेरी जानकारी कहाँ जाती है?",
+    "faq.a5": "स्क्रीनशॉट आपके फ़ोन पर ही पढ़े जाते हैं, अपलोड नहीं होते। टाइप किया मैसेज सिर्फ़ रकम, तारीख और रेफ़रेंस निकालने के लिए हमारे सर्वर पर जाता है। केस तभी सेव होता है जब आप “केस सुरक्षित सहेजें” चुनें।",
+    "faq.q6": "बैंक ने शिकायत खारिज कर दी। अब क्या?",
+    "faq.a6": "बैंक का जवाब Wapas में चिपकाएँ। Wapas जाँचता है कि जवाब में वो सब है या नहीं जो RBI के अनुसार बैंक को बताना चाहिए, फिर अगला पत्र तैयार करता है, और बताता है कि RBI लोकपाल के पास कब जाना है।",
     "desk.why": "भुगतान बैंक देखता है। रिपोर्ट तैयार करने में Wapas मदद करता है।",
     "desk.whyText": "बैंक के ऐप या कार्ड पर दिए नंबर पर कॉल करें। बैंक आगे के भुगतान रोक सकता है और कटौती की जाँच कर सकता है। Wapas पर कॉल की तैयारी करें, सबूत सँभालें और बैंक का जवाब मिलने पर अगला कदम देखें।",
     "desk.seeCase": "एक नमूना केस देखें →",
@@ -1653,7 +1719,7 @@ function initBankDesk() {
   });
 
   // The same header stays visible while the landing sections are hidden.
-  for (const link of document.querySelectorAll('.main-nav a[href="#how"], .main-nav a[href="#scamcheck"]')) {
+  for (const link of document.querySelectorAll('.main-nav a[href="#how"], .main-nav a[href="#scamcheck"], .main-nav a[href="#faq"]')) {
     link.addEventListener("click", () => {
       if ($("#screen-act").hidden) show("act");
     });

@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:64304",
+  "base": "http://127.0.0.1:65235",
   "desktop": [
     {
       "step": "act",
@@ -162,6 +162,7 @@
       "A:Wapasrecovery comp",
       "A:How it works",
       "A:Check a message",
+      "A:Questions",
       "A:Privacy",
       "BUTTON:sizeToggle",
       "BUTTON:langToggle",
@@ -169,8 +170,7 @@
       "A:Call 1930",
       "BUTTON:emMore",
       "BUTTON:toGuide",
-      "BUTTON:toIntake",
-      "BUTTON:inspectReceipt"
+      "BUTTON:toIntake"
     ]
   },
   "error_state": {

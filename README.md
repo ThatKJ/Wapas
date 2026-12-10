@@ -19,6 +19,23 @@ Contact your bank using the number in its app or on your card. You can also repo
 | Put a case together | Enter details, paste a message or read a screenshot in the browser. Review the suggested fields before using them. The workspace connects each transaction with its evidence and deadlines. |
 | Respond to the bank | Review the reply, see what information is missing and prepare a follow-up. Download the complaint packet or add deadlines to your calendar. |
 
+## Everything on the home page
+
+| Tool | What it does for you |
+| --- | --- |
+| **Call 1930 · Report fraud** | Always on the first screen. On phones, a bar with **Call 1930** and **Start recovery** follows you once you scroll. |
+| **Inspect the receipt** | A sample debit slip prints in. Tap Reference, Time or Amount to see exactly what to save from your bank alert. |
+| **What changes if you wait?** | Step through reporting days and watch the amount you can claim change, then open the calculator for your own amount, date and situation. |
+| **What to say to your bank** | A call script for three situations, notes for the complaint number and follow-up date, and a copy or download in English or Hindi. |
+| **Your bank vs. with Wapas** | Side by side: what the bank handles, and the gaps Wapas fills. |
+| **Stop the next debit** | Five things to do in the first minutes. Tick **Block your card and UPI** and the card on screen turns to *blocked*. |
+| **“Not genuine.” Is that enough?** | Shows how Wapas checks a bank's reply against what RBI says it must contain. |
+| **Who sent that message?** | Paste a follow-up SMS or call script. Wapas marks the words that give a scam away, on your phone, without sending anything. |
+| **How to build your case** | The eight documents a recovery needs, grouped by step. Open one to see what Wapas writes for you. |
+| **Questions people ask first** | Straight answers: what to do first, whether the money comes back, OTPs, privacy, and what to do after a rejection. |
+
+Every screen works in English and Hindi, has a larger-text switch, works with a keyboard alone, and stays still when your device asks for reduced motion.
+
 ## Try a case in two minutes
 
 1. Select **Inspect the receipt**. Switch between reference, time and amount to see what to keep from a bank alert.

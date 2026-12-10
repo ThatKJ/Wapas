@@ -19,6 +19,12 @@ class PreviewServer(ThreadingHTTPServer):
     # Module imports arrive in bursts when a browser opens or restores tabs.
     request_queue_size = 128
 
+    def handle_error(self, request, client_address) -> None:
+        # A browser that closes an idle keep-alive connection is not a server fault.
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
