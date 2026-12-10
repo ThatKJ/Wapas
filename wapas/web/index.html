@@ -34,14 +34,14 @@
           <option value="mr" lang="mr">मराठी</option>
           <option value="kn" lang="kn">ಕನ್ನಡ</option>
         </select>
-        <a class="btn btn-primary" href="#app" data-go="intake"><span data-i18n="nav.start">Start recovery</span></a>
+        <a class="btn btn-primary" href="#app" data-go="report"><span data-i18n="nav.start">Start recovery</span></a>
       </div>
     </div>
   </header>
 
   <div class="workflow-wrap" aria-label="Recovery progress">
     <ol class="workflow-stepper chapter-progress">
-      <li data-chapter="act" class="workflow-step"><span class="step-dot">01</span><span class="step-label" data-i18n="step.report">Report</span></li>
+      <li data-chapter="report" class="workflow-step"><button type="button" class="report-step-link" data-go="report"><span class="step-dot">01</span><span class="step-label" data-i18n="step.report">Report</span></button></li>
       <li data-chapter="intake" class="workflow-step"><span class="step-dot">02</span><span class="step-label" data-i18n="step.evidence">Evidence</span></li>
       <li data-chapter="timeline" class="workflow-step"><span class="step-dot">03</span><span class="step-label" data-i18n="step.assessment">Assessment</span></li>
       <li data-chapter="bank" class="workflow-step"><span class="step-dot">04</span><span class="step-label" data-i18n="step.plan">Recovery plan</span></li>
@@ -75,7 +75,7 @@
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="hero-category" data-i18n="landing.category">UPI &amp; card fraud</p>
+          <p class="hero-category" data-i18n="landing.category">UPI &amp; CARD FRAUD DEFENCE</p>
           <h1 id="hero-title"><span data-i18n="landing.h1">Money gone?</span> <em data-i18n="landing.h1.end">Start here.</em></h1>
           <p class="lede" data-i18n="landing.lede">Tell us how the money left your account. We’ll help you report it to your bank, save the proof and work out what you could get back.</p>
           <div class="hero-actions">
@@ -359,7 +359,7 @@
           <p data-i18n="landing.priv.lede">Choose a screenshot and check the amount, date and reference Wapas reads from it. You can also enter those details yourself.</p>
         </div>
         <div class="hero-actions">
-          <button class="btn btn-primary button primary" type="button" data-go="intake"><span data-i18n="landing.cta.primary">Start recovery</span></button>
+          <button class="btn btn-primary button primary" type="button" data-go="report"><span data-i18n="landing.cta.primary">Start recovery</span></button>
           <button class="btn btn-secondary button secondary" type="button" data-go="demo"><span data-i18n="landing.cta.secondary">Try a sample case</span></button>
           <button class="btn btn-quiet cta-conflict" type="button" data-go="demo-contradiction"><span data-i18n="landing.cta.contradiction">Compare two versions of a payment</span></button>
         </div>
@@ -374,6 +374,18 @@
         <p class="lede" data-i18n="guide.lede">Start with what you remember. We’ll ask for the missing details one at a time.</p>
       </div>
       <div id="guideRoot"></div>
+    </section>
+
+    <section class="screen" id="screen-report" hidden aria-labelledby="report-title">
+      <div class="page-head">
+        <h1 id="report-title" data-i18n="step.report">Report</h1>
+        <p class="lede" data-i18n="step1.desc">Call 1930 and notify your bank. Record what you did.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-secondary" href="tel:1930" data-i18n="landing.emergency.call">Call 1930</a>
+        <a class="btn btn-secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-i18n="landing.emergency.report">File online report</a>
+        <button class="btn btn-primary" type="button" data-go="intake" data-i18n="intake.next">Continue</button>
+      </div>
     </section>
 
     <section class="screen" id="screen-intake" hidden data-references="18,19,20,24,25">
@@ -626,7 +638,7 @@
 
   <div class="quick-bar" id="quickBar" aria-label="Quick actions" hidden>
     <a class="quick-call" href="tel:1930"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg><span data-i18n="quick.call">Call 1930</span></a>
-    <button class="quick-start" type="button" data-go="intake"><span data-i18n="nav.start">Start recovery</span></button>
+    <button class="quick-start" type="button" data-go="report"><span data-i18n="nav.start">Start recovery</span></button>
   </div>
   <div class="scroll-line" id="scrollLine" aria-hidden="true"></div>
   <div class="ws-toast" id="wsToast" role="status" aria-live="polite"></div>

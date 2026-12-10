@@ -135,7 +135,7 @@ const I18N = {
     "step.packet": "Case packet",
 
     "landing.badge": "For UPI and card fraud",
-    "landing.category": "UPI & card fraud",
+    "landing.category": "UPI & CARD FRAUD DEFENCE",
     "landing.h1": "Money gone?",
     "landing.h1.end": "Start here.",
     "landing.lede": "Tell us how the money left your account. We’ll help you report it to your bank, save the proof and work out what you could get back.",
@@ -1125,7 +1125,7 @@ function applyHelperMode() {
   $$('input[name="fault"], .tick, [data-timeline-view], [data-intake-mode]').forEach((el) => { el.disabled = true; });
 }
 
-const CHAPTER_FOR = { act: "act", guide: "intake", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
+const CHAPTER_FOR = { act: "report", report: "report", guide: "intake", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
 function show(name) {
   if (name === "demo") { openDemo(); return; }
   if (name === "demo-contradiction") { openContradictionDemo(); return; }
