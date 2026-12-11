@@ -233,6 +233,41 @@ const S = {
   "ap.print": ["Print / PDF", "प्रिंट / PDF"], "ap.sent": ["I sent this", "मैंने यह भेज दिया"], "ap.sentDone": ["Marked as sent", "भेजा गया चिह्नित"],
   "ap.disputedWarn": ["Disputed facts are listed under “To be confirmed”. Resolve them before sending.", "विवादित तथ्य “भेजने से पहले पुष्टि करें” में सूचीबद्ध हैं। भेजने से पहले उन्हें हल करें।"],
   "ap.cites": ["Rule sources used", "उपयोग किए नियम स्रोत"],
+  "cl.title": ["Check each statement before you send", "भेजने से पहले हर बात की जाँच करें"],
+  "cl.lede": ["Each key point in this draft links back to where it came from, whether it is confirmed, and what still needs checking.", "इस मसौदे का हर मुख्य बिंदु बताता है कि जानकारी कहाँ से आई, पुष्टि हुई या नहीं, और क्या जाँचना बाकी है।"],
+  "cl.summary": ["{c} confirmed · {n} to check", "{c} पुष्ट · {n} जाँचने हैं"],
+  "cl.kind.factual": ["Fact you reported", "आपका बताया तथ्य"],
+  "cl.kind.conditional": ["Rule estimate", "नियम आकलन"],
+  "cl.kind.remedy": ["What you are asking for", "आपका अनुरोध"],
+  "cl.st.user_confirmed": ["Confirmed by you", "आपकी पुष्टि"],
+  "cl.st.reported_unverified": ["Reported, not yet verified", "रिपोर्ट की गई, अभी अपुष्ट"],
+  "cl.st.extracted_awaiting_confirmation": ["Read from text — confirm", "पाठ से पढ़ा — पुष्टि करें"],
+  "cl.st.disputed": ["Disputed — fix before sending", "विवादित — भेजने से पहले सुलझाएँ"],
+  "cl.st.missing_evidence": ["Missing record", "दस्तावेज़ बाकी"],
+  "cl.st.conditional_assessment": ["Depends on rules & bank review", "नियमों और बैंक जाँच पर निर्भर"],
+  "cl.stmt": ["Draft wording", "मसौदे का वाक्य"],
+  "cl.why": ["Why this appears", "यह क्यों शामिल है"],
+  "cl.sources": ["Supporting records", "सहायक रिकॉर्ड"],
+  "cl.prov": ["Origin", "स्रोत"],
+  "cl.superseded": ["Earlier conflicting source replaced", "बदला गया पिछला विरोधी स्रोत"],
+  "cl.conflicts": ["Open disagreement", "अनसुलझी असहमति"],
+  "cl.check": ["What to check before sending", "भेजने से पहले जाँचें"],
+  "cl.none": ["None recorded yet", "अभी कोई दर्ज नहीं"],
+  "cl.fix.evidence": ["Review in Check my evidence", "सबूत में जाँचें"],
+  "cl.fix.transactions": ["Review in My payments", "मेरे भुगतान में जाँचें"],
+  "cl.fix.overview": ["Review in Case summary", "केस सारांश में जाँचें"],
+  "cl.fix.bank": ["Review in Bank's reply", "बैंक का जवाब में जाँचें"],
+  "cl.src.ocr": ["Screenshot text", "स्क्रीनशॉट पाठ"],
+  "cl.src.text": ["Message text", "संदेश पाठ"],
+  "cl.src.manual": ["Entered by you", "आपकी प्रविष्टि"],
+  "cl.src.bank_reply": ["Bank reply", "बैंक जवाब"],
+  "cl.src.ack": ["1930 / portal receipt", "1930 / पोर्टल पावती"],
+  "cl.src.sample": ["Synthetic sample", "सिंथेटिक नमूना"],
+  "cl.src.confirmed": ["Confirmed", "पुष्ट"],
+  "cl.src.engine": ["RBI rules calculation", "RBI नियम गणना"],
+  "cl.src.mixed": ["Multiple sources", "कई स्रोत"],
+  "cl.src.unrecorded": ["Origin not recorded", "स्रोत दर्ज नहीं"],
+  "cl.src.none": ["Rule-based check", "नियम-आधारित जाँच"],
   "dlm.title": ["Important dates", "ज़रूरी तारीख़ें"],
   "dlm.lede": ["Every date comes from the engine. Approximate dates may move with bank holidays.", "हर तारीख़ इंजन से आती है। अनुमानित तारीख़ें बैंक छुट्टियों से बदल सकती हैं।"],
   "dlm.ics": ["Add to calendar (.ics)", "कैलेंडर में जोड़ें (.ics)"],
@@ -455,7 +490,8 @@ export async function openShared(caseId, token, scope) {
 
 /* Apply a confirmed-fact change: history entry, re-render, persist. */
 function commit(facts, reason, detail) {
-  model = W.recordChange(model, facts, nowIso(), reason, detail);
+  const next = Object.keys(model.drafts).length ? { ...model, drafts: {} } : model;
+  model = W.recordChange(next, facts, nowIso(), reason, detail);
   selectedVersion = null;
   render();
   persist();
@@ -1446,6 +1482,32 @@ function future2027(a) {
   const fa = assess(tw.facts, tw.asOf);
   return W.compensationClaim(fa) ? { facts: tw.facts, asOf: tw.asOf, a: fa, years: tw.shiftedYears } : null;
 }
+function claimSrcLabel(src) { return s(`cl.src.${src}`); }
+function claimCardHtml(cl) {
+  const txnBadge = cl.txnIds.length ? `<span class="mono ap-claim-ref">${esc(cl.txnIds.join(", "))}</span>` : "";
+  const srcs = cl.sources.length ? cl.sources.map((x) => `<span class="ws-src">${esc(claimSrcLabel(x))}</span>`).join("") : `<span class="hint">${esc(s("cl.none"))}</span>`;
+  const superseded = cl.supersededSources.length
+    ? `<p class="ap-claim-meta"><b>${esc(s("cl.superseded"))}:</b> ${cl.supersededSources.map((x) => esc(claimSrcLabel(x))).join(", ")}</p>` : "";
+  const conflicts = cl.conflicts.length
+    ? `<div class="ap-claim-conflict"><b>${esc(s("cl.conflicts"))}:</b> ${cl.conflicts.map((c) => `${esc(fieldName(c.field))} (${c.values.map(esc).join(" / ")})`).join(" · ")}</div>` : "";
+  const cite = cl.cite ? `<small class="ws-cite">${esc(cl.cite)}</small>` : "";
+  const fileNote = cl.fileNote ? `<p class="hint">${esc(cl.fileNote)}</p>` : "";
+  return `<details class="ap-claim claim-${esc(cl.status)}" data-claim-id="${esc(cl.id)}" data-claim-status="${esc(cl.status)}">
+    <summary class="ap-claim-sum">
+      <div class="ap-claim-head"><b>${esc(cl.factLabel)}</b>${txnBadge}<span class="ap-claim-val num">${esc(cl.value)}</span></div>
+      <div class="ap-claim-chips"><span class="chip">${esc(s(`cl.kind.${cl.kind}`))}</span><span class="ws-status cl-st-${esc(cl.status)}">${esc(s(`cl.st.${cl.status}`))}</span></div>
+    </summary>
+    <div class="ap-claim-body">
+      <p class="ap-claim-stmt"><b>${esc(s("cl.stmt"))}:</b> ${esc(cl.statement)}</p>
+      <p><b>${esc(s("cl.why"))}:</b> ${esc(cl.why)}</p>
+      <div class="ap-claim-srcs"><b>${esc(s("cl.sources"))}:</b> ${srcs} <span class="hint">(${esc(s("cl.prov"))}: ${esc(claimSrcLabel(cl.provenance))})</span></div>
+      ${superseded}${conflicts}${fileNote}
+      <p><b>${esc(s("cl.check"))}:</b> ${esc(cl.correctionHint)}</p>
+      ${cite}
+      ${cl.fixModule ? `<div class="ap-claim-act"><button type="button" class="btn btn-quiet ws-mini" data-fix-module="${esc(cl.fixModule)}">${esc(s(`cl.fix.${cl.fixModule}`))}</button></div>` : ""}
+    </div>
+  </details>`;
+}
 function renderAppeals(panel, d) {
   const fut = !W.compensationClaim(d.a) ? future2027(d.a) : null;
   const whatIf = draftKind === "compensation" && fut;
@@ -1454,6 +1516,9 @@ function renderAppeals(panel, d) {
     : W.buildDraft(draftKind, { model, assessment: d.a, contradictions: d.contradictions, lang: lang(), today: today(), bankReply: d.reply });
   const edited = model.drafts[draftKind];
   const text = edited ?? draft.text;
+  const claims = draft.claims ?? [];
+  const confirmedCount = claims.filter((c) => c.status === "user_confirmed").length;
+  const reviewCount = claims.length - confirmedCount;
   const kinds = ["complaint", "reasons", "rejection", "ombudsman", ...(W.compensationClaim(d.a) || fut || draftKind === "compensation" ? ["compensation"] : [])];
   panel.innerHTML = moduleHead(s("ap.title"), s("ap.lede")) + `
     <div class="mode-tabs ap-tabs" role="tablist">${kinds.map((k) => `<button type="button" role="tab" data-kind="${k}" class="${k === draftKind ? "active" : ""}" aria-selected="${k === draftKind}">${esc(s(`ap.${k}`))}</button>`).join("")}</div>
@@ -1462,16 +1527,22 @@ function renderAppeals(panel, d) {
         ${whatIf ? `<p class="notice notice-whatif"><span class="whatif-tag">${esc(s("ap.whatIfTag"))}</span><br>${esc(s("ap.whatIf"))}</p>` : ""}
         ${d.contradictions.length ? `<p class="notice notice-amber">${esc(s("ap.disputedWarn"))}</p>` : ""}
         <label class="sr-only" for="draftText">${esc(s(`ap.${draftKind}`))}</label>
-        <textarea id="draftText" class="ap-text" rows="24" spellcheck="true">${esc(text)}</textarea></div>
+        <textarea id="draftText" class="ap-text" rows="24" spellcheck="true">${esc(text)}</textarea>
+        <section class="ws-block ap-claims" id="claimTraceability" aria-labelledby="claimsTitle">
+          <div class="ws-block-head"><h3 id="claimsTitle">${esc(s("cl.title"))}</h3><p class="hint">${esc(s("cl.lede"))}</p></div>
+          <div class="ap-claim-list">${claims.map(claimCardHtml).join("")}</div>
+        </section></div>
       <aside class="ap-side"><div class="buttons stack">
         <button type="button" class="btn btn-primary" id="apCopy" data-safe="1">${esc(s("ap.copy"))}</button>
         <button type="button" class="btn btn-secondary" id="apDownload" data-safe="1">${esc(s("ap.download"))}</button>
         <button type="button" class="btn btn-secondary" id="apPrint" data-safe="1">${esc(s("ap.print"))}</button>
         <button type="button" class="btn btn-quiet" id="apRegen">${esc(s("ap.regenerate"))}</button>
         <button type="button" class="btn btn-quiet" id="apSent">${esc(s("ap.sent"))}</button></div>
+        <p class="ap-claim-tally">${esc(s("cl.summary", { c: confirmedCount, n: reviewCount }))}</p>
         <details class="ws-disclose ap-sources"><summary><span>${esc(s("ap.cites"))}</span><small>${draft.citations.length}</small></summary><div class="ws-disclose-body"><ul class="ap-cites">${draft.citations.map((c) => `<li>${esc(c)}</li>`).join("") || "<li>—</li>"}</ul></div></details></aside>
     </div>`;
   $$("[data-kind]", panel).forEach((b) => b.addEventListener("click", () => { draftKind = b.dataset.kind; render(); }));
+  $$("[data-fix-module]", panel).forEach((b) => b.addEventListener("click", () => go(b.dataset.fixModule)));
   let timer = null;
   $("#draftText").addEventListener("input", (e) => {
     clearTimeout(timer);

@@ -426,3 +426,100 @@ test("missing report evidence takes priority when a later debit changes route", 
   facts.reportedToBankAt = IST("2026-11-27");
   assert.deepEqual(prioritizeEvidence(facts, AS_OF_2026), []);
 });
+
+test("claim traceability: tracks all six states, multi-debit, superseded evidence, and regeneration without hardcoding", () => {
+  const facts: CaseFacts = {
+    transactions: [
+      { id: "UPI881001112233", occurredAt: IST("2026-11-26", "14:00"), amountPaise: 950000, bankAlertAt: null },
+      { id: "UPI881001112244", occurredAt: IST("2026-11-27", "10:15"), amountPaise: 420000, bankAlertAt: IST("2026-11-27", "10:16") },
+    ],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer",
+    reportedToBankAt: IST("2026-11-26", "20:00"),
+    reportedToNcrpAt: IST("2026-11-26", "21:00"),
+    ncrpAckNumber: null,
+    compensationUsedBefore: false,
+  };
+  let model: CaseModel = newModel(facts, AS_OF_2026);
+  model.provenance = {
+    "UPI881001112233:amountPaise": "ocr",
+    "UPI881001112233:occurredAt": "ocr",
+    "UPI881001112244:amountPaise": "text",
+    "UPI881001112244:occurredAt": "text",
+    "case:reportedToBankAt": "manual",
+    "case:reportedToNcrpAt": "manual",
+  };
+  model.files = [{ name: "masked-sms.png", sha256: "a".repeat(64), kind: "screenshot", at: AS_OF_2026 }];
+  model.candidates = [
+    cand({ id: "c_report_conflict", field: "reportedToBankAt", txnId: null, value: IST("2026-11-27", "12:30"), source: "bank_reply" }),
+    cand({ id: "c_amt_harmless", field: "amountPaise", txnId: "UPI881001112233", value: 980000, source: "text" }),
+    cand({ id: "c_ack_extracted", field: "ncrpAckNumber", txnId: null, value: "99887766554433", source: "ack" }),
+  ];
+
+  const a1 = assess(model.facts, AS_OF_2026);
+  const c1 = findContradictions(model, AS_OF_2026);
+  const draft1 = buildDraft("complaint", { model, assessment: a1, contradictions: c1, lang: "en", today: "2026-11-29" });
+
+  // Multi-debit: each debit has its own claim linked to its transaction reference.
+  const tx1 = draft1.claims.find(c => c.id === "txn:UPI881001112233")!;
+  const tx2 = draft1.claims.find(c => c.id === "txn:UPI881001112244")!;
+  assert.equal(tx1.status, "disputed", "disputed amount on first debit");
+  assert.deepEqual(tx1.conflicts[0].impacts, ["none"], "harmless amount conflict still tracked without overstating impact");
+  assert.equal(tx2.status, "user_confirmed", "second debit confirmed from text");
+  assert.deepEqual(tx2.txnIds, ["UPI881001112244"]);
+
+  // File hash note must explicitly state it does not prove document authenticity.
+  assert.ok(tx1.fileNote && /does not prove document authenticity/i.test(tx1.fileNote));
+
+  // Missing bankAlertAt on first debit, extracted unconfirmed ack, unverified manual 1930 report, disputed bank report.
+  const alertMissing = draft1.claims.find(c => c.id === "alert:UPI881001112233")!;
+  assert.equal(alertMissing.status, "missing_evidence");
+  const ackExtracted = draft1.claims.find(c => c.id === "report:ack")!;
+  assert.equal(ackExtracted.status, "extracted_awaiting_confirmation");
+  const ncrpUnverified = draft1.claims.find(c => c.id === "report:ncrp")!;
+  assert.equal(ncrpUnverified.status, "reported_unverified");
+  const bankDisputed = draft1.claims.find(c => c.id === "report:bank")!;
+  assert.equal(bankDisputed.status, "disputed");
+
+  // Conditional assessment / remedy linked to the post-report debit.
+  const postRev = draft1.claims.find(c => c.id.startsWith("pathway:R2017.post_report_reversal"))!;
+  assert.equal(postRev.kind, "remedy");
+  assert.equal(postRev.status, "conditional_assessment");
+  assert.deepEqual(postRev.txnIds, ["UPI881001112244"]);
+  assert.ok(postRev.cite && postRev.conflicts.length > 0, "carries citation and flags open report-time dispute");
+
+  // No raw field keys or secret hashes leak into draft text.
+  assert.ok(!draft1.text.includes("amountPaise") && !draft1.text.includes("a".repeat(64)));
+
+  // Resolving report-time contradiction to the bank receipt regenerates text & traceability and records superseded evidence.
+  model.drafts = { complaint: "stale edited draft" };
+  const bankContra = c1.find(c => c.field === "reportedToBankAt")!;
+  const bankReceiptVal = bankContra.values.find(v => v.sources.includes("bank_reply"))!;
+  model = resolveContradiction(model, bankContra, bankReceiptVal, "2026-11-29T10:00:00+05:30");
+  assert.deepEqual(model.drafts, {}, "stale edited drafts cleared on contradiction resolution");
+  assert.ok(model.history.length >= 2, "previous decision history preserved");
+
+  // Accept extracted ack and resolve harmless amount dispute.
+  model = { ...model, facts: { ...model.facts, ncrpAckNumber: "99887766554433" }, provenance: { ...model.provenance, "case:ncrpAckNumber": "ack" } };
+  const c2 = findContradictions(model, AS_OF_2026);
+  const amtContra = c2.find(c => c.field === "amountPaise")!;
+  model = resolveContradiction(model, amtContra, amtContra.values[0], "2026-11-29T10:05:00+05:30");
+
+  const a2 = assess(model.facts, AS_OF_2026);
+  const c3 = findContradictions(model, AS_OF_2026);
+  const draft2 = buildDraft("complaint", { model, assessment: a2, contradictions: c3, lang: "en", today: "2026-11-29" });
+  const bankConfirmed = draft2.claims.find(c => c.id === "report:bank")!;
+  assert.equal(bankConfirmed.status, "user_confirmed");
+  assert.ok(bankConfirmed.supersededSources.includes("manual"), "superseded manual source retained in metadata");
+  assert.equal(draft2.claims.find(c => c.id === "report:ncrp")!.status, "user_confirmed");
+  assert.equal(draft2.claims.find(c => c.id === "report:ack")!.status, "user_confirmed");
+  assert.equal(draft2.claims.some(c => c.id.startsWith("pathway:R2017.post_report_reversal")), false, "post-report remedy removed after later bank report confirmed");
+
+  // Hindi traceability + compensation draft traceability.
+  const hiDraft = buildDraft("complaint", { model, assessment: a2, contradictions: c3, lang: "hi", today: "2026-11-29" });
+  assert.ok(hiDraft.claims.every(c => c.why.length > 0 && c.correctionHint.length > 0));
+  const m27 = newModel(r2027(2, 2), AS_OF_2027);
+  m27.provenance = { "UPIREF2027A1:amountPaise": "ocr", "UPIREF2027A1:occurredAt": "ocr", "case:reportedToBankAt": "bank_reply", "case:reportedToNcrpAt": "ack", "case:ncrpAckNumber": "ack" };
+  const compDraft = buildDraft("compensation", { model: m27, assessment: assess(m27.facts, AS_OF_2027), contradictions: [], lang: "en", today: "2027-01-22" });
+  assert.equal(compDraft.claims.find(c => c.id === "comp:amount")!.status, "conditional_assessment");
+  assert.equal(compDraft.claims.find(c => c.id === "report:bank")!.status, "user_confirmed");
+});
