@@ -58,8 +58,8 @@ const S = {
   "kind.limited_liability": ["Your share of the loss is capped", "आपके नुकसान की सीमा तय"],
   "kind.bank_policy": ["The bank's own policy decides", "बैंक की अपनी नीति तय करेगी"],
   "kind.customer_liable": ["You bear the loss until you tell the bank", "बैंक को बताने तक नुकसान आपका"],
-  "kind.compensation": ["Part-compensation: 85%, up to ₹25,000", "आंशिक मुआवज़ा: 85%, अधिकतम ₹25,000"],
-  "kind.post_report_reversal": ["Money taken after you reported is the bank's", "रिपोर्ट के बाद गया पैसा बैंक की ज़िम्मेदारी"],
+  "kind.compensation": ["Part-compensation from 1 Jan 2027: 85%, up to ₹25,000", "1 जनवरी 2027 से आंशिक मुआवज़ा: 85%, अधिकतम ₹25,000"],
+  "kind.post_report_reversal": ["Possible reversal for a debit after reporting", "रिपोर्ट के बाद हुई कटौती की संभावित वापसी"],
   "kind.freeze_restoration": ["Freeze the money and claim it back", "पैसा फ्रीज़ कराएँ और वापस माँगें"],
   "kind.ombudsman": ["Complain to the RBI Ombudsman (free)", "RBI लोकपाल से शिकायत (निःशुल्क)"],
   "kind.bank_waiver": ["Ask the bank to waive your loss", "बैंक से नुकसान माफ़ करने को कहें"],
@@ -141,6 +141,8 @@ const S = {
   "impact.pathway": ["This changes what you can claim", "इससे बदलता है कि आप क्या माँग सकते हैं"],
   "ev.ifThis": ["If this is right:", "अगर यह सही है:"],
   "ev.altNo": ["no “{p}”", "“{p}” नहीं"],
+  "ev.checkReport": ["Check the time your bank acknowledged the report. Compare its receipt or complaint reference with the time in the bank reply before choosing.", "बैंक ने रिपोर्ट किस समय दर्ज की थी, यह जाँचें। समय चुनने से पहले बैंक की पावती या शिकायत संदर्भ का समय बैंक के जवाब से मिलाएँ।"],
+  "ev.delta": ["The choice moves this assessment by {a}.", "यह चुनाव आकलन को {a} बदलता है।"],
   "impact.deadline": ["This changes a date you must meet", "इससे ज़रूरी तारीख़ बदलती है"],
   "impact.amount": ["This changes the amount", "इससे राशि बदलती है"],
   "impact.information": ["We need one more detail", "हमें एक और जानकारी चाहिए"],
@@ -148,7 +150,9 @@ const S = {
   "ev.affects": ["Affects", "प्रभावित"],
   "ev.provenance": ["Where each fact came from", "हर तथ्य कहाँ से आया"],
   "ev.corroborated": ["Corroborated", "पुष्ट"], "ev.single": ["Single source", "एक स्रोत"], "ev.disputed": ["Disputed", "विवादित"],
-  "ev.checks": ["Checks before filing", "दाखिल करने से पहले जाँच"], "ev.allSet": ["Nothing missing.", "कुछ भी कमी नहीं।"],
+  "ev.materialPending": ["Confirm the disputed detail above. It changes the assessment.", "ऊपर विवादित जानकारी की पुष्टि करें। इससे आकलन बदलता है।"],
+  "ev.otherPending": ["Confirm the disputed detail before sending your complaint.", "शिकायत भेजने से पहले विवादित जानकारी की पुष्टि करें।"],
+  "ev.checks": ["Checks before filing", "दाखिल करने से पहले जाँच"], "ev.allSet": ["Required fields supplied.", "ज़रूरी जानकारी भर दी गई है।"],
   "ev.files": ["Evidence files (hashes only)", "सबूत फ़ाइलें (केवल हैश)"], "ev.noFiles": ["No files. Screenshots never leave this browser.", "कोई फ़ाइल नहीं। स्क्रीनशॉट इस ब्राउज़र से बाहर नहीं जाते।"],
   "srcl.ocr": ["Screenshot OCR", "स्क्रीनशॉट OCR"], "srcl.text": ["Message text", "संदेश पाठ"], "srcl.manual": ["Manual entry", "मैन्युअल प्रविष्टि"],
   "srcl.bank_reply": ["Bank reply", "बैंक जवाब"], "srcl.bank_complaint": ["Bank complaint receipt", "बैंक शिकायत रसीद"], "srcl.ack": ["Acknowledgement", "पावती"], "srcl.sample": ["Synthetic sample", "सिंथेटिक नमूना"], "srcl.confirmed": ["Confirmed", "पुष्टि"],
@@ -265,7 +269,7 @@ const S = {
   "plain.zero_liability": ["If the bank accepts these facts, you should not carry this loss.", "अगर बैंक ये तथ्य मानता है, तो यह नुकसान आपका नहीं होना चाहिए।"],
   "plain.limited_liability": ["Your share of the loss is capped. The bank decides the final amount.", "आपके नुकसान की सीमा तय है। अंतिम राशि बैंक तय करेगा।"],
   "plain.bank_policy": ["Because it was reported after the time limit, the bank's own policy decides how much you get back.", "क्योंकि रिपोर्ट समय-सीमा के बाद हुई, कितना वापस मिलेगा यह बैंक की अपनी नीति तय करेगी।"],
-  "plain.compensation": ["You may get 85% of your loss back, up to ₹25,000 — once in a lifetime. The bank decides.", "आपको नुकसान का 85%, अधिकतम ₹25,000 वापस मिल सकता है — जीवन में एक बार। निर्णय बैंक का है।"],
+  "plain.compensation": ["For eligible transactions on or after 1 January 2027, the bank checks eligibility. An individual with a qualifying gross loss of ₹50,000 or less may receive 85% of the loss after recoveries, up to ₹25,000, once in a lifetime. Reporting to both the bank and NCRP or 1930 within five calendar days is required.", "1 जनवरी 2027 या उसके बाद के पात्र लेनदेन के लिए बैंक पात्रता जाँचता है। कुल पात्र नुकसान ₹50,000 या कम होने पर व्यक्ति को वसूली घटाने के बाद बचे नुकसान का 85%, अधिकतम ₹25,000, जीवन में एक बार मिल सकता है। पाँच कैलेंडर दिनों में बैंक और NCRP या 1930 दोनों को रिपोर्ट करना ज़रूरी है।"],
   "plain.post_report_reversal": ["Money taken after you reported is the bank's responsibility.", "रिपोर्ट के बाद गया पैसा बैंक की ज़िम्मेदारी है।"],
   "plain.conditional": ["This still depends on details we don't have yet.", "यह अभी उन जानकारियों पर निर्भर है जो हमारे पास नहीं हैं।"],
   "sh.title": ["Hide private details", "निजी जानकारी छिपाएँ"],
@@ -1026,6 +1030,12 @@ function renderTwin(panel, d) {
 
 /* ───────────── evidence ───────────── */
 function renderEvidence(panel, d) {
+  const [priority] = W.prioritizeEvidence(model.facts, d.asOf);
+  const documents = {
+    reportedToBankAt: ["Bank complaint acknowledgement", "बैंक की शिकायत पावती"],
+    reportedToNcrpAt: ["1930 or NCRP acknowledgement", "1930 या NCRP की पावती"],
+    bankAlertAt: ["Original bank alert (SMS or email)", "बैंक का मूल अलर्ट (SMS या ईमेल)"],
+  };
   const issues = W.sanityIssues(model.facts, d.asOf);
   const conflicts = d.a.gaps.filter((g) => g.id.startsWith("conflict.") || g.id.startsWith("invalid."));
   const missing = d.a.gaps.filter((g) => g.id.startsWith("missing."));
@@ -1052,6 +1062,11 @@ function renderEvidence(panel, d) {
       <div class="ws-block-head"><h2 id="contraTitle">${esc(s("ev.contradictions"))}</h2></div>
       ${contra.length ? `<div class="ev-contra">${contra.map((c) => contraCard(c, d)).join("")}</div>` : `<p class="ws-okline">✓ ${esc(s("ev.noContradictions"))}</p>`}
     </section>
+    ${priority ? `<section class="ws-block" id="nextEvidence"><h2>${lang() === "hi" ? "पहले कौन सा सबूत जाँचें" : "Which evidence to check first"}</h2>
+      <b>${esc(documents[priority.field][lang() === "hi" ? 1 : 0])} ${esc(priority.txnId ?? "")}</b>
+      <p>${lang() === "hi" ? "इसका समय बदलने पर संभावित रास्ता या समय सीमा बदल सकती है।" : "An earlier or later time on this record could change your route or deadline."}
+      ${esc([...new Set([...priority.diff.pathways.map(p => pathName(p)), ...priority.diff.deadlines.map(d => ctx.trDeadline(d))])].join(" · "))}</p>
+      <small>${lang() === "hi" ? "रिपोर्ट अभी करें। दस्तावेज़ का इंतज़ार न करें।" : "Report immediately. You can check the record afterwards."}</small></section>` : ""}
     <div class="ws-split">
       <section class="ws-block" aria-labelledby="addEvTitle">
         <div class="ws-block-head"><h2 id="addEvTitle">${esc(s("ev.add"))}</h2></div>
@@ -1068,7 +1083,8 @@ function renderEvidence(panel, d) {
           ...conflicts.map((g) => `<li><b>${esc(ctx.trGap(g))}</b><span>${esc(lang() === "hi" ? "विरोधाभास" : "Conflict")}</span></li>`),
           ...issues.map((i) => `<li><b>${esc(s(`issue.${i.id}`))}</b><span>${esc(i.txnId ?? "")}</span></li>`),
           ...missing.map((g) => `<li class="warn"><b>${esc(ctx.trGap(g))}</b><span>${esc(g.severity === "blocker" ? (lang() === "hi" ? "ज़रूरी" : "Required") : (lang() === "hi" ? "महत्वपूर्ण" : "Important"))}</span></li>`),
-        ].join("") || `<li class="ok"><b>${esc(s("ev.allSet"))}</b></li>`}</ul>
+        ].join("") || `<li class="ok"><b>${esc(s("ev.allSet"))}</b></li>`}
+          ${contra.length ? `<li class="warn"><b>${esc(s(contra.some((c) => c.impacts[0] !== "none") ? "ev.materialPending" : "ev.otherPending"))}</b></li>` : ""}</ul>
       </section>
     </div>
     <section class="ws-block" aria-labelledby="provTitle">
@@ -1117,16 +1133,31 @@ function altOutcome(c, v) {
   const parts = c.affectedPathways.map((id) => {
     const p = a.pathways.find((x) => x.id === id && x.status !== "not_applicable");
     if (!p) return `<span class="ev-alt off">${esc(s("ev.altNo", { p: s(`kind.${id.split(".")[1]?.split("#")[0] ?? id}`) }))}</span>`;
-    return `<span class="ev-alt on">${esc(pathName(p))}${p.amountPaise ? ` · ${esc(money(p.amountPaise))}` : ""}</span>`;
+    return `<span class="ev-alt on">${esc(pathName(p))} ${esc(p.txnIds.join(", "))}${p.amountPaise ? ` · ${esc(money(p.amountPaise))}` : ""}</span>`;
   });
   return `<span class="ev-alts">${esc(s("ev.ifThis"))} ${parts.join(" ")}</span>`;
+}
+/* Money consequence of each disputed value, computed from the engine, not from copy.
+   Compare a single route. Multiple routes may cover the same debit. */
+function impactDelta(c) {
+  if (c.impacts[0] !== "material" || c.values.length < 2 || c.affectedPathways.length !== 1) return null;
+  const totals = c.values.map((v) => {
+    const a = assess(W.setField(model.facts, c.field, c.txnId, v.value), nowIso());
+    const route = a.pathways.find((p) => p.id === c.affectedPathways[0] && p.status !== "not_applicable");
+    return route?.amountPaise ?? 0;
+  });
+  const delta = Math.max(...totals) - Math.min(...totals);
+  return delta > 0 ? delta : null;
 }
 function contraCard(c, d) {
   const impacts = c.impacts.map((i) => `<span class="ws-impact imp-${i}">${esc(s(`impact.${i}`))}</span>`).join("");
   const affected = [...c.affectedPathways.map((id) => { const p = d.a.pathways.find((x) => x.id === id) ?? { id, kind: id.split(".")[1] ?? id }; return pathName(p); }),
     ...c.affectedDeadlines.map((id) => ctx.trDeadline(d.a.deadlines.find((x) => x.id === id) ?? { id, label: id }))];
+  const delta = impactDelta(c);
   return `<article class="ev-card imp-${c.impacts[0]}"><header><b>${esc(fieldName(c.field))}</b>${c.txnId ? `<span class="mono">${esc(c.txnId)}</span>` : ""}<div class="ws-impacts">${impacts}</div></header>
+    ${c.field === "reportedToBankAt" ? `<p>${esc(s("ev.checkReport"))}</p>` : ""}
     <ul class="ev-values">${c.values.map((v, i) => `<li><span class="ev-val num">${esc(fmtValue(c.field, v.value))}</span>${altOutcome(c, v)}<span class="ev-srcs">${v.sources.map(srcChip).join("")}${v.confirmed ? `<em>${esc(s("ev.confirmed"))}</em>` : ""}</span><button type="button" class="btn ${v.confirmed ? "btn-secondary" : "btn-primary"} ws-mini" data-resolve="${esc(c.key)}" data-value="${i}">${esc(s("ev.use", { v: fmtValue(c.field, v.value) }))}</button></li>`).join("")}</ul>
+    ${delta ? `<p class="ev-delta"><b>${esc(s("ev.delta", { a: money(delta) }))}</b></p>` : ""}
     ${affected.length ? `<p class="ev-affects"><b>${esc(s("ev.affects"))}:</b> ${affected.map(esc).join(" · ")}</p>` : ""}</article>`;
 }
 function pendingView(p, txnOptions) {

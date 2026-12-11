@@ -54,6 +54,22 @@ const isDateOnly = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$
 const isInstantField = (f: FieldKey) => f === "occurredAt" || f === "bankAlertAt" || f === "reportedToBankAt" || f === "reportedToNcrpAt" || f === "bankRespondedAt";
 const isMoneyField = (f: FieldKey) => f === "amountPaise" || f === "recoveredPaise";
 
+/** Human label for a field key. Drafts and exports must never print the raw key. */
+const FIELD_LABELS: Record<FieldKey, [string, string]> = {
+  amountPaise: ["Amount", "राशि"],
+  occurredAt: ["Transaction time", "लेनदेन का समय"],
+  bankAlertAt: ["Bank alert time", "बैंक अलर्ट समय"],
+  reportedToBankAt: ["Reported to bank", "बैंक को रिपोर्ट"],
+  reportedToNcrpAt: ["Reported to 1930", "1930 को रिपोर्ट"],
+  ncrpAckNumber: ["Acknowledgement number", "पावती संख्या"],
+  recoveredPaise: ["Recovered amount", "वापस मिली राशि"],
+  bankRespondedAt: ["Bank replied", "बैंक ने जवाब दिया"],
+};
+export const fieldLabel = (field: FieldKey, lang: "en" | "hi"): string => {
+  const pair = FIELD_LABELS[field];
+  return pair ? (lang === "hi" ? pair[1] : pair[0]) : field;
+};
+
 /** Comparable form. Instants compare to the minute in IST; date-only values compare by date. */
 export function normalize(field: FieldKey, value: unknown): string {
   if (value === null || value === undefined || value === "") return "";
@@ -215,6 +231,31 @@ export interface Contradiction {
   affectedPathways: string[];         // pathway ids whose status/amount differ across candidate values
   affectedDeadlines: string[];
   blocksDocuments: boolean;           // documents must not quote a disputed value
+}
+
+/** Rank missing timestamps by comparing two hypothetical histories. Never update the case. */
+export function prioritizeEvidence(facts: CaseFacts, asOf: string) {
+  const requests: { field: FieldKey; txnId: string | null; diff: AssessmentDiff }[] = [];
+  const end = Date.parse(asOf);
+  const times = facts.transactions.map(t => Date.parse(t.occurredAt)).filter(t => Number.isFinite(t) && t <= end);
+  if (!times.length) return requests;
+
+  function compare(field: FieldKey, txnId: string | null, start: number, stop: number) {
+    if (!(start < stop) || getField(facts, field, txnId)) return;
+    const replay = (time: number) => assess(setField(facts, field, txnId, new Date(time).toISOString()), asOf);
+    const diff = compareAssessments(replay(start), replay(stop));
+    if (diff.pathways.length || diff.deadlines.length) requests.push({ field, txnId, diff });
+  }
+
+  const firstDebit = Math.min(...times);
+  compare("reportedToBankAt", null, firstDebit, end);
+  compare("reportedToNcrpAt", null, firstDebit, end);
+  for (const txn of facts.transactions) {
+    compare("bankAlertAt", txn.id, Date.parse(txn.occurredAt), end);
+  }
+  return requests.sort((a, b) => b.diff.pathways.length - a.diff.pathways.length
+    || b.diff.deadlines.length - a.diff.deadlines.length || a.field.localeCompare(b.field)
+    || (a.txnId ?? "").localeCompare(b.txnId ?? ""));
 }
 
 /** Cross-source comparison of every open candidate against the confirmed facts, ranked by decision impact. */
@@ -741,7 +782,7 @@ export function buildDraft(kind: DraftKind, ctx: DraftContext): Draft {
     `${i + 1}. ${L("Reference", "संदर्भ")} ${t.id} · ${when(t.occurredAt)} · ${money(t.amountPaise)} · ${regimeFor(t) === "R2027" ? L("2027 Directions", "2027 निर्देश") : L("2017 circular", "2017 परिपत्र")}`);
   const total = f.transactions.reduce((s, t) => s + t.amountPaise, 0);
   const recovered = f.recoveredPaise ?? 0;
-  const open = contradictions.map(c => `- ${L("Disputed", "विवादित")}: ${c.field}${c.txnId ? ` (${c.txnId})` : ""} — ${c.values.map(v => isMoneyField(c.field) ? money(Number(v.value)) : String(v.value)).join(" / ")}`);
+  const open = contradictions.map(c => `- ${L("Disputed", "विवादित")}: ${fieldLabel(c.field, hi ? "hi" : "en")}${c.txnId ? ` (${c.txnId})` : ""} — ${c.values.map(v => isMoneyField(c.field) ? money(Number(v.value)) : String(v.value)).join(" / ")}`);
   const missing = a.gaps.filter(g => g.id.startsWith("missing.")).map(g => `- ${g.message}`);
   const header = [
     `${L("Date", "दिनांक")}: ${today}`,

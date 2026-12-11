@@ -177,7 +177,7 @@ const S = {
   "d.when0": ["If you report today", "आज रिपोर्ट करें तो"], "d.when": ["If you report on day {n}", "दिन {n} को रिपोर्ट करें तो"],
   "d.short": ["Day {n}", "दिन {n}"],
   "k.today": ["Today", "आज"],
-  "lk.count": ["{n} of {m} done", "{m} में से {n} हो गए"], "lk.open": ["Card open", "कार्ड खुला है"], "lk.locked": ["Card blocked", "कार्ड बंद"],
+  "lk.count": ["{n} of {m} done", "{m} में से {n} हो गए"], "lk.open": ["Bank confirmation pending", "बैंक की पुष्टि बाकी है"], "lk.locked": ["Marked done by you · confirm with your bank", "आपने पूरा चिह्नित किया · बैंक से पुष्टि करें"],
   "k.full": ["Potential recovery under the rules", "नियमों के तहत वापस मिल सकने वाली राशि"],
   "k.capped": ["Up to {a} less than reporting today", "आज रिपोर्ट करने की तुलना में {a} तक कम"],
   "k.comp": ["Maximum compensation under the rules", "नियमों के तहत अधिकतम मुआवज़ा"],

@@ -53,6 +53,18 @@ def main() -> int:
         check(not page.locator("#wsBottomNav").is_visible(), "no workspace nav on landing")
         check(page.locator(".emergency-strip").is_visible(), "emergency reporting visible")
 
+        comparison = ctx.new_page()
+        comparison.goto(base, wait_until="networkidle")
+        comparison.locator('[data-go="demo-contradiction"]').first.click()
+        check("changes the assessment" in comparison.inner_text("#gapList"), "material dispute shown beside field checks")
+        route = comparison.locator(".ev-card").filter(has=comparison.locator('[data-resolve="case:reportedToBankAt"]'))
+        check("UPI634100219104" in route.inner_text() and "₹6,000" in route.inner_text(), "report time identifies the affected debit and conditional amount")
+        comparison.locator('[data-resolve="case:reportedToBankAt"][data-value="1"]').click()
+        check("before sending your complaint" in comparison.inner_text("#gapList"), "remaining amount dispute still needs confirmation")
+        comparison.locator('[data-resolve]').first.click()
+        check("disputed detail" not in comparison.inner_text("#gapList"), "resolved disputes clear their warning")
+        comparison.close()
+
         # Intake: labelled synthetic sample, suggestions, then the user states a different amount.
         page.click("#toIntake")
         page.click("#loadSynthetic")
@@ -82,6 +94,9 @@ def main() -> int:
 
         # Evidence intelligence: the amount disagreement is shown with its real decision impact.
         page.click('#wsNav [data-module="evidence"]')
+        priority = page.inner_text("#nextEvidence")
+        check("Original bank alert" in priority and "UPI634100218893" in priority and "3 working days" in priority,
+              "missing alert evidence names the affected debit and reporting window")
         card = page.locator(".ev-card").first
         check(card.count() == 1, "contradiction detected between sample and manual amount")
         check("Your options stay the same" in card.inner_text(), "impact classified as no rule change (2017 customer fault)")

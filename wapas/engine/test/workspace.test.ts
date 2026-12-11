@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { assess } from "../src/index.ts";
 import type { CaseFacts } from "../src/types.ts";
 import {
-  newModel, normalize, sameValue, parseEvidenceText, matchTransaction, compareAssessments, findContradictions,
+  prioritizeEvidence, newModel, normalize, sameValue, parseEvidenceText, matchTransaction, compareAssessments, findContradictions,
   resolveContradiction, buildStrategy, nextAction, investigate, addTransaction, removeTransaction, twinFacts,
   buildDraft, verifiedCitations, readiness, storable, toStored, restoreModel, sanityIssues, dayOffset, HISTORY_LIMIT,
   type CaseModel, type Candidate,
@@ -260,6 +260,11 @@ test("appeal drafts: citations respect regime and bank category; disputed facts 
   const complaint = buildDraft("complaint", { model: m27, assessment: a27, contradictions: disputed, lang: "en", today: "2027-01-22" });
   assert.ok(complaint.text.includes("To be confirmed before sending"));
   assert.ok(complaint.text.includes("₹18,500") && complaint.text.includes("₹20,000"));
+  assert.ok(complaint.text.includes("Disputed: Amount (UPIREF2027A1)"), "the disputed line uses a human label");
+  assert.ok(!complaint.text.includes("amountPaise"), "the internal field key never reaches the letter");
+  const hindiDispute = buildDraft("complaint", { model: m27, assessment: a27, contradictions: disputed, lang: "hi", today: "2027-01-22" });
+  assert.ok(hindiDispute.text.includes("विवादित: राशि (UPIREF2027A1)"), "the disputed label is localized");
+  assert.ok(!hindiDispute.text.includes("amountPaise"));
   const hindi = buildDraft("complaint", { model: m27, assessment: a27, contradictions: [], lang: "hi", today: "2027-01-22" });
   assert.ok(hindi.text.includes("शिकायत"));
 });
@@ -408,4 +413,16 @@ test("waiting cost: a fraud that happened seconds ago is still fully recoverable
   assert.equal(w.steps[0].fromDate, "2026-12-08");
   assert.equal(w.steps[0].basis, "zero_liability");
   assert.equal(w.steps[0].backPaise, 2500000);
+});
+
+test("missing report evidence takes priority when a later debit changes route", () => {
+  const facts = meera();
+  facts.transactions.push({ ...facts.transactions[0], id: "later", occurredAt: IST("2026-11-27"), bankAlertAt: IST("2026-11-27") });
+  const before = structuredClone(facts);
+  const [request] = prioritizeEvidence(facts, AS_OF_2026);
+  assert.equal(request.field, "reportedToBankAt");
+  assert.ok(request.diff.pathways.some(p => p.kind === "post_report_reversal"));
+  assert.deepEqual(facts, before);
+  facts.reportedToBankAt = IST("2026-11-27");
+  assert.deepEqual(prioritizeEvidence(facts, AS_OF_2026), []);
 });
