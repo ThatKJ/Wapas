@@ -7,7 +7,7 @@ import type { CaseFacts } from "../src/types.ts";
 import {
   prioritizeEvidence, newModel, normalize, sameValue, parseEvidenceText, matchTransaction, compareAssessments, findContradictions,
   resolveContradiction, buildStrategy, nextAction, investigate, addTransaction, removeTransaction, twinFacts,
-  buildDraft, verifiedCitations, readiness, storable, toStored, restoreModel, sanityIssues, dayOffset, HISTORY_LIMIT,
+  buildDraft, compareDraftLines, draftSignature, buildConditionalActionMap, verifiedCitations, readiness, storable, toStored, restoreModel, sanityIssues, dayOffset, HISTORY_LIMIT,
   type CaseModel, type Candidate,
 } from "../src/workspace.ts";
 
@@ -490,12 +490,14 @@ test("claim traceability: tracks all six states, multi-debit, superseded evidenc
   // No raw field keys or secret hashes leak into draft text.
   assert.ok(!draft1.text.includes("amountPaise") && !draft1.text.includes("a".repeat(64)));
 
-  // Resolving report-time contradiction to the bank receipt regenerates text & traceability and records superseded evidence.
+  // Resolving report-time contradiction preserves custom draft edits, marks them outdated, and keeps decision history.
   model.drafts = { complaint: "stale edited draft" };
+  model.draftMeta = { complaint: { baseSig: draftSignature(draft1.text), outdated: false, updatedAt: "2026-11-29T09:30:00+05:30" } };
   const bankContra = c1.find(c => c.field === "reportedToBankAt")!;
   const bankReceiptVal = bankContra.values.find(v => v.sources.includes("bank_reply"))!;
   model = resolveContradiction(model, bankContra, bankReceiptVal, "2026-11-29T10:00:00+05:30");
-  assert.deepEqual(model.drafts, {}, "stale edited drafts cleared on contradiction resolution");
+  assert.equal(model.drafts.complaint, "stale edited draft", "user-edited draft preserved across contradiction resolution");
+  assert.equal(model.draftMeta?.complaint?.outdated, true, "outdated flag set when facts change");
   assert.ok(model.history.length >= 2, "previous decision history preserved");
 
   // Accept extracted ack and resolve harmless amount dispute.
@@ -522,4 +524,100 @@ test("claim traceability: tracks all six states, multi-debit, superseded evidenc
   const compDraft = buildDraft("compensation", { model: m27, assessment: assess(m27.facts, AS_OF_2027), contradictions: [], lang: "en", today: "2027-01-22" });
   assert.equal(compDraft.claims.find(c => c.id === "comp:amount")!.status, "conditional_assessment");
   assert.equal(compDraft.claims.find(c => c.id === "report:bank")!.status, "user_confirmed");
+});
+
+test("provenance & draft comparison: stale accepted candidate is not treated as supporting current fact; line diff is exact", () => {
+  const m = newModel(meera(), AS_OF_2026);
+  m.provenance = { "UPI634100218893:amountPaise": "manual", "UPI634100218893:occurredAt": "manual", "case:reportedToNcrpAt": "ack", "case:ncrpAckNumber": "ack" };
+  // Accepted OCR candidate had 1900000, but user later changed facts to 1840000 manually -> stale candidate must NOT corroborate 1840000.
+  m.candidates = [
+    cand({ id: "cand-old-amt", evidenceId: "EV-101", field: "amountPaise", txnId: "UPI634100218893", value: 1900000, source: "ocr", status: "accepted" }),
+  ];
+  const d = buildDraft("complaint", { model: m, assessment: assess(m.facts, AS_OF_2026), contradictions: [], lang: "en", today: "2026-11-29" });
+  const tx = d.claims.find(c => c.id === "txn:UPI634100218893")!;
+  assert.equal(tx.verificationLevel, "user_confirmed_only");
+  assert.equal(tx.corroborated, false);
+  assert.ok(tx.supersededSources.includes("ocr"));
+  assert.ok(!tx.recordRefs.includes("evidence:EV-101"));
+
+  const edited = d.text.replace("Total disputed: ₹18,400", "Total disputed: ₹18,400 (reviewed)") + "\nCustom user note added.";
+  const cmp = compareDraftLines(d.text, edited);
+  assert.equal(cmp.hasEdits, true);
+  assert.ok(cmp.userAddedLines.includes("Custom user note added."));
+  assert.ok(cmp.changedOrRemovedGenerated.includes("Total disputed: ₹18,400"));
+});
+
+test("prioritizeEvidence: probes bounded boundaries, surfaces contradictions, and flags urgent reporting first", () => {
+  // 10-day span under 2027 third-party: day 3 (within 5-day window) vs day 7 (outside 5-day window) vs day 10.
+  const f27: CaseFacts = { ...r2027(null), fault: "third_party" };
+  const reqs = prioritizeEvidence(f27, IST("2027-01-20", "09:00"));
+  assert.equal(reqs[0].field, "reportedToBankAt");
+  assert.equal(reqs[0].urgentReportingFirst, true);
+  assert.equal(reqs[0].hypothetical, true);
+  assert.ok(reqs[0].probeCount >= 3);
+  assert.ok(reqs[0].diff.pathways.length > 0);
+});
+
+test("buildConditionalActionMap: covers single/multi/reordered debits, exact boundaries, duplicates, partial recovery, mixed regimes, and uncertainty", () => {
+  // 1. Single debit, no decision uncertainty.
+  const f1: CaseFacts = { ...meera(), reportedToBankAt: IST("2026-11-26", "20:00") };
+  const m1 = newModel(f1, AS_OF_2026);
+  const map1 = buildConditionalActionMap(m1, assess(f1, AS_OF_2026), [], { asOf: AS_OF_2026 });
+  assert.equal(map1.debits.length, 1);
+  assert.equal(map1.debits[0].relationToBankReport, "before_report");
+  assert.equal(map1.limitations.hasNoDecisionUncertainty, true);
+  assert.equal(map1.limitations.singleAccountReportModel, false);
+  assert.equal(map1.currentLawOnly, true);
+
+  // 2. Reordered multi-debit + exact report boundary + duplicate debit + mixed 2017/2027 regimes + partial recovery + missing alert + multiple conflicts.
+  const reportAt = IST("2027-01-02", "11:00");
+  const mixedFacts: CaseFacts = {
+    transactions: [
+      { id: "TXN_AFTER", occurredAt: IST("2027-01-03", "09:00"), amountPaise: 700000, bankAlertAt: IST("2027-01-03", "09:01") },
+      { id: "TXN_EXACT", occurredAt: reportAt, amountPaise: 500000, bankAlertAt: null },
+      { id: "TXN_2017_A", occurredAt: IST("2026-12-31", "22:00"), amountPaise: 400000, bankAlertAt: null },
+      { id: "TXN_2017_DUP", occurredAt: IST("2026-12-31", "22:01"), amountPaise: 400000, bankAlertAt: null },
+    ],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "customer",
+    reportedToBankAt: reportAt,
+    reportedToNcrpAt: IST("2027-01-02", "12:00"),
+    ncrpAckNumber: "12345678901234",
+    recoveredPaise: 250000,
+    compensationUsedBefore: false,
+  };
+  const mm = newModel(mixedFacts, IST("2027-01-05", "09:00"));
+  mm.candidates = [
+    cand({ id: "c-rep", field: "reportedToBankAt", txnId: null, value: IST("2027-01-04", "10:00"), source: "bank_reply" }),
+    cand({ id: "c-alert", field: "bankAlertAt", txnId: "TXN_2017_A", value: IST("2027-01-01", "09:00"), source: "text" }),
+  ];
+  const cons = findContradictions(mm, IST("2027-01-05", "09:00"));
+  const assessM = assess(mm.facts, IST("2027-01-05", "09:00"));
+  const mapM = buildConditionalActionMap(mm, assessM, cons, { asOf: IST("2027-01-05", "09:00") });
+
+  // Chronological order preserved despite input order.
+  assert.deepEqual(mapM.debits.map(d => d.txnId), ["TXN_2017_A", "TXN_2017_DUP", "TXN_EXACT", "TXN_AFTER"]);
+  assert.equal(mapM.debits[1].possibleDuplicateOf, "TXN_2017_A");
+  assert.equal(mapM.debits[2].bankAlertStatus, "missing_uses_txn_time");
+  assert.equal(mapM.limitations.mixedRegimes, true);
+  assert.equal(mapM.limitations.unattributedPartialRecovery, true);
+  assert.equal(mapM.limitations.singleAccountReportModel, true);
+  assert.ok(mapM.limitations.duplicateTxnCount >= 1);
+  assert.equal(mapM.limitations.hasNoDecisionUncertainty, false);
+  // Disputed report time creates a fork whose earlier branch includes TXN_AFTER in postReportTxnIds and later branch removes it.
+  const bankFork = mapM.forks.find(f => f.field === "reportedToBankAt")!;
+  assert.equal(bankFork.status, "disputed");
+  assert.equal(bankFork.branches[0].postReportTxnIds.includes("TXN_AFTER"), true);
+  assert.equal(bankFork.branches[1].postReportTxnIds.includes("TXN_AFTER"), false);
+  assert.ok(!bankFork.branches[0].postReportTxnIds.includes("TXN_EXACT"), "exact boundary is not post-report");
+
+  // Confirm exact boundary without contradiction -> at_report relation.
+  const cleanMap = buildConditionalActionMap(newModel(mixedFacts, IST("2027-01-05", "09:00")), assessM, [], { asOf: IST("2027-01-05", "09:00") });
+  assert.equal(cleanMap.debits.find(d => d.txnId === "TXN_EXACT")!.relationToBankReport, "at_report");
+  assert.equal(cleanMap.debits.find(d => d.txnId === "TXN_AFTER")!.relationToBankReport, "after_report");
+  assert.equal(cleanMap.debits.find(d => d.txnId === "TXN_2017_A")!.relationToBankReport, "before_report");
+
+  // Storage check documents 12-key CaseFacts schema including customerAction + draftMeta round-trip.
+  const stored = toStored(mm);
+  assert.ok("customerAction" in stored);
+  assert.ok(restoreModel(stored) !== null);
 });

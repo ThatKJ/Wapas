@@ -229,12 +229,19 @@ const S = {
   "ap.reason.needs_rejection": ["Not yet appropriate — use this after the bank rejects the complaint.", "अभी उचित नहीं — बैंक के अस्वीकार करने के बाद उपयोग करें।"],
   "ap.reason.after_bank_reply": ["Not yet appropriate — after the bank replies unfavourably or its deadline passes.", "अभी उचित नहीं — बैंक के प्रतिकूल जवाब या समय सीमा बीतने के बाद।"],
   "ap.edited": ["Edited by you", "आपके द्वारा संपादित"], "ap.regenerate": ["Rebuild from facts", "तथ्यों से दोबारा बनाएँ"],
+  "ap.outdated": ["Facts changed since you edited this letter. Your wording is preserved below — compare it with the updated generated draft or rebuild.", "आपके संपादन के बाद तथ्य बदले हैं। आपका पाठ नीचे सुरक्षित है — नए मसौदे से तुलना करें या दोबारा बनाएँ।"],
+  "ap.compareOpen": ["Compare with updated generated draft", "नए मसौदे से तुलना करें"],
+  "ap.compareHide": ["Hide generated draft", "नया मसौदा छिपाएँ"],
+  "ap.keepEdits": ["Keep my wording", "मेरा पाठ रखें"],
+  "ap.lineDiff": ["Generated lines kept: {kept} · changed/removed: {changed} · added by you: {added}", "मूल पंक्तियाँ रखीं: {kept} · बदली/हटाईं: {changed} · आपकी जोड़ीं: {added}"],
+  "ap.editedNotice": ["You edited this letter. The checks below verify the generated key facts and requests — not your custom additions.", "आपने यह पत्र संपादित किया है। नीचे दी जाँच आपके पुष्ट किए मुख्य तथ्यों और अनुरोधों की है — आपके जोड़े गए वाक्यों की नहीं।"],
+  "ap.editedStmt": ["This generated wording was edited or removed in your letter above.", "ऊपर आपके पत्र में यह मूल वाक्य बदला या हटाया गया है।"],
   "ap.copy": ["Copy", "कॉपी करें"], "ap.copied": ["Copied", "कॉपी हो गया"], "ap.download": ["Download .txt", ".txt डाउनलोड करें"],
   "ap.print": ["Print / PDF", "प्रिंट / PDF"], "ap.sent": ["I sent this", "मैंने यह भेज दिया"], "ap.sentDone": ["Marked as sent", "भेजा गया चिह्नित"],
   "ap.disputedWarn": ["Disputed facts are listed under “To be confirmed”. Resolve them before sending.", "विवादित तथ्य “भेजने से पहले पुष्टि करें” में सूचीबद्ध हैं। भेजने से पहले उन्हें हल करें।"],
   "ap.cites": ["Rule sources used", "उपयोग किए नियम स्रोत"],
-  "cl.title": ["Check each statement before you send", "भेजने से पहले हर बात की जाँच करें"],
-  "cl.lede": ["Each key point in this draft links back to where it came from, whether it is confirmed, and what still needs checking.", "इस मसौदे का हर मुख्य बिंदु बताता है कि जानकारी कहाँ से आई, पुष्टि हुई या नहीं, और क्या जाँचना बाकी है।"],
+  "cl.title": ["Key facts & requests from your confirmed case", "आपके पुष्ट केस के मुख्य तथ्य और अनुरोध"],
+  "cl.lede": ["Each card links a generated point to its source records, confirmation state, and what to check before sending.", "हर कार्ड एक मुख्य बिंदु को उसके रिकॉर्ड, पुष्टि स्थिति और भेजने से पहले की जाँच से जोड़ता है।"],
   "cl.summary": ["{c} confirmed · {n} to check", "{c} पुष्ट · {n} जाँचने हैं"],
   "cl.kind.factual": ["Fact you reported", "आपका बताया तथ्य"],
   "cl.kind.conditional": ["Rule estimate", "नियम आकलन"],
@@ -245,7 +252,10 @@ const S = {
   "cl.st.disputed": ["Disputed — fix before sending", "विवादित — भेजने से पहले सुलझाएँ"],
   "cl.st.missing_evidence": ["Missing record", "दस्तावेज़ बाकी"],
   "cl.st.conditional_assessment": ["Depends on rules & bank review", "नियमों और बैंक जाँच पर निर्भर"],
-  "cl.stmt": ["Draft wording", "मसौदे का वाक्य"],
+  "cl.ver.corroborated": ["Corroborated by record", "रिकॉर्ड से पुष्ट"],
+  "cl.ver.user_confirmed_only": ["Confirmed by you (no external receipt)", "आपकी पुष्टि (बिना बाहरी रसीद)"],
+  "cl.refs": ["Record IDs", "रिकॉर्ड संदर्भ"],
+  "cl.stmt": ["Generated wording", "मूल मसौदे का वाक्य"],
   "cl.why": ["Why this appears", "यह क्यों शामिल है"],
   "cl.sources": ["Supporting records", "सहायक रिकॉर्ड"],
   "cl.prov": ["Origin", "स्रोत"],
@@ -268,6 +278,23 @@ const S = {
   "cl.src.mixed": ["Multiple sources", "कई स्रोत"],
   "cl.src.unrecorded": ["Origin not recorded", "स्रोत दर्ज नहीं"],
   "cl.src.none": ["Rule-based check", "नियम-आधारित जाँच"],
+  "map.title": ["How your payments connect", "आपके भुगतान कैसे जुड़े हैं"],
+  "map.lede": ["Shows which payments occurred before or after you notified the bank, which steps depend on unresolved facts, and what changes once confirmed.", "दिखाता है कि कौन से भुगतान बैंक को बताने से पहले या बाद में हुए, कौन से कदम अनसुलझे तथ्यों पर निर्भर हैं, और पुष्टि के बाद क्या बदलता है।"],
+  "map.rel.before_report": ["Before bank report", "बैंक रिपोर्ट से पहले"],
+  "map.rel.at_report": ["At bank report time", "बैंक रिपोर्ट के समय"],
+  "map.rel.after_report": ["After bank report", "बैंक रिपोर्ट के बाद"],
+  "map.rel.unreported": ["Bank not reported yet", "बैंक को अभी रिपोर्ट नहीं"],
+  "map.rel.disputed_report": ["Depends on disputed report time", "विवादित रिपोर्ट समय पर निर्भर"],
+  "map.alert.recorded": ["Alert SMS time recorded", "अलर्ट SMS समय दर्ज"],
+  "map.alert.missing_uses_txn_time": ["No alert SMS time — uses debit time", "अलर्ट SMS नहीं — कटौती समय से गणना"],
+  "map.alert.disputed": ["Alert SMS time disputed", "अलर्ट SMS समय विवादित"],
+  "map.forkDisputed": ["Disputed fact affecting {n} payment(s)", "{n} भुगतान प्रभावित करने वाला विवादित तथ्य"],
+  "map.forkMissing": ["Missing record affecting {n} payment(s) (hypothetical check)", "{n} भुगतान प्रभावित करने वाला छूटा रिकॉर्ड (अनुमानित जाँच)"],
+  "map.limitRecovery": ["Partial recovery of {a} applies across the whole case and cannot be assigned to one debit alone.", "{a} की आंशिक वापसी पूरे केस पर लागू है और किसी एक कटौती से अलग नहीं जोड़ी जा सकती।"],
+  "map.limitMixed": ["Payments span pre-2027 and 2027 rules. Each debit is assessed separately and caps are never combined.", "भुगतान 2027 से पहले और 2027 नियमों के बीच हैं। हर कटौती अलग आँकी जाती है और सीमाएँ कभी जोड़ी नहीं जातीं।"],
+  "map.limitSingleReport": ["This tool records one bank-report time and one 1930-report time per case. If payments came from different accounts or reports, track each account separately.", "यह टूल प्रति केस एक बैंक-रिपोर्ट समय और एक 1930-रिपोर्ट समय रखता है। यदि भुगतान अलग खातों या अलग रिपोर्ट से हैं, तो प्रत्येक खाता अलग रखें।"],
+  "map.stTitle": ["How steps connect across your payments", "भुगतानों के बीच आपके कदम कैसे जुड़ते हैं"],
+  "map.stLede": ["Shows which payments share a reporting event or depend on resolving one record first.", "दिखाता है कि कौन से भुगतान एक ही रिपोर्ट पर निर्भर हैं या पहले एक रिकॉर्ड सुलझाने की प्रतीक्षा करते हैं।"],
   "dlm.title": ["Important dates", "ज़रूरी तारीख़ें"],
   "dlm.lede": ["Every date comes from the engine. Approximate dates may move with bank holidays.", "हर तारीख़ इंजन से आती है। अनुमानित तारीख़ें बैंक छुट्टियों से बदल सकती हैं।"],
   "dlm.ics": ["Add to calendar (.ics)", "कैलेंडर में जोड़ें (.ics)"],
@@ -410,7 +437,8 @@ function derived() {
   const inv = W.investigate(model, a);
   const ready = W.readiness(model, a, contradictions);
   const disputedPaths = new Set(contradictions.filter((c) => c.impacts[0] !== "none").flatMap((c) => c.affectedPathways));
-  return { asOf, a, contradictions, reply, strategy, inv, ready, disputedPaths };
+  const actionMap = W.buildConditionalActionMap(model, a, contradictions, { bankReplyClass: reply?.cls ?? null, asOf });
+  return { asOf, a, contradictions, reply, strategy, inv, ready, disputedPaths, actionMap };
 }
 
 /* ───────────── persistence ───────────── */
@@ -488,10 +516,9 @@ export async function openShared(caseId, token, scope) {
   open();
 }
 
-/* Apply a confirmed-fact change: history entry, re-render, persist. */
+/* Apply a confirmed-fact change: history entry, re-render, persist (preserves custom drafts and flags them outdated). */
 function commit(facts, reason, detail) {
-  const next = Object.keys(model.drafts).length ? { ...model, drafts: {} } : model;
-  model = W.recordChange(next, facts, nowIso(), reason, detail);
+  model = W.recordChange(model, facts, nowIso(), reason, detail);
   selectedVersion = null;
   render();
   persist();
@@ -1066,11 +1093,16 @@ function renderTwin(panel, d) {
 
 /* ───────────── evidence ───────────── */
 function renderEvidence(panel, d) {
-  const [priority] = W.prioritizeEvidence(model.facts, d.asOf);
+  const [priority] = W.prioritizeEvidence(model.facts, d.asOf, d.contradictions);
   const documents = {
     reportedToBankAt: ["Bank complaint acknowledgement", "बैंक की शिकायत पावती"],
     reportedToNcrpAt: ["1930 or NCRP acknowledgement", "1930 या NCRP की पावती"],
     bankAlertAt: ["Original bank alert (SMS or email)", "बैंक का मूल अलर्ट (SMS या ईमेल)"],
+    amountPaise: ["Payment amount record (SMS or statement)", "भुगतान राशि रिकॉर्ड (SMS या स्टेटमेंट)"],
+    occurredAt: ["Transaction timestamp (SMS or statement)", "लेनदेन का समय (SMS या स्टेटमेंट)"],
+    ncrpAckNumber: ["14-digit acknowledgement number", "14 अंकों की पावती संख्या"],
+    recoveredPaise: ["Refund credit entry", "वापसी क्रेडिट प्रविष्टि"],
+    bankRespondedAt: ["Bank reply message", "बैंक का जवाब"],
   };
   const issues = W.sanityIssues(model.facts, d.asOf);
   const conflicts = d.a.gaps.filter((g) => g.id.startsWith("conflict.") || g.id.startsWith("invalid."));
@@ -1099,8 +1131,9 @@ function renderEvidence(panel, d) {
       ${contra.length ? `<div class="ev-contra">${contra.map((c) => contraCard(c, d)).join("")}</div>` : `<p class="ws-okline">✓ ${esc(s("ev.noContradictions"))}</p>`}
     </section>
     ${priority ? `<section class="ws-block" id="nextEvidence"><h2>${lang() === "hi" ? "पहले कौन सा सबूत जाँचें" : "Which evidence to check first"}</h2>
-      <b>${esc(documents[priority.field][lang() === "hi" ? 1 : 0])} ${esc(priority.txnId ?? "")}</b>
-      <p>${lang() === "hi" ? "इसका समय बदलने पर संभावित रास्ता या समय सीमा बदल सकती है।" : "An earlier or later time on this record could change your route or deadline."}
+      ${priority.urgentReportingFirst ? `<p class="notice notice-amber">${esc(lang() === "hi" ? "पहले 1930 पर कॉल करें और बैंक को रिपोर्ट करें। फिर यह रिकॉर्ड जाँचें:" : "Call 1930 and report to your bank first. Then check this record:")}</p>` : ""}
+      <b>${esc((documents[priority.field] ?? [fieldName(priority.field), fieldName(priority.field)])[lang() === "hi" ? 1 : 0])} ${esc(priority.txnId ?? "")}</b>
+      <p>${lang() === "hi" ? (priority.kind === "contradiction" ? "इस विवाद को सुलझाने पर रास्ता या समय सीमा बदल सकती है।" : "अनुमानित समय बदलने पर संभावित रास्ता या समय सीमा बदल सकती है।") : (priority.kind === "contradiction" ? "Resolving this conflict changes your route or deadline." : "Checking earlier vs later hypothetical timestamps could change your route or deadline.")}
       ${esc([...new Set([...priority.diff.pathways.map(p => pathName(p)), ...priority.diff.deadlines.map(d => ctx.trDeadline(d))])].join(" · "))}</p>
       <small>${lang() === "hi" ? "रिपोर्ट अभी करें। दस्तावेज़ का इंतज़ार न करें।" : "Report immediately. You can check the record afterwards."}</small></section>` : ""}
     <div class="ws-split">
@@ -1327,6 +1360,37 @@ function wireShield(panel) {
 /* ───────────── transactions ───────────── */
 let editing = null;
 let txError = null;
+function conditionalMapHtml(map, compact = false) {
+  if (!map || (!map.debits.length && !map.forks.length)) return "";
+  const limits = [];
+  if (map.limitations.unattributedPartialRecovery) limits.push(s("map.limitRecovery", { a: money(model.facts.recoveredPaise ?? 0) }));
+  if (map.limitations.mixedRegimes) limits.push(s("map.limitMixed"));
+  if (map.limitations.singleAccountReportModel) limits.push(s("map.limitSingleReport"));
+  const debitCards = map.debits.map((e) => {
+    const acts = e.applicableActionIds.slice(0, 4).map((id) => {
+      const a = derivedActionList.find((x) => x.id === id) ?? { id, params: {} };
+      return `<span class="chip">${esc(actionTitle(a))}</span>`;
+    }).join("");
+    const paths = compact ? "" : e.applicablePathways.map((p) => `<span class="tx-path">${esc(s(`kind.${p.kind}`))} ${statusChip(p.status)}${p.amountPaise !== undefined ? ` <b>${esc(money(p.amountPaise))}</b>` : ""}</span>`).join("");
+    const dls = compact || !e.relevantDeadlines.length ? "" : `<div class="map-dls">${e.relevantDeadlines.slice(0, 2).map((dl) => `<span class="ws-due">${esc(ctx.trDeadline(dl))}: ${esc(fmtDate(dl.dueDate))}</span>`).join("")}</div>`;
+    return `<li class="map-debit">
+      <div class="map-debit-top"><b class="mono">${esc(e.txnId)}</b><span class="num">${esc(money(e.amountPaise))}</span><span class="ws-status map-rel-${esc(e.relationToBankReport)}">${esc(s(`map.rel.${e.relationToBankReport}`))}</span>${compact ? "" : `<span class="chip">${esc(s(`map.alert.${e.bankAlertStatus}`))}</span>`}</div>
+      ${paths ? `<div class="tx-paths">${paths}</div>` : ""}
+      ${acts ? `<div class="map-acts">${acts}</div>` : ""}
+      ${dls}
+    </li>`;
+  }).join("");
+  const forkCards = map.forks.map((fk) => `<div class="map-fork">
+    <div class="map-fork-head"><b>${esc(fieldName(fk.field))}</b><span>${esc(s(fk.status === "disputed" ? "map.forkDisputed" : "map.forkMissing", { n: fk.affectedTxnIds.length }))}</span><button type="button" class="ws-link" data-goto="${fk.status === "disputed" ? "evidence" : "overview"}">${esc(s(fk.status === "disputed" ? "cl.fix.evidence" : "cl.fix.overview"))} →</button></div>
+    <ul class="map-branches">${fk.branches.map((b) => `<li><b>${esc(b.value)}</b>${b.hypothetical ? ` <span class="chip">${esc(lang() === "hi" ? "अनुमानित" : "Hypothetical")}</span>` : ""}${b.postReportTxnIds.length ? ` · ${esc(lang() === "hi" ? "रिपोर्ट के बाद:" : "After report:")} <span class="mono">${esc(b.postReportTxnIds.join(", "))}</span>` : ""}</li>`).join("")}</ul>
+  </div>`).join("");
+  return `<section class="ws-block map-block" id="${compact ? "stConditionalMap" : "txConditionalMap"}">
+    <div class="ws-block-head"><h2>${esc(s(compact ? "map.stTitle" : "map.title"))}</h2><p class="hint">${esc(s(compact ? "map.stLede" : "map.lede"))}</p></div>
+    <ul class="map-debits">${debitCards}</ul>
+    ${forkCards ? `<div class="map-forks">${forkCards}</div>` : ""}
+    ${limits.length ? `<ul class="map-limits">${limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+  </section>`;
+}
 function renderTransactions(panel, d) {
   const inv = d.inv;
   const rows = inv.rows.map((r, i) => {
@@ -1349,6 +1413,7 @@ function renderTransactions(panel, d) {
     <dl class="ws-ledger wide-ledger"><div><dt>${esc(s("money.total"))}</dt><dd>${esc(money(inv.totalPaise))}</dd></div><div><dt>${esc(s("money.recovered"))}</dt><dd>${esc(money(inv.recoveredPaise))}</dd></div><div><dt>${esc(s("money.outstanding"))}</dt><dd>${esc(money(inv.outstandingPaise))}</dd></div><div><dt>${esc(s("tx.groups"))}</dt><dd>${inv.groups.map((g) => `${esc(g.name)} · ${esc(money(g.totalPaise))}`).join("<br>")}</dd></div></dl>
     ${inv.regimes.length > 1 ? `<p class="notice notice-amber">${esc(s("tx.mixed"))}</p>` : ""}
     <section class="ws-block"><div class="ws-block-head"><h2>${esc(s("tx.sequence"))}</h2></div><ol class="tx-list">${rows}</ol></section>
+    ${conditionalMapHtml(d.actionMap, false)}
     <div class="ws-split">
       <section class="ws-block"><div class="ws-block-head"><h2>${esc(s("tx.add"))}</h2></div>
         <div class="ws-form"><label class="form-field"><span>${esc(s("tx.ref"))}</span><input id="nRef" autocomplete="off"></label>
@@ -1396,12 +1461,16 @@ function renderTransactions(panel, d) {
     model = { ...model, provenance: { ...model.provenance, "case:recoveredPaise": "manual" } };
     commit({ ...model.facts, recoveredPaise: paise }, "refund_recorded");
   });
+  wireActions(panel);
+  $$("[data-goto]", panel).forEach((b) => b.addEventListener("click", () => go(b.dataset.goto)));
 }
 
 /* ───────────── strategy ───────────── */
 function renderStrategy(panel, d) {
   const lanes = W.ACTION_ORDER.map((cls) => ({ cls, items: d.strategy.filter((a) => a.cls === cls) })).filter((l) => l.items.length);
+  const showMap = d.actionMap && (d.actionMap.debits.length > 1 || d.actionMap.forks.length > 0);
   panel.innerHTML = moduleHead(s("st.title"), s("st.lede")) +
+    (showMap ? conditionalMapHtml(d.actionMap, true) : "") +
     `<div class="st-lanes">${lanes.map((l) => `<section class="st-lane lane-${l.cls}" aria-label="${esc(s(`cls.${l.cls}`))}"><h3><span class="st-dot" aria-hidden="true"></span>${esc(s(`cls.${l.cls}`))}<small>${l.items.length}</small></h3>${l.items.map((a) => actionCard(a)).join("")}</section>`).join("")}</div>`;
   wireActions(panel);
 }
@@ -1482,26 +1551,33 @@ function future2027(a) {
   const fa = assess(tw.facts, tw.asOf);
   return W.compensationClaim(fa) ? { facts: tw.facts, asOf: tw.asOf, a: fa, years: tw.shiftedYears } : null;
 }
+let showDraftCompare = false;
 function claimSrcLabel(src) { return s(`cl.src.${src}`); }
-function claimCardHtml(cl) {
+function claimCardHtml(cl, lineDiff = null) {
   const txnBadge = cl.txnIds.length ? `<span class="mono ap-claim-ref">${esc(cl.txnIds.join(", "))}</span>` : "";
   const srcs = cl.sources.length ? cl.sources.map((x) => `<span class="ws-src">${esc(claimSrcLabel(x))}</span>`).join("") : `<span class="hint">${esc(s("cl.none"))}</span>`;
+  const verChip = cl.verificationLevel === "corroborated" || cl.verificationLevel === "user_confirmed_only"
+    ? `<span class="chip">${esc(s(`cl.ver.${cl.verificationLevel}`))}</span>` : "";
+  const refs = cl.recordRefs?.length ? `<p class="ap-claim-meta"><b>${esc(s("cl.refs"))}:</b> <span class="mono">${esc(cl.recordRefs.join(", "))}</span></p>` : "";
   const superseded = cl.supersededSources.length
     ? `<p class="ap-claim-meta"><b>${esc(s("cl.superseded"))}:</b> ${cl.supersededSources.map((x) => esc(claimSrcLabel(x))).join(", ")}</p>` : "";
   const conflicts = cl.conflicts.length
     ? `<div class="ap-claim-conflict"><b>${esc(s("cl.conflicts"))}:</b> ${cl.conflicts.map((c) => `${esc(fieldName(c.field))} (${c.values.map(esc).join(" / ")})`).join(" · ")}</div>` : "";
   const cite = cl.cite ? `<small class="ws-cite">${esc(cl.cite)}</small>` : "";
   const fileNote = cl.fileNote ? `<p class="hint">${esc(cl.fileNote)}</p>` : "";
+  const authNote = cl.authenticityNote ? `<p class="hint">${esc(cl.authenticityNote)}</p>` : "";
+  const editedChanged = lineDiff?.hasEdits && cl.statement && !lineDiff.unchangedGenerated.includes(cl.statement.trim());
   return `<details class="ap-claim claim-${esc(cl.status)}" data-claim-id="${esc(cl.id)}" data-claim-status="${esc(cl.status)}">
     <summary class="ap-claim-sum">
       <div class="ap-claim-head"><b>${esc(cl.factLabel)}</b>${txnBadge}<span class="ap-claim-val num">${esc(cl.value)}</span></div>
       <div class="ap-claim-chips"><span class="chip">${esc(s(`cl.kind.${cl.kind}`))}</span><span class="ws-status cl-st-${esc(cl.status)}">${esc(s(`cl.st.${cl.status}`))}</span></div>
     </summary>
     <div class="ap-claim-body">
+      ${editedChanged ? `<p class="notice notice-amber">${esc(s("ap.editedStmt"))}</p>` : ""}
       <p class="ap-claim-stmt"><b>${esc(s("cl.stmt"))}:</b> ${esc(cl.statement)}</p>
       <p><b>${esc(s("cl.why"))}:</b> ${esc(cl.why)}</p>
-      <div class="ap-claim-srcs"><b>${esc(s("cl.sources"))}:</b> ${srcs} <span class="hint">(${esc(s("cl.prov"))}: ${esc(claimSrcLabel(cl.provenance))})</span></div>
-      ${superseded}${conflicts}${fileNote}
+      <div class="ap-claim-srcs"><b>${esc(s("cl.sources"))}:</b> ${srcs} ${verChip} <span class="hint">(${esc(s("cl.prov"))}: ${esc(claimSrcLabel(cl.provenance))})</span></div>
+      ${refs}${superseded}${conflicts}${fileNote}${authNote}
       <p><b>${esc(s("cl.check"))}:</b> ${esc(cl.correctionHint)}</p>
       ${cite}
       ${cl.fixModule ? `<div class="ap-claim-act"><button type="button" class="btn btn-quiet ws-mini" data-fix-module="${esc(cl.fixModule)}">${esc(s(`cl.fix.${cl.fixModule}`))}</button></div>` : ""}
@@ -1515,6 +1591,10 @@ function renderAppeals(panel, d) {
     ? W.buildDraft("compensation", { model: { ...model, facts: fut.facts }, assessment: fut.a, contradictions: [], lang: lang(), today: today() })
     : W.buildDraft(draftKind, { model, assessment: d.a, contradictions: d.contradictions, lang: lang(), today: today(), bankReply: d.reply });
   const edited = model.drafts[draftKind];
+  const meta = model.draftMeta?.[draftKind];
+  const genSig = W.draftSignature(draft.text);
+  const isOutdated = edited !== undefined && (meta?.outdated === true || (meta?.baseSig ? meta.baseSig !== genSig : edited !== draft.text));
+  const lineDiff = edited !== undefined ? W.compareDraftLines(draft.text, edited) : null;
   const text = edited ?? draft.text;
   const claims = draft.claims ?? [];
   const confirmedCount = claims.filter((c) => c.status === "user_confirmed").length;
@@ -1525,12 +1605,16 @@ function renderAppeals(panel, d) {
     <div class="ap-layout">
       <div class="ap-doc"><div class="ap-status ${draft.appropriate && !whatIf ? "ok" : "wait"}">${esc(whatIf ? s("ap.whatIfTag") : draft.appropriate ? s("ap.ready") : s(`ap.reason.${draft.reason}`))}${edited !== undefined ? ` · <em>${esc(s("ap.edited"))}</em>` : ""}</div>
         ${whatIf ? `<p class="notice notice-whatif"><span class="whatif-tag">${esc(s("ap.whatIfTag"))}</span><br>${esc(s("ap.whatIf"))}</p>` : ""}
+        ${isOutdated ? `<div class="notice notice-amber ap-outdated" id="apOutdated"><p>${esc(s("ap.outdated"))}</p><div class="buttons"><button type="button" class="btn btn-secondary ws-mini" id="apCompareBtn" data-safe="1">${esc(s(showDraftCompare ? "ap.compareHide" : "ap.compareOpen"))}</button><button type="button" class="btn btn-quiet ws-mini" id="apKeepEdits">${esc(s("ap.keepEdits"))}</button></div></div>` : ""}
+        ${edited !== undefined && !isOutdated ? `<div class="ap-edit-bar"><span class="hint">${esc(s("ap.lineDiff", { kept: lineDiff.unchangedGenerated.length, changed: lineDiff.changedOrRemovedGenerated.length, added: lineDiff.userAddedLines.length }))}</span><button type="button" class="btn btn-quiet ws-mini" id="apCompareBtn" data-safe="1">${esc(s(showDraftCompare ? "ap.compareHide" : "ap.compareOpen"))}</button></div>` : ""}
+        ${showDraftCompare && edited !== undefined ? `<div class="ap-compare" id="apCompareBox"><p class="hint">${esc(s("ap.lineDiff", { kept: lineDiff.unchangedGenerated.length, changed: lineDiff.changedOrRemovedGenerated.length, added: lineDiff.userAddedLines.length }))}</p><pre class="ap-compare-text">${esc(draft.text)}</pre></div>` : ""}
         ${d.contradictions.length ? `<p class="notice notice-amber">${esc(s("ap.disputedWarn"))}</p>` : ""}
         <label class="sr-only" for="draftText">${esc(s(`ap.${draftKind}`))}</label>
         <textarea id="draftText" class="ap-text" rows="24" spellcheck="true">${esc(text)}</textarea>
         <section class="ws-block ap-claims" id="claimTraceability" aria-labelledby="claimsTitle">
           <div class="ws-block-head"><h3 id="claimsTitle">${esc(s("cl.title"))}</h3><p class="hint">${esc(s("cl.lede"))}</p></div>
-          <div class="ap-claim-list">${claims.map(claimCardHtml).join("")}</div>
+          ${edited !== undefined ? `<p class="notice notice-amber" id="apEditedTraceNotice">${esc(s("ap.editedNotice"))}</p>` : ""}
+          <div class="ap-claim-list">${claims.map((cl) => claimCardHtml(cl, lineDiff)).join("")}</div>
         </section></div>
       <aside class="ap-side"><div class="buttons stack">
         <button type="button" class="btn btn-primary" id="apCopy" data-safe="1">${esc(s("ap.copy"))}</button>
@@ -1541,18 +1625,32 @@ function renderAppeals(panel, d) {
         <p class="ap-claim-tally">${esc(s("cl.summary", { c: confirmedCount, n: reviewCount }))}</p>
         <details class="ws-disclose ap-sources"><summary><span>${esc(s("ap.cites"))}</span><small>${draft.citations.length}</small></summary><div class="ws-disclose-body"><ul class="ap-cites">${draft.citations.map((c) => `<li>${esc(c)}</li>`).join("") || "<li>—</li>"}</ul></div></details></aside>
     </div>`;
-  $$("[data-kind]", panel).forEach((b) => b.addEventListener("click", () => { draftKind = b.dataset.kind; render(); }));
+  $$("[data-kind]", panel).forEach((b) => b.addEventListener("click", () => { draftKind = b.dataset.kind; showDraftCompare = false; render(); }));
   $$("[data-fix-module]", panel).forEach((b) => b.addEventListener("click", () => go(b.dataset.fixModule)));
+  $("#apCompareBtn")?.addEventListener("click", () => { showDraftCompare = !showDraftCompare; render(); });
+  $("#apKeepEdits")?.addEventListener("click", () => {
+    const draftMeta = { ...(model.draftMeta ?? {}), [draftKind]: { baseSig: genSig, outdated: false, updatedAt: nowIso() } };
+    update({ ...model, draftMeta });
+  });
   let timer = null;
   $("#draftText").addEventListener("input", (e) => {
     clearTimeout(timer);
     const v = e.target.value.slice(0, 8000);
-    timer = setTimeout(() => { model = { ...model, drafts: { ...model.drafts, [draftKind]: v } }; persist(); }, 600);
+    timer = setTimeout(() => {
+      const draftMeta = { ...(model.draftMeta ?? {}), [draftKind]: { baseSig: genSig, outdated: false, updatedAt: nowIso() } };
+      model = { ...model, drafts: { ...model.drafts, [draftKind]: v }, draftMeta };
+      persist();
+    }, 600);
   });
   $("#apCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#draftText").value); flash(s("ap.copied")); } catch { $("#draftText").select(); } });
   $("#apDownload").addEventListener("click", () => download(`wapas-${draftKind}.txt`, $("#draftText").value, "text/plain"));
   $("#apPrint").addEventListener("click", () => printText($("#draftText").value));
-  $("#apRegen").addEventListener("click", () => { const drafts = { ...model.drafts }; delete drafts[draftKind]; update({ ...model, drafts }); });
+  $("#apRegen").addEventListener("click", () => {
+    const drafts = { ...model.drafts }; delete drafts[draftKind];
+    const draftMeta = { ...(model.draftMeta ?? {}) }; delete draftMeta[draftKind];
+    showDraftCompare = false;
+    update({ ...model, drafts, draftMeta });
+  });
   const doneId = { complaint: "written_complaint", reasons: "request_reasons", rejection: "respond_rejection", ombudsman: "ombudsman", compensation: "claim_compensation" }[draftKind];
   $("#apSent").addEventListener("click", () => { update({ ...model, done: { ...model.done, [doneId]: today() } }); flash(s("ap.sentDone")); });
 }

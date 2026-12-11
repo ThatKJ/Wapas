@@ -22,6 +22,13 @@ export const CASE_FIELDS              = ["reportedToBankAt", "reportedToNcrpAt",
                                                                            
                  
                                            
+                      
+ 
+                            
+                  
+                    
+                         
+                    
  
                                                                                   
                                                                                                
@@ -38,6 +45,7 @@ export const CASE_FIELDS              = ["reportedToBankAt", "reportedToNcrpAt",
                                  
                                                                                         
                                              
+                                                    
                                                                                       
                      
  
@@ -233,18 +241,85 @@ export function compareAssessments(a            , b            )                
                                                                                   
  
 
-/** Rank missing timestamps by comparing two hypothetical histories. Never update the case. */
-export function prioritizeEvidence(facts           , asOf        ) {
-  const requests                                                                    = [];
+                                      
+                                    
+                  
+                       
+                       
+                        
+                                
+                     
+ 
+
+const probePoints = (facts           , start        , stop        )           => {
+  const pts = new Set        ([start, stop]);
+  const baseDate = istDate(new Date(start).toISOString());
+  if (baseDate) {
+    // Include bounded 5-calendar-day and 3/7-day rough rule boundaries within [start, stop].
+    for (const d of [3, 5, 7, 10]) {
+      const ms = Date.parse(`${addDays(baseDate, d)}T23:59:00+05:30`);
+      if (ms > start && ms < stop) pts.add(ms);
+    }
+  }
+  for (const t of facts.transactions) {
+    const ms = Date.parse(t.occurredAt);
+    if (!Number.isFinite(ms)) continue;
+    for (const delta of [-60000, 0, 60000]) {
+      if (ms + delta > start && ms + delta < stop) pts.add(ms + delta);
+    }
+  }
+  return [...pts].sort((a, b) => a - b);
+};
+
+const diffRank = (d                ) => d.pathways.length * 100 + d.deadlines.length * 10 + d.regimes.length;
+
+/** Rank unresolved material contradictions and missing timestamps using bounded rule-relevant checkpoints.
+ *  Never invents actual reporting dates; always flags when urgent 1930/bank reporting comes first. */
+export function prioritizeEvidence(facts           , asOf        , contradictions                  = [])                        {
+  const requests                        = [];
   const end = Date.parse(asOf);
   const times = facts.transactions.map(t => Date.parse(t.occurredAt)).filter(t => Number.isFinite(t) && t <= end);
   if (!times.length) return requests;
+  const urgentReportingFirst = !facts.reportedToBankAt || !facts.reportedToNcrpAt;
+  const base = assess(facts, asOf);
+
+  for (const c of contradictions) {
+    if (c.impacts[0] === "none" || c.values.length < 2) continue;
+    let best                        = null;
+    const alts = c.values.map(v => assess(setField(facts, c.field, c.txnId, v.value), asOf));
+    for (let i = 0; i < alts.length; i++) {
+      for (let j = i + 1; j < alts.length; j++) {
+        const d = compareAssessments(alts[i], alts[j]);
+        if (!best || diffRank(d) > diffRank(best)) best = d;
+      }
+    }
+    if (best && (best.pathways.length || best.deadlines.length || best.regimes.length)) {
+      requests.push({ kind: "contradiction", field: c.field, txnId: c.txnId, diff: best, hypothetical: false, urgentReportingFirst, probeCount: alts.length });
+    }
+  }
 
   function compare(field          , txnId               , start        , stop        ) {
     if (!(start < stop) || getField(facts, field, txnId)) return;
-    const replay = (time        ) => assess(setField(facts, field, txnId, new Date(time).toISOString()), asOf);
-    const diff = compareAssessments(replay(start), replay(stop));
-    if (diff.pathways.length || diff.deadlines.length) requests.push({ field, txnId, diff });
+    if (requests.some(r => r.field === field && r.txnId === txnId)) return;
+    const probes = probePoints(facts, start, stop);
+    const replayed = probes.map(time => assess(setField(facts, field, txnId, new Date(time).toISOString()), asOf));
+    let best                        = null;
+    for (let i = 0; i < replayed.length; i++) {
+      for (let j = i + 1; j < replayed.length; j++) {
+        const d = compareAssessments(replayed[i], replayed[j]);
+        if (!best || diffRank(d) > diffRank(best)) best = d;
+      }
+    }
+    // Also compare against current baseline if no probe pair differed on deadlines alone.
+    if (!best || (!best.pathways.length && !best.deadlines.length)) {
+      for (const alt of replayed) {
+        const d = compareAssessments(base, alt);
+        if (!best || diffRank(d) > diffRank(best)) best = d;
+      }
+    }
+    if (best && (best.pathways.length || best.deadlines.length || best.regimes.length)) {
+      requests.push({ kind: "missing", field, txnId, diff: best, hypothetical: true, urgentReportingFirst, probeCount: probes.length });
+    }
   }
 
   const firstDebit = Math.min(...times);
@@ -253,8 +328,10 @@ export function prioritizeEvidence(facts           , asOf        ) {
   for (const txn of facts.transactions) {
     compare("bankAlertAt", txn.id, Date.parse(txn.occurredAt), end);
   }
-  return requests.sort((a, b) => b.diff.pathways.length - a.diff.pathways.length
-    || b.diff.deadlines.length - a.diff.deadlines.length || a.field.localeCompare(b.field)
+  return requests.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "contradiction" ? -1 : 1)
+    || b.diff.pathways.length - a.diff.pathways.length
+    || b.diff.deadlines.length - a.diff.deadlines.length
+    || a.field.localeCompare(b.field)
     || (a.txnId ?? "").localeCompare(b.txnId ?? ""));
 }
 
@@ -308,7 +385,28 @@ export function findContradictions(model           , asOf        )              
   return out.sort((x, y) => rank[x.impacts[0]] - rank[y.impacts[0]]);
 }
 
-/** Accept one value for a disputed field: facts updated, matching candidates accepted, others rejected. */
+/** Synchronous deterministic fingerprint for draft-staleness detection (never stored as authenticity proof). */
+export function draftSignature(text        )         {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${text.length}:${(h >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+function markDraftsOutdated(model           , reason        , at        )                                                    {
+  const keys = Object.keys(model.drafts)               ;
+  if (!keys.length) return model.draftMeta;
+  const next                                        = { ...(model.draftMeta ?? {}) };
+  for (const k of keys) {
+    const prev = next[k];
+    next[k] = { baseSig: prev?.baseSig ?? "", outdated: true, changedReason: reason, updatedAt: prev?.updatedAt ?? at };
+  }
+  return next;
+}
+
+/** Accept one value for a disputed field: facts updated, matching candidates accepted, others rejected. Preserves edited drafts and flags them outdated. */
 export function resolveContradiction(model           , c               , chosen                    , at        )            {
   const facts = setField(model.facts, c.field, c.txnId, chosen.value);
   const candidates = model.candidates.map(x => provKey(x.field, x.txnId) !== c.key || x.status === "rejected" ? x
@@ -316,7 +414,7 @@ export function resolveContradiction(model           , c               , chosen 
   const source = chosen.sources.find(s => s !== "confirmed")                      ;
   const provenance = { ...model.provenance };
   if (!chosen.confirmed && source) provenance[c.key] = source;
-  return recordChange({ ...model, candidates, provenance, drafts: {} }, facts, at, "resolved", `${c.field}${c.txnId ? `@${c.txnId}` : ""}`);
+  return recordChange({ ...model, candidates, provenance }, facts, at, "resolved", `${c.field}${c.txnId ? `@${c.txnId}` : ""}`);
 }
 
 /** Additional local checks the engine does not model (they never change a rule outcome). */
@@ -336,7 +434,8 @@ export function sanityIssues(facts           , asOf        )                    
 
 export function recordChange(model           , facts           , at        , reason        , detail         )            {
   const history = [...model.history, { at, reason, ...(detail ? { detail } : {}), facts }].slice(-HISTORY_LIMIT);
-  return { ...model, facts, history };
+  const draftMeta = reason === "created" ? model.draftMeta : markDraftsOutdated(model, detail ? `${reason}:${detail}` : reason, at);
+  return { ...model, facts, history, ...(draftMeta ? { draftMeta } : {}) };
 }
 
 /* ───────────────────────── transaction investigation ───────────────────────── */
@@ -677,16 +776,20 @@ export function waitingCost(facts           , asOf        , horizonDays = 10)   
                                 
                                                                                                
  
+                                                                                                                               
                               
              
                   
                       
+                                       
+                        
                     
                     
                 
                    
                      
                                                
+                       
                                                        
                               
                      
@@ -696,31 +799,58 @@ export function waitingCost(facts           , asOf        , horizonDays = 10)   
                          
                                                                
                     
+                            
  
                         
                                                                        
                                              
  
+                                      
+                    
+                               
+                                      
+                           
+ 
+
+/** Exact line-level comparison between freshly generated text and user-edited text (no unreliable semantic guessing). */
+export function compareDraftLines(generatedText        , editedText        )                      {
+  const clean = (t        ) => t.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const genLines = clean(generatedText);
+  const edLines = clean(editedText);
+  const genSet = new Set(genLines);
+  const edSet = new Set(edLines);
+  return {
+    hasEdits: generatedText !== editedText,
+    unchangedGenerated: genLines.filter(l => edSet.has(l)),
+    changedOrRemovedGenerated: genLines.filter(l => !edSet.has(l)),
+    userAddedLines: edLines.filter(l => !genSet.has(l)),
+  };
+}
 
 const money = (p                           ) => p === undefined || p === null ? "—" : `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const when = (iso                           ) => iso ? `${istDate(iso)} ${normalize("occurredAt", iso).slice(11, 16)} IST` : "—";
 const formatClaimValue = (field          , value         ) =>
   isMoneyField(field) ? money(Number(value)) : isInstantField(field) ? when(String(value)) : String(value ?? "—");
 
+const DOC_SOURCES = new Set        (["ocr", "text", "bank_reply", "ack"]);
                                                              
 function traceFieldSpecs(
   model           , specs             , contradictions                 , lang             ,
 )   
                                           
+                                                              
                                                
+                       
                                                        
-                                                                             
+                                                                                                       
   {
   const hi = lang === "hi";
   const L = (en        , h        ) => hi ? h : en;
   const srcSet = new Set                                 ();
   const provSet = new Set        ();
   const rejectedSet = new Set        ();
+  const refSet = new Set        ();
+  const matchingDocSources = new Set        ();
   const conflicts                  = [];
   let hasOpenCandidateForMissing = false;
   let hasMissing = false;
@@ -733,30 +863,58 @@ function traceFieldSpecs(
     const present = val !== undefined && val !== null && val !== "";
     if (present) hasAnyValue = true; else hasMissing = true;
     const prov = model.provenance[key];
-    if (prov) { srcSet.add(prov); provSet.add(prov); }
+    if (prov) {
+      srcSet.add(prov); provSet.add(prov);
+      refSet.add(`fact:${key}`);
+      if (DOC_SOURCES.has(prov) && present) matchingDocSources.add(prov);
+    }
 
     const cands = model.candidates.filter(c => provKey(c.field, c.txnId) === key);
-    let hadAccepted = false;
+    let hadAcceptedMatching = false;
     let hadRejected = false;
+    const acceptedSources = new Set        ();
     for (const c of cands) {
-      if (c.status === "accepted") { srcSet.add(c.source); provSet.add(c.source); hadAccepted = true; }
-      else if (c.status === "open") {
+      if (c.status === "accepted") {
+        // Accepted candidates only support the current fact if they actually match its displayed value.
+        if (present && sameValue(field, c.value, val)) {
+          srcSet.add(c.source); provSet.add(c.source);
+          acceptedSources.add(c.source);
+          hadAcceptedMatching = true;
+          refSet.add(c.evidenceId ? `evidence:${c.evidenceId}` : `candidate:${c.id}`);
+          if (DOC_SOURCES.has(c.source)) matchingDocSources.add(c.source);
+        } else {
+          rejectedSet.add(c.source);
+          hadRejected = true;
+        }
+      } else if (c.status === "open") {
         srcSet.add(c.source);
+        refSet.add(c.evidenceId ? `evidence:${c.evidenceId}` : `candidate:${c.id}`);
         if (!present) hasOpenCandidateForMissing = true;
+        else if (sameValue(field, c.value, val) && DOC_SOURCES.has(c.source)) matchingDocSources.add(c.source);
       } else if (c.status === "rejected") {
         rejectedSet.add(c.source);
         hadRejected = true;
       }
     }
-    if (hadAccepted && !hadRejected && present && model.history.some(h => {
+    if (hadAcceptedMatching && !hadRejected && present && model.history.some(h => {
       const prev = getField(h.facts, field, txnId);
       return prev !== undefined && prev !== null && prev !== "" && !sameValue(field, prev, val);
     })) {
       rejectedSet.add("manual");
     }
+    if (txnId) refSet.add(`txn:${txnId}`);
+    if (field === "ncrpAckNumber" && present && /^\d{14}$/.test(String(val))) refSet.add(`ack:${String(val)}`);
+    if (field === "bankRespondedAt" && model.bankReplies.length) {
+      const idx = model.bankReplies.length;
+      const last = model.bankReplies[idx - 1];
+      refSet.add(`bank_reply#${idx}${last.receivedOn ? ` (${last.receivedOn})` : ""}`);
+    }
     const cHit = contradictions.find(c => c.key === key);
     if (cHit) {
-      for (const v of cHit.values) for (const s of v.sources) srcSet.add(s);
+      for (const v of cHit.values) {
+        for (const s of v.sources) srcSet.add(s);
+        for (const id of v.candidateIds) refSet.add(`candidate:${id}`);
+      }
       conflicts.push({
         key: cHit.key, field: cHit.field, txnId: cHit.txnId,
         values: cHit.values.map(v => formatClaimValue(cHit.field, v.value)),
@@ -764,7 +922,6 @@ function traceFieldSpecs(
       });
     }
     if (present) {
-      const acceptedSources = new Set(cands.filter(c => c.status === "accepted").map(c => c.source));
       if (!prov && acceptedSources.size === 0) hasUnverified = true;
       if (field === "reportedToBankAt" && prov !== "bank_reply" && !acceptedSources.has("bank_reply") && !acceptedSources.has("ack")) {
         hasUnverified = true;
@@ -786,24 +943,40 @@ function traceFieldSpecs(
   else status = "user_confirmed";
 
   if (status === "user_confirmed") srcSet.add("confirmed");
+  const corroborated = status === "user_confirmed" && (matchingDocSources.size >= 1 || provSet.size > 1 || (
+    specs.some(s => s.field === "reportedToNcrpAt") && Boolean(model.facts.ncrpAckNumber && /^\d{14}$/.test(model.facts.ncrpAckNumber))
+  ));
+  const verificationLevel                    =
+    status === "disputed" ? "disputed"
+      : status === "missing_evidence" || status === "extracted_awaiting_confirmation" ? "missing"
+      : status === "reported_unverified" ? "unverified"
+      : corroborated ? "corroborated" : "user_confirmed_only";
   const provenance                                           =
     provSet.size > 1 ? "mixed" : provSet.size === 1 ? [...provSet][0] : hasAnyValue ? "unrecorded" : "none";
   const supersededSources = [...rejectedSet].filter(s => !srcSet.has(s));
   const fileNote = model.files.length
     ? L(
-      `${model.files.length} local file hash record(s) saved; a hash tracks file integrity only and does not prove document authenticity.`,
-      `${model.files.length} स्थानीय फ़ाइल हैश रिकॉर्ड सहेजे गए हैं; हैश केवल फ़ाइल बदलाव जाँचता है, दस्तावेज़ की प्रामाणिकता साबित नहीं करता।`,
+      `${model.files.length} local file hash record(s) saved (${model.files.map(f => f.name).join(", ")}); a hash tracks file integrity only and does not prove document authenticity.`,
+      `${model.files.length} स्थानीय फ़ाइल हैश रिकॉर्ड सहेजे गए हैं (${model.files.map(f => f.name).join(", ")}); हैश केवल फ़ाइल बदलाव जाँचता है, दस्तावेज़ की प्रामाणिकता साबित नहीं करता।`,
     )
     : undefined;
+  const authenticityNote = L(
+    "Records reflect values you typed, extracted, or confirmed; Wapas does not independently authenticate documents.",
+    "ये मान आपकी दर्ज, पढ़ी या पुष्टि की गई जानकारी दिखाते हैं; Wapas दस्तावेज़ों की स्वतंत्र प्रामाणिकता सत्यापित नहीं करता।",
+  );
 
   return {
     status,
     confirmed: status === "user_confirmed",
+    verificationLevel,
+    corroborated,
     sources: [...srcSet],
+    recordRefs: [...refSet],
     provenance,
     supersededSources,
     conflicts,
     fileNote,
+    authenticityNote,
   };
 }
 
@@ -898,17 +1071,19 @@ function buildFactClaims(
     const statement = txLines[i] ?? `${i + 1}. ${L("Reference", "संदर्भ")} ${t.id} · ${when(t.occurredAt)} · ${money(t.amountPaise)}`;
     const baseHint = L("Check the transaction amount, timestamp, and reference against your bank SMS or statement.", "अपने बैंक SMS या स्टेटमेंट से लेनदेन की राशि, समय और संदर्भ मिलाएँ।");
     claims.push({
-      id: `txn:${t.id}`, kind: "factual", status: tr.status, statement,
-      factLabel: `${fieldLabel("amountPaise", lang)} & ${fieldLabel("occurredAt", lang)}`,
+      id: `txn:${t.id}`, kind: "factual", status: tr.status,
+      verificationLevel: tr.verificationLevel, corroborated: tr.corroborated, statement,
+      factLabel: `${fieldLabel("amountPaise", lang)} ${L("and", "और")} ${fieldLabel("occurredAt", lang)}`,
       value: `${money(t.amountPaise)} · ${when(t.occurredAt)}`,
       txnIds: [t.id], fields: ["amountPaise", "occurredAt"],
-      sources: tr.sources, provenance: tr.provenance, supersededSources: tr.supersededSources,
+      sources: tr.sources, recordRefs: tr.recordRefs, provenance: tr.provenance, supersededSources: tr.supersededSources,
       confirmed: tr.confirmed, conflicts: tr.conflicts,
       cite: regimeFor(t) === "R2027" ? "RBI RBC (CB) 3rd Amendment Directions 2026" : "RBI circular DBR.No.Leg.BC.78/09.07.005/2017-18",
       why: L("Identifies the disputed debit, date, and applicable RBI rule window.", "यह विवादित कटौती, समय और लागू RBI नियम अवधि बताता है।"),
       correctionHint: buildDraftHints(tr.status, lang, baseHint, tr.conflicts, tr.supersededSources),
       fixModule: tr.status === "disputed" || tr.status === "extracted_awaiting_confirmation" ? "evidence" : "transactions",
       ...(tr.fileNote ? { fileNote: tr.fileNote } : {}),
+      authenticityNote: tr.authenticityNote,
     });
 
     const alertConflict = contradictions.some(c => c.field === "bankAlertAt" && c.txnId === t.id);
@@ -917,16 +1092,18 @@ function buildFactClaims(
       const atr = traceFieldSpecs(model, [{ field: "bankAlertAt", txnId: t.id }], contradictions, lang);
       claims.push({
         id: `alert:${t.id}`, kind: "factual", status: atr.status,
+        verificationLevel: atr.verificationLevel, corroborated: atr.corroborated,
         statement: `${t.id}: ${L("Bank alert time", "बैंक अलर्ट समय")} — ${t.bankAlertAt ? when(t.bankAlertAt) : L("not recorded (timeline uses transaction time)", "दर्ज नहीं (समय लेनदेन के समय से)")}`,
         factLabel: fieldLabel("bankAlertAt", lang),
         value: t.bankAlertAt ? when(t.bankAlertAt) : L("Missing", "अनुपलब्ध"),
         txnIds: [t.id], fields: ["bankAlertAt"],
-        sources: atr.sources, provenance: atr.provenance, supersededSources: atr.supersededSources,
+        sources: atr.sources, recordRefs: atr.recordRefs, provenance: atr.provenance, supersededSources: atr.supersededSources,
         confirmed: atr.confirmed, conflicts: atr.conflicts,
         why: L("Under 2017 RBI rules, the reporting clock runs from the bank's alert SMS/email.", "2017 RBI नियमों में रिपोर्टिंग की समय-सीमा बैंक के अलर्ट SMS/ईमेल से गिनी जाती है।"),
         correctionHint: buildDraftHints(atr.status, lang, L("Add the original bank SMS or email timestamp in Transactions or Evidence if you have it.", "यदि आपके पास मूल बैंक SMS या ईमेल का समय है तो लेनदेन या सबूत में जोड़ें।"), atr.conflicts, atr.supersededSources),
         fixModule: atr.status === "missing_evidence" ? "transactions" : "evidence",
         ...(atr.fileNote ? { fileNote: atr.fileNote } : {}),
+        authenticityNote: atr.authenticityNote,
       });
     }
   });
@@ -934,31 +1111,35 @@ function buildFactClaims(
   const bankTr = traceFieldSpecs(model, [{ field: "reportedToBankAt", txnId: null }], contradictions, lang);
   claims.push({
     id: "report:bank", kind: "factual", status: bankTr.status,
+    verificationLevel: bankTr.verificationLevel, corroborated: bankTr.corroborated,
     statement: `${L("Reported to the bank", "बैंक को सूचना")}: ${when(f.reportedToBankAt)}`,
     factLabel: fieldLabel("reportedToBankAt", lang),
     value: when(f.reportedToBankAt),
     txnIds: sortedTxns.map(t => t.id), fields: ["reportedToBankAt"],
-    sources: bankTr.sources, provenance: bankTr.provenance, supersededSources: bankTr.supersededSources,
+    sources: bankTr.sources, recordRefs: bankTr.recordRefs, provenance: bankTr.provenance, supersededSources: bankTr.supersededSources,
     confirmed: bankTr.confirmed, conflicts: bankTr.conflicts,
     why: L("Determines your reporting window and whether any later debit occurred after reporting.", "यह आपकी रिपोर्टिंग अवधि तय करता है और बताता है कि रिपोर्ट के बाद कोई कटौती हुई या नहीं।"),
     correctionHint: buildDraftHints(bankTr.status, lang, L("Report to your bank immediately and record the time and complaint number.", "तुरंत अपने बैंक को रिपोर्ट करें और समय व शिकायत संख्या दर्ज करें।"), bankTr.conflicts, bankTr.supersededSources),
     fixModule: bankTr.status === "missing_evidence" ? "overview" : "evidence",
     ...(bankTr.fileNote ? { fileNote: bankTr.fileNote } : {}),
+    authenticityNote: bankTr.authenticityNote,
   });
 
   const ncrpTr = traceFieldSpecs(model, [{ field: "reportedToNcrpAt", txnId: null }], contradictions, lang);
   claims.push({
     id: "report:ncrp", kind: "factual", status: ncrpTr.status,
+    verificationLevel: ncrpTr.verificationLevel, corroborated: ncrpTr.corroborated,
     statement: `${L("Reported to 1930 / cybercrime.gov.in", "1930 / cybercrime.gov.in पर रिपोर्ट")}: ${when(f.reportedToNcrpAt)}${f.ncrpAckNumber ? ` · ${L("acknowledgement", "पावती")} ${f.ncrpAckNumber}` : ""}`,
     factLabel: fieldLabel("reportedToNcrpAt", lang),
     value: when(f.reportedToNcrpAt),
     txnIds: [], fields: ["reportedToNcrpAt"],
-    sources: ncrpTr.sources, provenance: ncrpTr.provenance, supersededSources: ncrpTr.supersededSources,
+    sources: ncrpTr.sources, recordRefs: ncrpTr.recordRefs, provenance: ncrpTr.provenance, supersededSources: ncrpTr.supersededSources,
     confirmed: ncrpTr.confirmed, conflicts: ncrpTr.conflicts,
     why: L("Records your cybercrime portal report timestamp for freezing and compensation checks.", "यह फ़्रीज़ और मुआवज़ा पात्रता के लिए साइबर अपराध पोर्टल रिपोर्ट समय दर्ज करता है।"),
     correctionHint: buildDraftHints(ncrpTr.status, lang, L("Call 1930 or report on cybercrime.gov.in and enter the timestamp.", "1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें और समय दर्ज करें।"), ncrpTr.conflicts, ncrpTr.supersededSources),
     fixModule: ncrpTr.status === "missing_evidence" ? "overview" : "evidence",
     ...(ncrpTr.fileNote ? { fileNote: ncrpTr.fileNote } : {}),
+    authenticityNote: ncrpTr.authenticityNote,
   });
 
   const ackConflict = contradictions.some(c => c.field === "ncrpAckNumber");
@@ -967,16 +1148,18 @@ function buildFactClaims(
     const ackTr = traceFieldSpecs(model, [{ field: "ncrpAckNumber", txnId: null }], contradictions, lang);
     claims.push({
       id: "report:ack", kind: "factual", status: ackTr.status,
+      verificationLevel: ackTr.verificationLevel, corroborated: ackTr.corroborated,
       statement: `${fieldLabel("ncrpAckNumber", lang)}: ${f.ncrpAckNumber || L("missing", "अनुपलब्ध")}`,
       factLabel: fieldLabel("ncrpAckNumber", lang),
       value: f.ncrpAckNumber || L("Missing", "अनुपलब्ध"),
       txnIds: [], fields: ["ncrpAckNumber"],
-      sources: ackTr.sources, provenance: ackTr.provenance, supersededSources: ackTr.supersededSources,
+      sources: ackTr.sources, recordRefs: ackTr.recordRefs, provenance: ackTr.provenance, supersededSources: ackTr.supersededSources,
       confirmed: ackTr.confirmed, conflicts: ackTr.conflicts,
       why: L("The 14-digit acknowledgement number links your bank letter to your 1930 / portal report.", "14 अंकों की पावती संख्या आपके बैंक पत्र को 1930 / पोर्टल रिपोर्ट से जोड़ती है।"),
       correctionHint: buildDraftHints(ackTr.status, lang, L("Add your 14-digit 1930 acknowledgement number in Overview or Evidence.", "सारांश या सबूत में अपनी 14 अंकों की 1930 पावती संख्या जोड़ें।"), ackTr.conflicts, ackTr.supersededSources),
       fixModule: ackTr.status === "disputed" || ackTr.status === "extracted_awaiting_confirmation" ? "evidence" : "overview",
       ...(ackTr.fileNote ? { fileNote: ackTr.fileNote } : {}),
+      authenticityNote: ackTr.authenticityNote,
     });
   }
 
@@ -986,15 +1169,17 @@ function buildFactClaims(
     const recTr = traceFieldSpecs(model, [{ field: "recoveredPaise", txnId: null }], contradictions, lang);
     claims.push({
       id: "fact:recovered", kind: "factual", status: recTr.status,
+      verificationLevel: recTr.verificationLevel, corroborated: recTr.corroborated,
       statement: `${fieldLabel("recoveredPaise", lang)}: ${money(f.recoveredPaise ?? 0)}`,
       factLabel: fieldLabel("recoveredPaise", lang),
       value: money(f.recoveredPaise ?? 0),
       txnIds: [], fields: ["recoveredPaise"],
-      sources: recTr.sources, provenance: recTr.provenance, supersededSources: recTr.supersededSources,
+      sources: recTr.sources, recordRefs: recTr.recordRefs, provenance: recTr.provenance, supersededSources: recTr.supersededSources,
       confirmed: recTr.confirmed, conflicts: recTr.conflicts,
       why: L("Reduces the outstanding claim amount and recalculates any compensation cap.", "यह शेष दावा राशि घटाता है और मुआवज़े की गणना को अपडेट करता है।"),
       correctionHint: buildDraftHints(recTr.status, lang, L("Confirm the amount already credited back in My payments.", "मेरे भुगतान में पहले से वापस मिली राशि की पुष्टि करें।"), recTr.conflicts, recTr.supersededSources),
       fixModule: recTr.status === "disputed" ? "evidence" : "transactions",
+      authenticityNote: recTr.authenticityNote,
     });
   }
 
@@ -1002,17 +1187,20 @@ function buildFactClaims(
     const brTr = traceFieldSpecs(model, [{ field: "bankRespondedAt", txnId: null }], contradictions, lang);
     claims.push({
       id: "bank:reply", kind: "factual", status: brTr.status,
+      verificationLevel: brTr.verificationLevel, corroborated: brTr.corroborated,
       statement: `${L("Bank reply", "बैंक का जवाब")}${bankReply?.receivedOn ? ` (${bankReply.receivedOn})` : ""}: ${bankReply ? `"${bankReply.text.slice(0, 120)}${bankReply.text.length > 120 ? "…" : ""}"` : when(f.bankRespondedAt)}`,
       factLabel: fieldLabel("bankRespondedAt", lang),
       value: bankReply?.receivedOn ?? when(f.bankRespondedAt),
       txnIds: [], fields: ["bankRespondedAt"],
       sources: brTr.sources.length ? brTr.sources : (bankReply ? ["bank_reply"] : []),
+      recordRefs: brTr.recordRefs.length ? brTr.recordRefs : (bankReply ? [`bank_reply#${model.bankReplies.length}`] : []),
       provenance: brTr.provenance === "none" && bankReply ? "bank_reply" : brTr.provenance,
       supersededSources: brTr.supersededSources,
       confirmed: brTr.confirmed, conflicts: brTr.conflicts,
       why: L("Records what the bank wrote and when it replied, so rule checks apply to its actual text.", "यह बैंक का जवाब और प्राप्ति की तारीख़ दर्ज करता है ताकि नियम-जाँच उस पाठ पर लागू हो।"),
       correctionHint: buildDraftHints(brTr.status, lang, L("Paste the bank's reply and received date in Bank reply.", "बैंक का जवाब में बैंक का संदेश और तारीख़ दर्ज करें।"), brTr.conflicts, brTr.supersededSources),
       fixModule: "bank",
+      authenticityNote: brTr.authenticityNote,
     });
   }
 
@@ -1020,11 +1208,13 @@ function buildFactClaims(
     const after = f.transactions.filter(t => p.txnIds.includes(t.id)).map(t => `${t.id} (${money(t.amountPaise)}, ${when(t.occurredAt)})`).join(", ");
     claims.push({
       id: `pathway:${p.id}`, kind: "remedy", status: "conditional_assessment",
+      verificationLevel: "conditional", corroborated: false,
       statement: `${L("Debited after I reported to the bank", "बैंक को सूचना देने के बाद कटे")}: ${after}. ${L("I request that this loss be borne by the bank", "मेरा अनुरोध है कि यह नुकसान बैंक वहन करे")}.`,
       factLabel: L("Post-report debit assessment", "रिपोर्ट के बाद कटौती आकलन"),
       value: money(p.amountPaise),
       txnIds: [...p.txnIds], fields: ["reportedToBankAt", "occurredAt"],
       sources: ["engine", ...bankTr.sources.filter(s => s !== "confirmed")],
+      recordRefs: [`pathway:${p.id}`, ...bankTr.recordRefs],
       provenance: bankTr.provenance, supersededSources: bankTr.supersededSources,
       confirmed: false, conflicts: bankTr.conflicts, cite: p.cite,
       why: L("Derived by comparing each debit timestamp against your confirmed bank-report time; depends on the bank accepting the timeline.", "प्रत्येक कटौती के समय की तुलना बैंक को रिपोर्ट करने के समय से करके निकाला गया; बैंक द्वारा समयरेखा मानने पर निर्भर।"),
@@ -1040,11 +1230,12 @@ function buildFactClaims(
     if (waiver) {
       claims.push({
         id: "pathway:bank_waiver", kind: "remedy", status: "conditional_assessment",
+        verificationLevel: "conditional", corroborated: false,
         statement: L("If any liability is assessed on me, I request that the bank consider waiving it at its discretion.", "यदि मुझ पर कोई देयता तय होती है, तो कृपया बैंक अपने विवेक से उसे माफ़ करने पर विचार करे।"),
         factLabel: L("Discretionary waiver request", "विवेकाधीन छूट का अनुरोध"),
         value: L("Bank discretion", "बैंक का विवेक"),
         txnIds: [...waiver.txnIds], fields: [],
-        sources: ["engine"], provenance: "none", supersededSources: [],
+        sources: ["engine"], recordRefs: [`pathway:${waiver.id}`], provenance: "none", supersededSources: [],
         confirmed: false, conflicts: [], cite: waiver.cite,
         why: L("Requests board-policy consideration without asserting a guaranteed refund.", "बिना किसी पक्की वापसी का दावा किए बैंक की बोर्ड-नीति के तहत विचार का अनुरोध करता है।"),
         correctionHint: buildDraftHints("conditional_assessment", lang, "", [], []),
@@ -1055,11 +1246,12 @@ function buildFactClaims(
     if (primary) {
       claims.push({
         id: `pathway:${primary.id}`, kind: "conditional", status: "conditional_assessment",
+        verificationLevel: "conditional", corroborated: false,
         statement: L("Request examination and classification under the applicable RBI rules.", "लागू RBI नियमों के तहत जाँच व वर्गीकरण का अनुरोध।"),
         factLabel: L("Applicable RBI rule assessment", "लागू RBI नियम आकलन"),
         value: primary.amountPaise !== undefined ? money(primary.amountPaise) : L("Depends on classification", "वर्गीकरण पर निर्भर"),
         txnIds: [...primary.txnIds], fields: [],
-        sources: ["engine"], provenance: "none", supersededSources: [],
+        sources: ["engine"], recordRefs: [`pathway:${primary.id}`], provenance: "none", supersededSources: [],
         confirmed: false, conflicts: [], cite: primary.cite,
         why: L("Summarizes what the rules may provide if the bank accepts your confirmed facts.", "बताता है कि यदि बैंक आपके पुष्ट तथ्य स्वीकार करे तो नियमों में क्या संभव है।"),
         correctionHint: buildDraftHints("conditional_assessment", lang, "", [], []),
@@ -1071,11 +1263,12 @@ function buildFactClaims(
   for (const g of auditGaps) {
     claims.push({
       id: `audit:${g.id}`, kind: "conditional", status: "conditional_assessment",
+      verificationLevel: "conditional", corroborated: false,
       statement: L(`Reply check (${g.id.replace("_", " ")}): flagged for bank follow-up`, `जवाब जाँच (${g.id}): बैंक से अनुवर्ती प्रश्न के लिए चिह्नित`),
       factLabel: L("Bank-reply rule check", "बैंक जवाब नियम-जाँच"),
       value: g.amountPaise ? money(g.amountPaise) : (g.due ?? L("Missing in reply", "जवाब में अनुपलब्ध")),
       txnIds: [], fields: ["bankRespondedAt"],
-      sources: ["engine", "bank_reply"], provenance: "bank_reply", supersededSources: [],
+      sources: ["engine", "bank_reply"], recordRefs: [`audit:${g.id}`], provenance: "bank_reply", supersededSources: [],
       confirmed: false, conflicts: [], cite: g.cite,
       why: L("Checks what the bank's reply text omitted against RBI disclosure duties; the bank still decides.", "जाँचता है कि बैंक के जवाब में RBI द्वारा अपेक्षित कौन सी जानकारी छूटी; निर्णय बैंक का है।"),
       correctionHint: L("Verify the full text and received date of the bank's reply before sending.", "भेजने से पहले बैंक के जवाब का पूरा पाठ और प्राप्ति की तारीख़ मिलाएँ।"),
@@ -1087,12 +1280,13 @@ function buildFactClaims(
     const comp = compensationClaim(a);
     claims.push({
       id: "comp:amount", kind: "conditional", status: comp ? "conditional_assessment" : "missing_evidence",
+      verificationLevel: comp ? "conditional" : "missing", corroborated: false,
       statement: `${L("Compensation request", "मुआवज़ा अनुरोध")}: ${money(comp?.amountPaise ?? 0)}`,
       factLabel: L("2027 small-value compensation", "2027 छोटी-राशि मुआवज़ा"),
       value: money(comp?.amountPaise ?? 0),
       txnIds: comp ? [...comp.txnIds] : sortedTxns.map(t => t.id),
       fields: ["reportedToBankAt", "reportedToNcrpAt", "ncrpAckNumber"],
-      sources: ["engine"], provenance: "none", supersededSources: [],
+      sources: ["engine"], recordRefs: comp ? [`pathway:${comp.id}`] : [], provenance: "none", supersededSources: [],
       confirmed: false, conflicts: [], cite: COMP_FORM_CITES[0],
       why: L("85% of net loss up to ₹25,000 when gross loss is ₹50,000 or less and both reports occur within 5 calendar days; bank verifies bona fides.", "कुल नुकसान ₹50,000 या कम होने और 5 कैलेंडर दिनों में दोनों रिपोर्ट होने पर शुद्ध नुकसान का 85% (अधिकतम ₹25,000); बैंक पात्रता जाँचता है।"),
       correctionHint: comp
@@ -1105,11 +1299,12 @@ function buildFactClaims(
   if (kind === "ombudsman" && !appropriate) {
     claims.push({
       id: "ombudsman:gate", kind: "remedy", status: "missing_evidence",
+      verificationLevel: "missing", corroborated: false,
       statement: L("Ombudsman escalation prerequisite not yet met.", "लोकपाल शिकायत की पूर्व-शर्त अभी पूरी नहीं हुई।"),
       factLabel: L("Ombudsman eligibility gate", "लोकपाल पात्रता शर्त"),
       value: L("Wait for bank reply or deadline", "बैंक के जवाब या समय सीमा की प्रतीक्षा करें"),
       txnIds: [], fields: ["reportedToBankAt", "bankRespondedAt"],
-      sources: ["engine"], provenance: "none", supersededSources: [],
+      sources: ["engine"], recordRefs: [], provenance: "none", supersededSources: [],
       confirmed: false, conflicts: [],
       why: L("RBI Integrated Ombudsman normally requires approaching the bank first and awaiting rejection, partial credit, or the response deadline.", "RBI एकीकृत लोकपाल के लिए पहले बैंक से शिकायत करना और अस्वीकृति, आंशिक वापसी या समय-सीमा बीतने की प्रतीक्षा ज़रूरी है।"),
       correctionHint: L("Record your bank complaint date and the bank's reply (or wait until its response window passes).", "अपनी बैंक शिकायत की तारीख़ और बैंक का जवाब दर्ज करें (या समय-सीमा बीतने तक प्रतीक्षा करें)।"),
@@ -1265,6 +1460,203 @@ export function buildDraft(kind           , ctx              )        {
   return { kind, text: parts.join("\n"), appropriate, reason, citations, claims };
 }
 
+/* ───────────────────────── conditional multi-debit action map ───────────────────────── */
+
+                                                                                                              
+
+                                   
+                
+                     
+                      
+                            
+                
+                       
+                                     
+                                      
+                                      
+                                                                     
+                                                                                                                                                           
+                                
+                                                                                                                      
+ 
+
+                                    
+                
+                                                     
+                     
+                        
+                             
+                           
+                            
+ 
+
+                                  
+             
+                  
+                       
+                                 
+                           
+                            
+                                
+ 
+
+                                       
+                             
+                           
+                
+                          
+                                         
+                                      
+                              
+                                      
+    
+                       
+ 
+
+function instantRelation(txnIso        , reportIso                           , disputed         )                {
+  if (disputed) return "disputed_report";
+  if (!reportIso) return "unreported";
+  const tx = Date.parse(txnIso), rp = Date.parse(reportIso);
+  if (!Number.isFinite(tx) || !Number.isFinite(rp)) return "unreported";
+  return tx > rp ? "after_report" : tx === rp ? "at_report" : "before_report";
+}
+
+/** Deterministic multi-debit conditional action map over real engine outputs.
+ *  Never invents reporting dates, never sums mutually exclusive routes, never double-counts duplicates,
+ *  and keeps current law strictly separate from future 2027 simulations. */
+export function buildConditionalActionMap(
+  model           , assessment            , contradictions                 ,
+  input                                                  ,
+)                       {
+  const f = model.facts;
+  const inv = investigate(model, assessment);
+  const strategy = buildStrategy(model, assessment, { asOf: input.asOf, contradictions, bankReplyClass: input.bankReplyClass ?? null });
+  const bankContra = contradictions.find(c => c.field === "reportedToBankAt");
+  const ncrpContra = contradictions.find(c => c.field === "reportedToNcrpAt");
+  const disputedPathwayIds = new Set(contradictions.filter(c => c.impacts[0] !== "none").flatMap(c => c.affectedPathways));
+  const openActionIds = new Set(strategy.filter(a => a.cls !== "done").map(a => a.id));
+
+  const debits                     = inv.rows.map(r => {
+    const t = r.txn;
+    const alertContra = contradictions.some(c => c.field === "bankAlertAt" && c.txnId === t.id);
+    const bankAlertStatus                                      = alertContra ? "disputed" : t.bankAlertAt ? "recorded" : "missing_uses_txn_time";
+    const applicablePathways = r.pathways
+      .filter(p => p.status !== "not_applicable")
+      .map(p => ({
+        id: p.id, kind: p.kind, status: p.status, amountPaise: p.amountPaise, cite: p.cite,
+        dependsOnUnresolved: disputedPathwayIds.has(p.id),
+      }));
+
+    const applicableActionIds           = [];
+    for (const id of ["report_1930", "report_bank", "record_ack", "money_restoration"]) {
+      if (openActionIds.has(id)) applicableActionIds.push(id);
+    }
+    if (!t.bankAlertAt && r.regime === "R2017" && openActionIds.has("find_alert")) applicableActionIds.push("find_alert");
+    for (const c of contradictions) {
+      if (c.impacts[0] === "none" && !c.blocksDocuments) continue;
+      if (c.txnId === null || c.txnId === t.id) {
+        const rid = `resolve:${c.key}`;
+        if (openActionIds.has(rid)) applicableActionIds.push(rid);
+      }
+    }
+    for (const id of ["written_complaint", "ask_waiver", "await_bank", "request_reasons", "respond_rejection", "ask_balance", "ombudsman"]) {
+      if (openActionIds.has(id)) applicableActionIds.push(id);
+    }
+
+    const relevantDeadlines = assessment.deadlines
+      .filter(d => d.regime === r.regime && Boolean(d.dueDate))
+      .map(d => ({ id: d.id, label: d.label, dueDate: d.dueDate, state: d.state, approximate: Boolean(d.approximate) }));
+
+    return {
+      txnId: t.id, occurredAt: t.occurredAt, amountPaise: t.amountPaise, regime: r.regime,
+      group: r.group, payee: r.payee, possibleDuplicateOf: r.possibleDuplicateOf,
+      relationToBankReport: instantRelation(t.occurredAt, f.reportedToBankAt, Boolean(bankContra)),
+      relationToNcrpReport: instantRelation(t.occurredAt, f.reportedToNcrpAt, Boolean(ncrpContra)),
+      bankAlertStatus,
+      applicablePathways,
+      applicableActionIds: [...new Set(applicableActionIds)],
+      relevantDeadlines,
+    };
+  });
+
+  const forks                    = [];
+  const uniqueTxns = inv.rows.filter(r => !r.possibleDuplicateOf).map(r => r.txn);
+  const nonDupIds = new Set(uniqueTxns.map(t => t.id));
+  for (const c of contradictions) {
+    if (c.impacts[0] === "none") continue;
+    const affectedTxnIds = c.txnId ? [c.txnId] : uniqueTxns.map(t => t.id);
+    const branches                      = c.values.map(v => {
+      const altFacts = setField(f, c.field, c.txnId, v.value);
+      const altAssess = assess(altFacts, input.asOf);
+      const d = compareAssessments(assessment, altAssess);
+      const postReportTxnIds = altAssess.pathways
+        .filter(p => p.kind === "post_report_reversal" && p.status !== "not_applicable")
+        .flatMap(p => p.txnIds.filter(id => nonDupIds.has(id)));
+      return {
+        value: formatClaimValue(c.field, v.value),
+        sources: v.sources,
+        confirmed: v.confirmed,
+        hypothetical: false,
+        postReportTxnIds: [...new Set(postReportTxnIds)],
+        pathwayChanges: d.pathways.map(p => `${p.id}:${p.change}`),
+        deadlineChanges: d.deadlines.map(dl => `${dl.id}:${dl.toDate ?? dl.toState ?? ""}`),
+      };
+    });
+    forks.push({
+      id: `fork:${c.key}`, field: c.field, txnId: c.txnId, status: "disputed",
+      affectedTxnIds, resolvingActionId: `resolve:${c.key}`, branches,
+    });
+  }
+
+  // Bounded missing-evidence forks (never invented as confirmed facts, strictly marked hypothetical).
+  const missingPriority = prioritizeEvidence(f, input.asOf, contradictions).filter(p => p.kind === "missing");
+  for (const m of missingPriority) {
+    const affectedTxnIds = m.txnId ? [m.txnId] : uniqueTxns.map(t => t.id);
+    const first = uniqueTxns.map(t => Date.parse(t.occurredAt)).filter(Number.isFinite);
+    const startMs = m.txnId ? Date.parse(uniqueTxns.find(t => t.id === m.txnId)?.occurredAt ?? input.asOf) : (first.length ? Math.min(...first) : Date.parse(input.asOf));
+    const endMs = Date.parse(input.asOf);
+    const probes = startMs < endMs ? [startMs, endMs] : [endMs];
+    const branches                      = probes.map(ms => {
+      const iso = new Date(ms).toISOString();
+      const altAssess = assess(setField(f, m.field, m.txnId, iso), input.asOf);
+      const d = compareAssessments(assessment, altAssess);
+      const postReportTxnIds = altAssess.pathways
+        .filter(p => p.kind === "post_report_reversal" && p.status !== "not_applicable")
+        .flatMap(p => p.txnIds.filter(id => nonDupIds.has(id)));
+      return {
+        value: when(iso),
+        sources: ["hypothetical"],
+        confirmed: false,
+        hypothetical: true,
+        postReportTxnIds: [...new Set(postReportTxnIds)],
+        pathwayChanges: d.pathways.map(p => `${p.id}:${p.change}`),
+        deadlineChanges: d.deadlines.map(dl => `${dl.id}:${dl.toDate ?? dl.toState ?? ""}`),
+      };
+    });
+    forks.push({
+      id: `fork:${provKey(m.field, m.txnId)}`, field: m.field, txnId: m.txnId, status: "missing",
+      affectedTxnIds,
+      resolvingActionId: m.field === "reportedToBankAt" ? "report_bank" : m.field === "reportedToNcrpAt" ? "report_1930" : "find_alert",
+      branches,
+    });
+  }
+
+  const groups = new Set(inv.rows.map(r => r.group));
+  const duplicateTxnCount = inv.rows.filter(r => r.possibleDuplicateOf !== null).length + inv.duplicateRefs.length;
+  return {
+    debits,
+    forks,
+    limitations: {
+      mixedRegimes: inv.regimes.length > 1,
+      unattributedPartialRecovery: (f.recoveredPaise ?? 0) > 0 && inv.rows.length > 1,
+      singleAccountReportModel: inv.rows.length > 1 || groups.size > 1,
+      duplicateTxnCount,
+      hasNoDecisionUncertainty: forks.length === 0 && !contradictions.some(c => c.impacts[0] !== "none"),
+    },
+    currentLawOnly: true,
+  };
+}
+
 /* ───────────────────────── model helpers ───────────────────────── */
 
 export function newModel(facts           , at        , synthetic = false)            {
@@ -1329,7 +1721,12 @@ function validCandidate(v         )          {
     (v.txnId === null || isText(v.txnId)) &&
     (isText(v.value) || (typeof v.value === "number" && Number.isFinite(v.value))) &&
     SOURCES.includes(v.source          ) &&
-    ["open", "accepted", "rejected"].includes(v.status          );
+    ["open", "accepted", "rejected"].includes(v.status          ) &&
+    (v.evidenceId === undefined || isText(v.evidenceId));
+}
+function validDraftMeta(v         )          {
+  return isPlainObject(v) && isText(v.baseSig) && typeof v.outdated === "boolean" &&
+    (v.changedReason === undefined || isText(v.changedReason)) && isText(v.updatedAt);
 }
 function validHistory(v         )          {
   return isPlainObject(v) && isText(v.at) && isText(v.reason) &&
@@ -1362,6 +1759,7 @@ export function restoreModel(stored                         )                   
       !optionalMap(ws.txnMeta, validTxnMeta) || !optionalArray(ws.candidates, validCandidate) ||
       !optionalArray(ws.history, validHistory) || !optionalArray(ws.bankReplies, validBankReply) ||
       !optionalMap(ws.done, isText) || !optionalMap(ws.drafts, isText) ||
+      !optionalMap(ws.draftMeta, validDraftMeta) ||
       !optionalArray(ws.files, validFile) ||
       (ws.synthetic !== undefined && typeof ws.synthetic !== "boolean")) return null;
   const facts = {}                           ;
@@ -1377,7 +1775,9 @@ export function restoreModel(stored                         )                   
     txnMeta: (ws.txnMeta ?? {})                           ,
     candidates: (ws.candidates ?? [])               , history: ((ws.history ?? [])                  ).slice(-HISTORY_LIMIT),
     bankReplies: (ws.bankReplies ?? [])                     , done: (ws.done ?? {})                          ,
-    drafts: (ws.drafts ?? {})                                      , files: (ws.files ?? [])                  ,
+    drafts: (ws.drafts ?? {})                                      ,
+    ...(ws.draftMeta ? { draftMeta: ws.draftMeta                                          } : {}),
+    files: (ws.files ?? [])                  ,
     synthetic: ws.synthetic === true,
   };
 }
