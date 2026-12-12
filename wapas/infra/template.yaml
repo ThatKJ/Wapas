@@ -11,9 +11,12 @@ Parameters:
     Description: Verified SES sender address or domain in ap-south-1
   IncludeCloudFront:
     Type: String
-    Default: 'true'
+    Default: 'false'
     AllowedValues: ['true', 'false']
-    Description: Set false only while AWS account verification blocks new CloudFront distributions
+    # Disabled until tested end to end: the account cannot create distributions yet, and CloudFront strips
+    # Authorization from GET/HEAD requests unless explicitly forwarded, which would break saved-case and helper
+    # reads. The app and API work without CloudFront (API Gateway stage URL), which is how production runs.
+    Description: Keep false. Set true only after a test distribution proves authorised GET /cases/{id} works through CloudFront
 
   UnderstandEnabled:
     Type: String

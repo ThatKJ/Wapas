@@ -145,6 +145,8 @@ def main() -> int:
         # needed. Referencing WebDistribution.DomainName here also creates a
         # circular dependency that CloudFormation rejects before deployment.
         raise SystemExit("API CORS must stay removed: same-origin via CloudFront; a distribution-domain AllowOrigin creates a CF cycle")
+    if str((template.get("Parameters") or {}).get("IncludeCloudFront", {}).get("Default")) != "false":
+        raise SystemExit("IncludeCloudFront must default to false until Authorization forwarding is verified through a test distribution")
     cache = resources["ApiCachePolicy"]["Properties"]["CachePolicyConfig"]
     if any(cache.get(key) != 0 for key in ("DefaultTTL", "MaxTTL", "MinTTL")):
         raise SystemExit("API cache policy must keep TTL at zero for case data")
