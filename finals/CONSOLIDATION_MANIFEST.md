@@ -45,10 +45,14 @@ Local services: dev server on 127.0.0.1:8765, started from the PR #4 worktree.
 | `finals/DEC10_PODIUM_AUDIT/08_BHARAT_IMPACT_STUDY.md` + CSVs | Human-validation kit and dataset |
 | `wapas/submission/`, `research/`, other `wapas/docs/*` | Historical Round 1 material; not edited |
 
-## Proposed path to one canonical `main` (needs approval)
+## Outcome (approved by Kirtan, 12 Dec)
 
-1. Merge PR #4 into `main` (merge commit, history kept).
-2. In `~/Hackathons/AWS-IITB`: `git pull --ff-only submission main`. Run the app from there.
-3. PR #3: ask Het to take the review-fix commit (or approve pushing it to a `review/pr3-fixes` branch for him), fix CloudFront Authorization forwarding, then merge.
-4. PR #2: rerun the visual suite twice on the merged base; merge if stable.
-5. Only after the canonical checkout is verified and you approve: remove the Paradev worktrees (their contents are in the bundle and patches).
+1. PR #4 merged into `main` as `437d836` (merge commit). Before merging, `2508d1a` removed test artifacts that `af90a0c` had committed by mistake.
+2. `review/pr3-fixes` pushed: Het's `41a7d26` unchanged, plus `76a391f` (consent, quota key, ports) and `caeedbf` (CloudFront off by default until Authorization forwarding is verified).
+3. PR #5 (`integration/pr2-pr3`) merged as `de8fc2d`: PR #3 via the review branch, PR #2 as-is, a test-only language-selector update and red-team checks aligned to view-only helpers. GitHub shows PR #2 and PR #3 as merged with their authors' commits.
+4. `~/Hackathons/AWS-IITB` fast-forwarded to `main`. The app runs from there.
+5. Backups verified: the bundle clones as a mirror with all branches, tags, stash and checkpoints; each checkpoint reproduces its worktree patch byte for byte.
+6. Dec 10 audit reports 00–16 moved into `finals/DEC10_PODIUM_AUDIT/` as historical (Team ID and account ID redacted). The 35 MB Drive package stays in the backup only.
+7. Worktree removal: see `DEVELOPMENT_LOG.md` for which were removed.
+
+Known item: `research/RUN_STATE.md` (historical, already public) contains the AWS account ID. Account IDs are not secrets; it was left unedited.

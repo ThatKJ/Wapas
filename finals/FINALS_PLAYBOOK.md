@@ -1,4 +1,8 @@
-# Wapas: finals playbook (Campus to Cloud × Techfest, IIT Bombay, 17 Dec 2026)
+# Wapas: finals playbook · Team Caffeine (Campus to Cloud × Techfest, IIT Bombay, 17 Dec 2026)
+
+Top 35 finalist. Reporting at 8:30 AM IST on 17 December. All four entry passes and student verifications are complete. For the stage run, use the [live demo storyboard](DEC10_PODIUM_AUDIT/13_LIVE_DEMO_STORYBOARD.md) and refresh it once the release is selected. The 8 December notes below are kept for reference; numbers in them (test counts, dates) predate the 12 December release.
+
+## December 8 planning notes
 
 **Format:** 3-minute live demo, then 2-minute Q&A, in person, before AWS and Techfest judges.
 **Rubric (same as R1):** Bharat Impact 30 · Working AWS Build 25 · Innovation 25 · Demo & Storytelling 20.

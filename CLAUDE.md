@@ -1,10 +1,10 @@
 # Wapas · agent instructions
 
-Canonical checkout: `/Users/kirtan/Hackathons/AWS-IITB`, branch `main` (once the consolidation in `finals/CONSOLIDATION_MANIFEST.md` is approved). Feature work goes on short-lived branches and reaches `main` only through a reviewed PR. Read `finals/DEVELOPMENT_LOG.md` first; it is the single engineering handoff. Update it after each milestone.
+Canonical checkout: `/Users/kirtan/Hackathons/AWS-IITB`, branch `main` (remote `submission` = github.com/ThatKJ/Wapas). Do not develop in `~/.paradev/worktrees/AWS-IITB/*`; those are historical. Feature work goes on short-lived branches from `main` and reaches `main` through a PR with verification evidence. Read `finals/DEVELOPMENT_LOG.md` first; it is the single engineering handoff. Update it after each milestone.
 
 ## Run and verify (inside `wapas/`)
-- Local app with the real backend: `npm run build:engine && npm run stage:public && python3 scripts/dev_server.py 8765`, then open http://127.0.0.1:8765/ (health: `/health`).
-- Full gate: `npm run verify:all`. Also `npm run test:holdout` (frozen holdout: WH24 is the one documented failure; the compat test must pass) and `python3 tests/signature_contradiction.py`.
+- First time: `npm ci`. Local app with the real backend: `npm run build:engine && npm run stage:public && python3 scripts/dev_server.py 8765`, then open http://127.0.0.1:8765/ (health: `/health`).
+- Full gate: `npm run verify:all`. Also run `npm run test:holdout` (frozen holdout: WH24 is the one documented failure; the compat test must pass), `python3 tests/signature_contradiction.py`, and `python3 tests/security_redteam.py` with `WAPAS_PREVIEW_URL` pointing at a dev server built from the same tree.
 - Run release verification on an export of the exact commit (`git archive <sha> wapas`), not a dirty tree. Browser tests regenerate files under `wapas/artifacts/`; do not commit that churn unless the change is the point.
 
 ## Rules
@@ -14,3 +14,6 @@ Canonical checkout: `/Users/kirtan/Hackathons/AWS-IITB`, branch `main` (once the
 - English and Hindi are the supported recovery languages; any user-facing string needs both.
 - No deploys, AWS resource/IAM/billing changes, PR merges, force-pushes, history rewrites or worktree/branch deletion without explicit approval from Kirtan. No secrets, team IDs or member emails in the repo.
 - Teammate PRs keep their authors' commits; review fixes go in separate, attributed commits or branches.
+- CloudFront stays disabled (`IncludeCloudFront=false`) until a test distribution proves authorised GET requests work through it.
+- Helpers are view-only by design. English and Hindi are full recovery languages; Marathi and Kannada are homepage previews only.
+- Backups of the pre-consolidation worktrees: `~/Hackathons/AWS-IITB-backups/2026-12-12/` (git bundle of all refs, patches, untracked copies). Never delete it.
