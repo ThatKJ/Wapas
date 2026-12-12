@@ -3972,7 +3972,7 @@ html.big-text .hero h1 { font-size: clamp(2.125rem, 3vw, 3rem); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes wp-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes wp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @keyframes wp-card { from { opacity: 0; transform: perspective(1400px) rotateX(12deg) translateY(44px) scale(.965); } to { opacity: 1; transform: none; } }
   @keyframes wp-sweep { 0% { opacity: 0; background-position: 170% 0; } 12% { opacity: 1; } 100% { opacity: 0; background-position: -70% 0; } }
   @keyframes wp-aurora { from { transform: translate3d(-3%, 1%, 0) scale(1); } to { transform: translate3d(3%, -2%, 0) scale(1.05); } }
@@ -5130,6 +5130,14 @@ body[data-view="landing"] #screen-act #technical-details,
 body[data-view="landing"] .site-footer .footer-inner {
   width: min(100%, 1660px) !important; padding-inline: var(--edge) !important;
 }
+.guide-ai-consent { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0 0; color: var(--c-ink-3); font-size: .82rem; line-height: 1.42; cursor: pointer; }
+.guide-ai-consent input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--c-ink); }
+/* Keep the landing page purposeful on phones: content remains available, without a giant empty closing act. */
+#screen-act .cta-band { padding-block: clamp(54px, 8vw, 110px) !important; }
+.site-footer .footer-word { min-height: 0 !important; }
+.site-footer .footer-word span { font-size: clamp(4rem, 15vw, 10rem) !important; }
 @media (max-width: 740px) {
   body[data-view="landing"] .site-header .header-actions { margin-inline-start: auto; }
+  #screen-act .cta-band { padding-block: 54px !important; }
+  .site-footer .footer-word span { font-size: clamp(3.8rem, 18vw, 6rem) !important; }
 }

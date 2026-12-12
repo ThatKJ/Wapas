@@ -145,6 +145,8 @@ def main() -> int:
         # needed. Referencing WebDistribution.DomainName here also creates a
         # circular dependency that CloudFormation rejects before deployment.
         raise SystemExit("API CORS must stay removed: same-origin via CloudFront; a distribution-domain AllowOrigin creates a CF cycle")
+    if str((template.get("Parameters") or {}).get("IncludeCloudFront", {}).get("Default")) != "false":
+        raise SystemExit("IncludeCloudFront must default to false until Authorization forwarding is verified through a test distribution")
     cache = resources["ApiCachePolicy"]["Properties"]["CachePolicyConfig"]
     if any(cache.get(key) != 0 for key in ("DefaultTTL", "MaxTTL", "MinTTL")):
         raise SystemExit("API cache policy must keep TTL at zero for case data")
@@ -155,8 +157,8 @@ def main() -> int:
         raise SystemExit("API cache policy must not forward query strings (helper tokens use fragments)")
     origin_policy = resources["ApiOriginRequestPolicy"]["Properties"]["OriginRequestPolicyConfig"]
     headers = origin_policy["HeadersConfig"]["Headers"]
-    if not {"authorization", "content-type", "origin"} <= {str(h) for h in headers}:
-        raise SystemExit("API origin request policy must forward auth and origin headers")
+    if not {"authorization", "content-type", "origin", "cloudfront-viewer-address"} <= {str(h) for h in headers}:
+        raise SystemExit("API origin request policy must forward auth, origin, and client quota headers")
     if str(origin_policy["QueryStringsConfig"]["QueryStringBehavior"]) != "none":
         raise SystemExit("API origin request policy must not forward query strings")
     app_source = (ROOT / "backend" / "app.py").read_text(encoding="utf-8")
@@ -165,9 +167,11 @@ def main() -> int:
 
     distribution = resources["WebDistribution"]["Properties"]["DistributionConfig"]
     behaviours = {str(b["PathPattern"]) for b in distribution.get("CacheBehaviors", [])}
-    needed = {"/health", "/cases", "/cases/*", "/assess", "/simulate", "/rules/*"}
+    needed = {"/health", "/cases", "/cases/*", "/assess", "/simulate", "/intake", "/understand", "/speak", "/rules/*"}
     if not needed <= behaviours:
         raise SystemExit(f"CloudFront is missing API paths: {sorted(needed - behaviours)}")
+    if "ResponseHeadersPolicyId" not in distribution["DefaultCacheBehavior"]:
+        raise SystemExit("static CloudFront responses need a security headers policy")
 
     env = function["Environment"]["Variables"]
     for name in ("CASES_TABLE", "EVIDENCE_BUCKET", "BEDROCK_MODEL_ID", "SES_SENDER",

@@ -11,9 +11,12 @@ Parameters:
     Description: Verified SES sender address or domain in ap-south-1
   IncludeCloudFront:
     Type: String
-    Default: 'true'
+    Default: 'false'
     AllowedValues: ['true', 'false']
-    Description: Set false only while AWS account verification blocks new CloudFront distributions
+    # Disabled until tested end to end: the account cannot create distributions yet, and CloudFront strips
+    # Authorization from GET/HEAD requests unless explicitly forwarded, which would break saved-case and helper
+    # reads. The app and API work without CloudFront (API Gateway stage URL), which is how production runs.
+    Description: Keep false. Set true only after a test distribution proves authorised GET /cases/{id} works through CloudFront
 
   UnderstandEnabled:
     Type: String
@@ -96,9 +99,11 @@ Resources:
           UNDERSTAND_ENABLED: !Ref UnderstandEnabled
           UNDERSTAND_MODEL_ID: apac.amazon.nova-micro-v1:0
           UNDERSTAND_DAILY_CAP: '300'
+          UNDERSTAND_PER_CLIENT_DAILY_CAP: '6'
           # Optional Amazon Polly voice (Hindi/English) for "Do this now".
           SPEAK_ENABLED: !Ref SpeakEnabled
           SPEAK_DAILY_CAP: '300'
+          SPEAK_PER_CLIENT_DAILY_CAP: '8'
           SES_SENDER: !Ref SesSender
           SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
           REMINDER_LAMBDA_ARN: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:wapas-${Stage}'
@@ -218,8 +223,24 @@ Resources:
         Name: !Sub 'wapas-api-origin-${Stage}'
         Comment: Forward auth and content headers to API Gateway without caching them
         CookiesConfig: { CookieBehavior: none }
-        HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type, origin] }
+        HeadersConfig: { HeaderBehavior: whitelist, Headers: [authorization, content-type, origin, cloudfront-viewer-address] }
         QueryStringsConfig: { QueryStringBehavior: none }
+
+  WebResponseHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Condition: WithCloudFront
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub 'wapas-web-security-${Stage}'
+        Comment: Browser protections for static assets served from the web bucket
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            ContentSecurityPolicy: "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            Override: true
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: true }
+          ReferrerPolicy: { ReferrerPolicy: no-referrer, Override: true }
+          StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, IncludeSubdomains: true, Override: true }
 
   WebDistribution:
     Type: AWS::CloudFront::Distribution
@@ -243,6 +264,7 @@ Resources:
           AllowedMethods: [GET, HEAD, OPTIONS]
           CachedMethods: [GET, HEAD, OPTIONS]
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref WebResponseHeadersPolicy
         CacheBehaviors:
           - PathPattern: /health
             TargetOriginId: Api
@@ -269,6 +291,24 @@ Resources:
             CachePolicyId: !Ref ApiCachePolicy
             OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
           - PathPattern: /simulate
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, POST]
+            CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
+          - PathPattern: /intake
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, POST]
+            CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
+          - PathPattern: /understand
+            TargetOriginId: Api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, POST]
+            CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
+          - PathPattern: /speak
             TargetOriginId: Api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS, POST]
