@@ -3,7 +3,7 @@
 // orders and formats engine output and the user's confirmed facts.
 import { assess, istDate, regimeFor } from "./index.js";
 import { auditBankReply } from "./bank_reply.js";
-                                                                                        
+                                                                                                        
 
                                                                                  
 const SOURCES           = ["ocr", "text", "manual", "bank_reply", "ack", "sample"];
@@ -251,14 +251,14 @@ export function compareAssessments(a            , b            )                
                      
  
 
-const probePoints = (facts           , start        , stop        )           => {
+/** Checkpoints on both sides of every boundary the engine actually uses: each dated deadline's last minute and the first
+ *  minute after it (IST, inclusive last day), and one minute either side of each debit. Bounded to [start, stop]. */
+const probePoints = (facts           , deadlines            , start        , stop        )           => {
   const pts = new Set        ([start, stop]);
-  const baseDate = istDate(new Date(start).toISOString());
-  if (baseDate) {
-    // Include bounded 5-calendar-day and 3/7-day rough rule boundaries within [start, stop].
-    for (const d of [3, 5, 7, 10]) {
-      const ms = Date.parse(`${addDays(baseDate, d)}T23:59:00+05:30`);
-      if (ms > start && ms < stop) pts.add(ms);
+  for (const d of deadlines) {
+    if (!d.dueDate) continue;
+    for (const ms of [Date.parse(`${d.dueDate}T23:59:00+05:30`), Date.parse(`${addDays(d.dueDate, 1)}T00:01:00+05:30`)]) {
+      if (Number.isFinite(ms) && ms > start && ms < stop) pts.add(ms);
     }
   }
   for (const t of facts.transactions) {
@@ -301,7 +301,7 @@ export function prioritizeEvidence(facts           , asOf        , contradiction
   function compare(field          , txnId               , start        , stop        ) {
     if (!(start < stop) || getField(facts, field, txnId)) return;
     if (requests.some(r => r.field === field && r.txnId === txnId)) return;
-    const probes = probePoints(facts, start, stop);
+    const probes = probePoints(facts, base.deadlines, start, stop);
     const replayed = probes.map(time => assess(setField(facts, field, txnId, new Date(time).toISOString()), asOf));
     let best                        = null;
     for (let i = 0; i < replayed.length; i++) {
@@ -1475,9 +1475,25 @@ export function buildDraft(kind           , ctx              )        {
                                       
                                       
                                                                      
-                                                                                                                                                           
+                       
+                                                                 
+                                                                        
+                                               
+      
+                         
+                            
                                 
-                                                                                                                      
+                                                                                                            
+                                    
+ 
+
+                               
+                                                                                             
+                            
+                                                                                                                               
+                                                                                                                        
+                                                  
+                         
  
 
                                     
@@ -1502,6 +1518,8 @@ export function buildDraft(kind           , ctx              )        {
 
                                        
                              
+                          
+                                
                            
                 
                           
@@ -1510,6 +1528,8 @@ export function buildDraft(kind           , ctx              )        {
                               
                                       
     
+                                                               
+                             
                        
  
 
@@ -1519,6 +1539,18 @@ function instantRelation(txnIso        , reportIso                           , d
   const tx = Date.parse(txnIso), rp = Date.parse(reportIso);
   if (!Number.isFinite(tx) || !Number.isFinite(rp)) return "unreported";
   return tx > rp ? "after_report" : tx === rp ? "at_report" : "before_report";
+}
+
+const REPORT_WINDOW_DEADLINE_IDS = new Set(["R2017.report_bank", "R2017.limited_window", "R2027.report_bank", "R2027.report_ncrp"]);
+
+/** Debits the engine anchors a regime's reporting window on (mirrors buildR2017/buildR2027 in index.ts):
+ *  2017 counts from the earliest alert date, else the earliest debit date; 2027 counts from the earliest debit date. */
+function windowAnchors(rows                                                   , regime                   )           {
+  const txns = rows.filter(r => r.regime === regime).map(r => r.txn);
+  const alertDates = regime === "R2017" ? txns.map(t => istDate(t.bankAlertAt)).filter((d)              => !!d).sort() : [];
+  if (alertDates.length) return txns.filter(t => istDate(t.bankAlertAt) === alertDates[0]).map(t => t.id);
+  const first = txns.map(t => istDate(t.occurredAt)).filter((d)              => !!d).sort()[0];
+  return txns.filter(t => istDate(t.occurredAt) === first).map(t => t.id);
 }
 
 /** Deterministic multi-debit conditional action map over real engine outputs.
@@ -1535,72 +1567,110 @@ export function buildConditionalActionMap(
   const ncrpContra = contradictions.find(c => c.field === "reportedToNcrpAt");
   const disputedPathwayIds = new Set(contradictions.filter(c => c.impacts[0] !== "none").flatMap(c => c.affectedPathways));
   const openActionIds = new Set(strategy.filter(a => a.cls !== "done").map(a => a.id));
+  const txnScopedResolveIds = new Set(contradictions.filter(c => c.txnId !== null).map(c => `resolve:${c.key}`));
+  const caseActionIds = strategy.filter(a => a.cls !== "done" && a.id !== "find_alert" && !txnScopedResolveIds.has(a.id)).map(a => a.id);
+  const caseDeadlines                 = assessment.deadlines
+    .filter((d)                                                => Boolean(d.dueDate) && (d.regime === "R2017" || d.regime === "R2027"))
+    .map(d => {
+      const windowed = REPORT_WINDOW_DEADLINE_IDS.has(d.id);
+      return {
+        id: d.id, label: d.label, dueDate: d.dueDate, state: d.state, approximate: Boolean(d.approximate), regime: d.regime,
+        scope: windowed ? "reporting_window"          : "after_bank_report"         ,
+        anchorTxnIds: windowed ? windowAnchors(inv.rows, d.regime) : [],
+      };
+    });
+  const asOfMs = Date.parse(input.asOf);
 
   const debits                     = inv.rows.map(r => {
     const t = r.txn;
+    const relationToBankReport = instantRelation(t.occurredAt, f.reportedToBankAt, Boolean(bankContra));
+    const relationToNcrpReport = instantRelation(t.occurredAt, f.reportedToNcrpAt, Boolean(ncrpContra));
     const alertContra = contradictions.some(c => c.field === "bankAlertAt" && c.txnId === t.id);
     const bankAlertStatus                                      = alertContra ? "disputed" : t.bankAlertAt ? "recorded" : "missing_uses_txn_time";
     const applicablePathways = r.pathways
       .filter(p => p.status !== "not_applicable")
       .map(p => ({
-        id: p.id, kind: p.kind, status: p.status, amountPaise: p.amountPaise, cite: p.cite,
+        id: p.id, kind: p.kind, status: p.status, amountPaise: p.amountPaise,
+        isAggregate: p.txnIds.length > 1,
+        coveredTxnCount: p.txnIds.length,
+        cite: p.cite,
         dependsOnUnresolved: disputedPathwayIds.has(p.id),
       }));
 
-    const applicableActionIds           = [];
-    for (const id of ["report_1930", "report_bank", "record_ack", "money_restoration"]) {
-      if (openActionIds.has(id)) applicableActionIds.push(id);
-    }
-    if (!t.bankAlertAt && r.regime === "R2017" && openActionIds.has("find_alert")) applicableActionIds.push("find_alert");
+    // Transaction-specific actions vs case-shared actions (never conflated).
+    const txnActionIds           = [];
+    if (!t.bankAlertAt && r.regime === "R2017" && openActionIds.has("find_alert")) txnActionIds.push("find_alert");
     for (const c of contradictions) {
       if (c.impacts[0] === "none" && !c.blocksDocuments) continue;
-      if (c.txnId === null || c.txnId === t.id) {
+      if (c.txnId === t.id) {
         const rid = `resolve:${c.key}`;
-        if (openActionIds.has(rid)) applicableActionIds.push(rid);
+        if (openActionIds.has(rid)) txnActionIds.push(rid);
       }
     }
-    for (const id of ["written_complaint", "ask_waiver", "await_bank", "request_reasons", "respond_rejection", "ask_balance", "ombudsman"]) {
-      if (openActionIds.has(id)) applicableActionIds.push(id);
+
+    const sharedActionIds           = [];
+    for (const id of ["report_1930", "record_ack", "money_restoration"]) {
+      if (openActionIds.has(id)) sharedActionIds.push(id);
+    }
+    if (relationToBankReport !== "after_report" && openActionIds.has("report_bank")) sharedActionIds.push("report_bank");
+    for (const c of contradictions) {
+      if (c.impacts[0] === "none" && !c.blocksDocuments) continue;
+      if (c.txnId === null) {
+        const rid = `resolve:${c.key}`;
+        const affectsDebit = applicablePathways.some(p => c.affectedPathways.includes(p.id)) ||
+          c.field === "reportedToBankAt" || c.field === "reportedToNcrpAt" || c.field === "ncrpAckNumber";
+        if (affectsDebit && openActionIds.has(rid)) sharedActionIds.push(rid);
+      }
+    }
+    for (const id of ["written_complaint", "await_bank", "request_reasons", "respond_rejection", "ask_balance", "ombudsman"]) {
+      if (openActionIds.has(id)) sharedActionIds.push(id);
     }
 
-    const relevantDeadlines = assessment.deadlines
-      .filter(d => d.regime === r.regime && Boolean(d.dueDate))
-      .map(d => ({ id: d.id, label: d.label, dueDate: d.dueDate, state: d.state, approximate: Boolean(d.approximate) }));
+    // A deadline belongs to a debit only when the engine counts its window from that debit.
+    const relevantDeadlines = caseDeadlines.filter(d => d.regime === r.regime && d.anchorTxnIds.includes(t.id) &&
+      relationToBankReport !== "after_report");
 
     return {
       txnId: t.id, occurredAt: t.occurredAt, amountPaise: t.amountPaise, regime: r.regime,
       group: r.group, payee: r.payee, possibleDuplicateOf: r.possibleDuplicateOf,
-      relationToBankReport: instantRelation(t.occurredAt, f.reportedToBankAt, Boolean(bankContra)),
-      relationToNcrpReport: instantRelation(t.occurredAt, f.reportedToNcrpAt, Boolean(ncrpContra)),
+      relationToBankReport,
+      relationToNcrpReport,
       bankAlertStatus,
       applicablePathways,
-      applicableActionIds: [...new Set(applicableActionIds)],
+      txnActionIds: [...new Set(txnActionIds)],
+      sharedActionIds: [...new Set(sharedActionIds)],
+      applicableActionIds: [...new Set([...txnActionIds, ...sharedActionIds])],
       relevantDeadlines,
     };
   });
 
   const forks                    = [];
-  const uniqueTxns = inv.rows.filter(r => !r.possibleDuplicateOf).map(r => r.txn);
-  const nonDupIds = new Set(uniqueTxns.map(t => t.id));
+  // A same-amount debit within two minutes is only a *possible* duplicate: it has its own reference, so it stays in every
+  // branch and count. Exact reference duplicates are already refused by addTransaction.
+  const uniqueTxns = inv.rows.map(r => r.txn);
+  const knownIds = new Set(uniqueTxns.map(t => t.id));
+  const branchFor = (
+    value        , sources                                           , confirmed         ,
+    hypothetical         , altAssess            ,
+  )                    => {
+    const d = compareAssessments(assessment, altAssess);
+    const postReportTxnIds = altAssess.pathways
+      .filter(p => p.kind === "post_report_reversal" && p.status !== "not_applicable")
+      .flatMap(p => p.txnIds.filter(id => knownIds.has(id)));
+    return {
+      value, sources, confirmed, hypothetical,
+      postReportTxnIds: [...new Set(postReportTxnIds)],
+      pathwayChanges: d.pathways.map(p => `${p.id}:${p.change}:${p.toStatus ?? p.fromStatus ?? ""}`),
+      deadlineChanges: d.deadlines.map(dl => `${dl.id}:${dl.toDate ?? dl.toState ?? ""}`),
+    };
+  };
+
   for (const c of contradictions) {
     if (c.impacts[0] === "none") continue;
     const affectedTxnIds = c.txnId ? [c.txnId] : uniqueTxns.map(t => t.id);
     const branches                      = c.values.map(v => {
-      const altFacts = setField(f, c.field, c.txnId, v.value);
-      const altAssess = assess(altFacts, input.asOf);
-      const d = compareAssessments(assessment, altAssess);
-      const postReportTxnIds = altAssess.pathways
-        .filter(p => p.kind === "post_report_reversal" && p.status !== "not_applicable")
-        .flatMap(p => p.txnIds.filter(id => nonDupIds.has(id)));
-      return {
-        value: formatClaimValue(c.field, v.value),
-        sources: v.sources,
-        confirmed: v.confirmed,
-        hypothetical: false,
-        postReportTxnIds: [...new Set(postReportTxnIds)],
-        pathwayChanges: d.pathways.map(p => `${p.id}:${p.change}`),
-        deadlineChanges: d.deadlines.map(dl => `${dl.id}:${dl.toDate ?? dl.toState ?? ""}`),
-      };
+      const altAssess = assess(setField(f, c.field, c.txnId, v.value), input.asOf);
+      return branchFor(formatClaimValue(c.field, v.value), v.sources, v.confirmed, false, altAssess);
     });
     forks.push({
       id: `fork:${c.key}`, field: c.field, txnId: c.txnId, status: "disputed",
@@ -1608,31 +1678,26 @@ export function buildConditionalActionMap(
     });
   }
 
-  // Bounded missing-evidence forks (never invented as confirmed facts, strictly marked hypothetical).
+  // Bounded missing-evidence forks using rule-relevant intermediate checkpoints (never invented as confirmed facts).
   const missingPriority = prioritizeEvidence(f, input.asOf, contradictions).filter(p => p.kind === "missing");
   for (const m of missingPriority) {
     const affectedTxnIds = m.txnId ? [m.txnId] : uniqueTxns.map(t => t.id);
     const first = uniqueTxns.map(t => Date.parse(t.occurredAt)).filter(Number.isFinite);
     const startMs = m.txnId ? Date.parse(uniqueTxns.find(t => t.id === m.txnId)?.occurredAt ?? input.asOf) : (first.length ? Math.min(...first) : Date.parse(input.asOf));
     const endMs = Date.parse(input.asOf);
-    const probes = startMs < endMs ? [startMs, endMs] : [endMs];
-    const branches                      = probes.map(ms => {
+    const probes = startMs < endMs ? probePoints(f, assessment.deadlines, startMs, endMs) : [endMs];
+    // Consecutive checkpoints with the same routes, post-report debits and deadline set collapse into one branch,
+    // labelled with the latest time that still gives that outcome: each branch is a decision boundary, not a sample.
+    const branches                      = [];
+    let prevKey = "";
+    for (const ms of probes) {
       const iso = new Date(ms).toISOString();
       const altAssess = assess(setField(f, m.field, m.txnId, iso), input.asOf);
-      const d = compareAssessments(assessment, altAssess);
-      const postReportTxnIds = altAssess.pathways
-        .filter(p => p.kind === "post_report_reversal" && p.status !== "not_applicable")
-        .flatMap(p => p.txnIds.filter(id => nonDupIds.has(id)));
-      return {
-        value: when(iso),
-        sources: ["hypothetical"],
-        confirmed: false,
-        hypothetical: true,
-        postReportTxnIds: [...new Set(postReportTxnIds)],
-        pathwayChanges: d.pathways.map(p => `${p.id}:${p.change}`),
-        deadlineChanges: d.deadlines.map(dl => `${dl.id}:${dl.toDate ?? dl.toState ?? ""}`),
-      };
-    });
+      const br = branchFor(when(iso), ["hypothetical"], false, true, altAssess);
+      const key = JSON.stringify([br.postReportTxnIds, br.pathwayChanges, br.deadlineChanges.map(x => x.split(":")[0])]);
+      if (key === prevKey) branches[branches.length - 1] = br; else branches.push(br);
+      prevKey = key;
+    }
     forks.push({
       id: `fork:${provKey(m.field, m.txnId)}`, field: m.field, txnId: m.txnId, status: "missing",
       affectedTxnIds,
@@ -1643,8 +1708,13 @@ export function buildConditionalActionMap(
 
   const groups = new Set(inv.rows.map(r => r.group));
   const duplicateTxnCount = inv.rows.filter(r => r.possibleDuplicateOf !== null).length + inv.duplicateRefs.length;
+  const regimeScope                                      =
+    inv.regimes.length > 1 ? "mixed_2017_2027" : inv.regimes[0] === "R2027" ? "r2027_only" : "r2017_only";
+  const hasFutureDatedTxn = Number.isFinite(asOfMs) && inv.rows.some(r => Date.parse(r.txn.occurredAt) > asOfMs);
   return {
     debits,
+    caseActionIds: [...new Set(caseActionIds)],
+    caseDeadlines,
     forks,
     limitations: {
       mixedRegimes: inv.regimes.length > 1,
@@ -1653,6 +1723,8 @@ export function buildConditionalActionMap(
       duplicateTxnCount,
       hasNoDecisionUncertainty: forks.length === 0 && !contradictions.some(c => c.impacts[0] !== "none"),
     },
+    regimeScope,
+    hasFutureDatedTxn,
     currentLawOnly: true,
   };
 }
@@ -1672,6 +1744,7 @@ export function storable(model           )          {
   return ok;
 }
 
+const CUSTOMER_ACTIONS                            = ["shared_credentials", "coerced", "voluntary"];
 const FACT_KEYS = ["transactions", "bankCategory", "accountType", "holderType", "fault", "customerAction", "reportedToBankAt",
   "reportedToNcrpAt", "ncrpAckNumber", "recoveredPaise", "compensationUsedBefore", "bankRespondedAt"]         ;
 
@@ -1764,6 +1837,8 @@ export function restoreModel(stored                         )                   
       (ws.synthetic !== undefined && typeof ws.synthetic !== "boolean")) return null;
   const facts = {}                           ;
   for (const k of FACT_KEYS) if (stored[k] !== undefined && stored[k] !== null) facts[k] = stored[k];
+  // customerAction feeds the 2027 compensation rule; an unrecognised label is dropped rather than guessed.
+  if (facts.customerAction !== undefined && !CUSTOMER_ACTIONS.includes(facts.customerAction                  )) delete facts.customerAction;
   // Unknown source labels are untrusted data, not a reason to lose the case.
   // They become a plain "manual" label before any markup interpolation.
   const provenance                         = {};

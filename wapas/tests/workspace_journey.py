@@ -208,6 +208,10 @@ def main() -> int:
         page.click("#nAdd")
         check("₹23,400" in page.inner_text(".wide-ledger"), "total = 18,400 + 5,000 with no double counting")
         check("UPI634100219001" in page.inner_text("#txConditionalMap") and "different accounts" in page.inner_text("#txConditionalMap"), "conditional multi-debit map shows transactions and single-report limitation")
+        map_text = page.inner_text("#txConditionalMap")
+        check("Whole case" in page.inner_text("#txMapCase") and map_text.count("Send a written complaint") == 1,
+              "case-wide steps appear once at case level, not repeated on every payment")
+        check(page.locator("#txConditionalMap .map-fork-head .mono").count() >= 1, "per-payment missing-record checks name their payment")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-transactions.png"), full_page=True)
         page.click('#wsNav [data-module="strategy"]')
         check("How steps connect across your payments" in page.inner_text("#stConditionalMap"), "strategy module surfaces compact multi-debit action map")

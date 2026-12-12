@@ -293,6 +293,16 @@ const S = {
   "map.limitRecovery": ["Partial recovery of {a} applies across the whole case and cannot be assigned to one debit alone.", "{a} की आंशिक वापसी पूरे केस पर लागू है और किसी एक कटौती से अलग नहीं जोड़ी जा सकती।"],
   "map.limitMixed": ["Payments span pre-2027 and 2027 rules. Each debit is assessed separately and caps are never combined.", "भुगतान 2027 से पहले और 2027 नियमों के बीच हैं। हर कटौती अलग आँकी जाती है और सीमाएँ कभी जोड़ी नहीं जातीं।"],
   "map.limitSingleReport": ["This tool records one bank-report time and one 1930-report time per case. If payments came from different accounts or reports, track each account separately.", "यह टूल प्रति केस एक बैंक-रिपोर्ट समय और एक 1930-रिपोर्ट समय रखता है। यदि भुगतान अलग खातों या अलग रिपोर्ट से हैं, तो प्रत्येक खाता अलग रखें।"],
+  "map.limitFuture": ["A payment is dated after today. Check its date: rules are applied as they stand today, and the January 2027 directions are shown only as a separate scenario.", "एक भुगतान की तारीख आज के बाद की है। तारीख जाँचें: नियम आज की स्थिति के अनुसार लागू हैं, और जनवरी 2027 के निर्देश केवल अलग परिदृश्य के रूप में दिखते हैं।"],
+  "map.scopeCase": ["Whole case · all {n} payments", "पूरा केस · सभी {n} भुगतान"],
+  "map.scopeDebit": ["This payment only:", "केवल यह भुगतान:"],
+  "map.anchor": ["counted from {r}, the earliest payment", "सबसे पहले भुगतान {r} से गिना गया"],
+  "map.aggregate": ["{a} total across {n} payments", "{n} भुगतानों में कुल {a}"],
+  "map.nearDupe": ["Same amount within 2 minutes of {r}. It has its own reference, so it is counted separately. Check your statement to confirm it is not shown twice.", "{r} के 2 मिनट के भीतर समान राशि। इसका अपना संदर्भ है, इसलिए यह अलग गिना गया है। पुष्टि के लिए अपना स्टेटमेंट देखें कि यह दो बार तो नहीं दिखा।"],
+  "map.byTime": ["If it happened by {t}", "यदि यह {t} तक हुआ"],
+  "map.hypothetical": ["Hypothetical", "अनुमानित"],
+  "map.afterReport": ["After report:", "रिपोर्ट के बाद:"],
+  "map.noneAfter": ["no payment falls after the report", "कोई भुगतान रिपोर्ट के बाद नहीं"],
   "map.stTitle": ["How steps connect across your payments", "भुगतानों के बीच आपके कदम कैसे जुड़ते हैं"],
   "map.stLede": ["Shows which payments share a reporting event or depend on resolving one record first.", "दिखाता है कि कौन से भुगतान एक ही रिपोर्ट पर निर्भर हैं या पहले एक रिकॉर्ड सुलझाने की प्रतीक्षा करते हैं।"],
   "dlm.title": ["Important dates", "ज़रूरी तारीख़ें"],
@@ -1366,26 +1376,54 @@ function conditionalMapHtml(map, compact = false) {
   if (map.limitations.unattributedPartialRecovery) limits.push(s("map.limitRecovery", { a: money(model.facts.recoveredPaise ?? 0) }));
   if (map.limitations.mixedRegimes) limits.push(s("map.limitMixed"));
   if (map.limitations.singleAccountReportModel) limits.push(s("map.limitSingleReport"));
+  if (map.hasFutureDatedTxn) limits.push(s("map.limitFuture"));
+  const chips = (ids) => ids.map((id) => {
+    const a = derivedActionList.find((x) => x.id === id) ?? { id, params: {} };
+    return `<span class="chip">${esc(actionTitle(a))}</span>`;
+  }).join("");
+  const dlChipHtml = (dl) => `<span class="ws-due">${esc(ctx.trDeadline(dl))}: ${esc(fmtDate(dl.dueDate))}</span>`;
+  // Deadlines counted from one debit sit on that debit; shared ones (same-day anchors, after-report clocks) show once here.
+  const caseDls = compact ? [] : map.caseDeadlines.filter((dl) => dl.state !== "met" && dl.anchorTxnIds.length !== 1);
+  const caseActs = chips(map.caseActionIds.slice(0, compact ? 3 : 5));
+  const caseCard = caseActs || caseDls.length ? `<div class="map-case" id="${compact ? "stMapCase" : "txMapCase"}">
+      <b class="map-scope">${esc(s("map.scopeCase", { n: map.debits.length }))}</b>
+      ${caseActs ? `<div class="map-acts">${caseActs}</div>` : ""}
+      ${caseDls.length ? `<div class="map-dls">${caseDls.slice(0, 3).map((dl) => dl.scope === "reporting_window" && dl.anchorTxnIds.length
+        ? `${dlChipHtml(dl)}<span class="hint">${esc(s("map.anchor", { r: dl.anchorTxnIds.join(", ") }))}</span>` : dlChipHtml(dl)).join("")}</div>` : ""}
+    </div>` : "";
   const debitCards = map.debits.map((e) => {
-    const acts = e.applicableActionIds.slice(0, 4).map((id) => {
-      const a = derivedActionList.find((x) => x.id === id) ?? { id, params: {} };
-      return `<span class="chip">${esc(actionTitle(a))}</span>`;
+    const acts = chips(e.txnActionIds.slice(0, 3));
+    const paths = compact ? "" : e.applicablePathways.map((p) => {
+      const amt = p.amountPaise === undefined ? "" : p.isAggregate
+        ? ` <b>${esc(s("map.aggregate", { a: money(p.amountPaise), n: p.coveredTxnCount }))}</b>`
+        : ` <b>${esc(money(p.amountPaise))}</b>`;
+      return `<span class="tx-path">${esc(s(`kind.${p.kind}`))} ${statusChip(p.status)}${amt}</span>`;
     }).join("");
-    const paths = compact ? "" : e.applicablePathways.map((p) => `<span class="tx-path">${esc(s(`kind.${p.kind}`))} ${statusChip(p.status)}${p.amountPaise !== undefined ? ` <b>${esc(money(p.amountPaise))}</b>` : ""}</span>`).join("");
-    const dls = compact || !e.relevantDeadlines.length ? "" : `<div class="map-dls">${e.relevantDeadlines.slice(0, 2).map((dl) => `<span class="ws-due">${esc(ctx.trDeadline(dl))}: ${esc(fmtDate(dl.dueDate))}</span>`).join("")}</div>`;
+    const ownDls = e.relevantDeadlines.filter((dl) => dl.anchorTxnIds.length === 1);
+    const dls = compact || !ownDls.length ? "" : `<div class="map-dls">${ownDls.slice(0, 2).map(dlChipHtml).join("")}</div>`;
     return `<li class="map-debit">
       <div class="map-debit-top"><b class="mono">${esc(e.txnId)}</b><span class="num">${esc(money(e.amountPaise))}</span><span class="ws-status map-rel-${esc(e.relationToBankReport)}">${esc(s(`map.rel.${e.relationToBankReport}`))}</span>${compact ? "" : `<span class="chip">${esc(s(`map.alert.${e.bankAlertStatus}`))}</span>`}</div>
+      ${e.possibleDuplicateOf ? `<p class="hint">${esc(s("map.nearDupe", { r: e.possibleDuplicateOf }))}</p>` : ""}
       ${paths ? `<div class="tx-paths">${paths}</div>` : ""}
-      ${acts ? `<div class="map-acts">${acts}</div>` : ""}
+      ${acts ? `<div class="map-acts"><span class="map-scope">${esc(s("map.scopeDebit"))}</span>${acts}</div>` : ""}
       ${dls}
     </li>`;
   }).join("");
+  const branchDeadline = (b) => {
+    const [id, due] = (b.deadlineChanges.find((x) => /:\d{4}-\d{2}-\d{2}$/.test(x)) ?? "").split(":");
+    const label = map.caseDeadlines.find((dl) => dl.id === id)?.label;
+    return label && due ? ` · ${esc(ctx.trDeadline({ id, label }))}: ${esc(fmtDate(due))}` : "";
+  };
+  const branchHtml = (b) => `<li><b>${esc(b.hypothetical ? s("map.byTime", { t: b.value }) : b.value)}</b>${b.hypothetical ? ` <span class="chip">${esc(s("map.hypothetical"))}</span>` : ""} · ${b.postReportTxnIds.length
+    ? `${esc(s("map.afterReport"))} <span class="mono">${esc(b.postReportTxnIds.join(", "))}</span>`
+    : esc(s("map.noneAfter"))}${branchDeadline(b)}</li>`;
   const forkCards = map.forks.map((fk) => `<div class="map-fork">
-    <div class="map-fork-head"><b>${esc(fieldName(fk.field))}</b><span>${esc(s(fk.status === "disputed" ? "map.forkDisputed" : "map.forkMissing", { n: fk.affectedTxnIds.length }))}</span><button type="button" class="ws-link" data-goto="${fk.status === "disputed" ? "evidence" : "overview"}">${esc(s(fk.status === "disputed" ? "cl.fix.evidence" : "cl.fix.overview"))} →</button></div>
-    <ul class="map-branches">${fk.branches.map((b) => `<li><b>${esc(b.value)}</b>${b.hypothetical ? ` <span class="chip">${esc(lang() === "hi" ? "अनुमानित" : "Hypothetical")}</span>` : ""}${b.postReportTxnIds.length ? ` · ${esc(lang() === "hi" ? "रिपोर्ट के बाद:" : "After report:")} <span class="mono">${esc(b.postReportTxnIds.join(", "))}</span>` : ""}</li>`).join("")}</ul>
+    <div class="map-fork-head"><b>${esc(fieldName(fk.field))}${fk.txnId ? ` · <span class="mono">${esc(fk.txnId)}</span>` : ""}</b><span>${esc(s(fk.status === "disputed" ? "map.forkDisputed" : "map.forkMissing", { n: fk.affectedTxnIds.length }))}</span><button type="button" class="ws-link" data-goto="${fk.status === "disputed" ? "evidence" : "overview"}">${esc(s(fk.status === "disputed" ? "cl.fix.evidence" : "cl.fix.overview"))} →</button></div>
+    <ul class="map-branches">${fk.branches.map(branchHtml).join("")}</ul>
   </div>`).join("");
   return `<section class="ws-block map-block" id="${compact ? "stConditionalMap" : "txConditionalMap"}">
     <div class="ws-block-head"><h2>${esc(s(compact ? "map.stTitle" : "map.title"))}</h2><p class="hint">${esc(s(compact ? "map.stLede" : "map.lede"))}</p></div>
+    ${caseCard}
     <ul class="map-debits">${debitCards}</ul>
     ${forkCards ? `<div class="map-forks">${forkCards}</div>` : ""}
     ${limits.length ? `<ul class="map-limits">${limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}

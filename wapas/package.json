@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --experimental-strip-types engine/test/engine.test.ts engine/test/workspace.test.ts engine/test/privacy_shield.test.mjs engine/test/guide.test.ts engine/test/scam_check.test.ts && python3 backend/test_engine.py",
+    "test": "node --test --experimental-strip-types engine/test/engine.test.ts engine/test/workspace.test.ts engine/test/workspace_holdout_compat.test.ts engine/test/privacy_shield.test.mjs engine/test/guide.test.ts engine/test/scam_check.test.ts && python3 backend/test_engine.py",
     "test:workspace": "node --test --experimental-strip-types engine/test/workspace.test.ts",
+    "test:holdout": "node --test --experimental-strip-types engine/test/workspace_holdout.test.ts engine/test/workspace_holdout_compat.test.ts",
     "test:ts": "node --test --experimental-strip-types engine/test/engine.test.ts",
     "test:py": "python3 backend/test_engine.py",
     "test:api": "python3 backend/test_api.py",

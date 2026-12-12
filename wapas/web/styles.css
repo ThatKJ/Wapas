@@ -1940,6 +1940,8 @@ body[data-view="workspace"] #screen-workspace { padding-top: 36px; }
 .map-debit-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .map-debit .ws-status, .map-debit .chip, .map-debit .ws-due, .ap-claim .ws-status, .ap-claim .chip { white-space: normal; max-width: 100%; line-height: 1.3; padding-block: 4px; }
 .map-acts, .map-dls { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.map-case { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.map-scope { font-size: .78rem; font-weight: 600; color: var(--muted); align-self: center; }
 .map-fork { padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .map-fork-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; min-width: 0; }
 .map-branches li { font-size: .84rem; color: var(--ink); }

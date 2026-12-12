@@ -621,3 +621,79 @@ test("buildConditionalActionMap: covers single/multi/reordered debits, exact bou
   assert.ok("customerAction" in stored);
   assert.ok(restoreModel(stored) !== null);
 });
+
+test("Sprint 05 action map: case vs debit scope, anchored deadlines, aggregate routes, boundary branches, distinct near-duplicates", () => {
+  const asOf = IST("2026-12-01", "09:00");
+  const facts: CaseFacts = {
+    transactions: [
+      { id: "UPI_A", occurredAt: IST("2026-11-20", "18:00"), amountPaise: 1000000, bankAlertAt: IST("2026-11-20", "18:00") },
+      { id: "UPI_B", occurredAt: IST("2026-11-24", "10:00"), amountPaise: 600000, bankAlertAt: null },
+      { id: "UPI_C", occurredAt: IST("2026-11-24", "10:01"), amountPaise: 600000, bankAlertAt: null },
+    ],
+    bankCategory: "commercial", accountType: "savings", holderType: "individual", fault: "third_party",
+    reportedToBankAt: IST("2026-11-23", "12:00"), reportedToNcrpAt: IST("2026-11-23", "12:30"), ncrpAckNumber: "31511260012345",
+    recoveredPaise: 300000, compensationUsedBefore: false,
+  };
+  const m = newModel(facts, asOf);
+  const map = buildConditionalActionMap(m, assess(facts, asOf), [], { asOf });
+  const byId = Object.fromEntries(map.debits.map(d => [d.txnId, d]));
+
+  // Reporting windows are counted from UPI_A's alert: only UPI_A carries them; later debits never inherit them.
+  const reportBank = map.caseDeadlines.find(d => d.id === "R2017.report_bank")!;
+  assert.equal(reportBank.scope, "reporting_window");
+  assert.deepEqual(reportBank.anchorTxnIds, ["UPI_A"]);
+  assert.deepEqual(byId.UPI_A.relevantDeadlines.map(d => d.id).sort(), ["R2017.limited_window", "R2017.report_bank"]);
+  assert.deepEqual(byId.UPI_B.relevantDeadlines, []);
+  assert.deepEqual(byId.UPI_C.relevantDeadlines, []);
+  assert.ok(map.caseDeadlines.filter(d => d.scope === "after_bank_report").every(d => d.anchorTxnIds.length === 0));
+
+  // Case-wide actions are listed once at case level; debit-level actions are only transaction-specific.
+  assert.ok(map.caseActionIds.includes("written_complaint"));
+  assert.ok(!map.caseActionIds.includes("find_alert"));
+  for (const d of map.debits) assert.ok(d.txnActionIds.every(id => !map.caseActionIds.includes(id)), d.txnId);
+
+  // Routes covering several debits are flagged as one aggregate, never as each debit's own recoverable amount.
+  const prr = byId.UPI_B.applicablePathways.find(p => p.kind === "post_report_reversal")!;
+  assert.equal(prr.isAggregate, true);
+  assert.equal(prr.coveredTxnCount, 2);
+  assert.equal(prr.amountPaise, 1200000);
+  for (const d of map.debits) assert.equal(d.amountPaise, facts.transactions.find(t => t.id === d.txnId)!.amountPaise, "recovery never allocated to a debit");
+  assert.equal(map.limitations.unattributedPartialRecovery, true);
+
+  // UPI_C is a possible duplicate of UPI_B (same amount, 1 minute) but has its own reference: it stays in the route.
+  assert.equal(byId.UPI_C.possibleDuplicateOf, "UPI_B");
+  assert.ok(prr && byId.UPI_C.applicablePathways.some(p => p.id === prr.id));
+
+  // Missing bank-report time: branches are the engine's own decision boundaries, each with a distinct outcome.
+  const m2 = newModel({ ...facts, reportedToBankAt: null }, asOf);
+  const fork = buildConditionalActionMap(m2, assess(m2.facts, asOf), [], { asOf }).forks.find(f => f.field === "reportedToBankAt")!;
+  assert.equal(fork.status, "missing");
+  assert.ok(fork.branches.every(b => b.hypothetical && !b.confirmed));
+  assert.deepEqual(fork.affectedTxnIds, ["UPI_A", "UPI_B", "UPI_C"], "near-duplicate stays in the fork");
+  assert.deepEqual(fork.branches.map(b => b.postReportTxnIds), [["UPI_B", "UPI_C"], ["UPI_C"], [], [], []]);
+  assert.deepEqual(fork.branches.map(b => b.value), [
+    "2026-11-24 09:59 IST", "2026-11-24 10:00 IST", "2026-11-24 23:59 IST", "2026-11-30 23:59 IST", "2026-12-01 09:00 IST",
+  ]);
+  const keys = fork.branches.map(b => JSON.stringify([b.postReportTxnIds, b.pathwayChanges]));
+  assert.equal(new Set(keys).size, keys.length, "no two branches share an outcome");
+
+  // Current law only: no 2027 regime appears for 2026 debits, and no future-dated payment is assumed.
+  assert.equal(map.regimeScope, "r2017_only");
+  assert.equal(map.hasFutureDatedTxn, false);
+  assert.equal(map.currentLawOnly, true);
+});
+
+test("customerAction is stored independently: valid labels round-trip, unknown labels are dropped without losing the case", () => {
+  for (const action of ["shared_credentials", "coerced", "voluntary"] as const) {
+    const m = newModel({ ...r2027(1), customerAction: action }, AS_OF_2027);
+    const back = restoreModel(JSON.parse(JSON.stringify(toStored(m))))!;
+    assert.equal(back.facts.customerAction, action);
+  }
+  const plain = toStored(newModel(r2027(1), AS_OF_2027));
+  assert.equal(plain.customerAction, null);
+  assert.equal(restoreModel(JSON.parse(JSON.stringify(plain)))!.facts.customerAction, undefined);
+  const bad = restoreModel({ ...JSON.parse(JSON.stringify(plain)), customerAction: "made_up" })!;
+  assert.ok(bad, "case kept");
+  assert.equal(bad.facts.customerAction, undefined);
+  assert.equal(restoreModel({ ...JSON.parse(JSON.stringify(plain)), customerAction: 7 }), null, "non-text still rejected");
+});
