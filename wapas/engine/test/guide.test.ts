@@ -323,3 +323,16 @@ test("how → customerAction: forced is coerced, paid is voluntary, OTP is share
   assert.equal(run("shared_otp").facts.customerAction, "shared_credentials");
   assert.equal(run("without_me").facts.customerAction, undefined);
 });
+
+test("a single clock time in the statement joins the proposed date; ambiguity keeps the date", () => {
+  const at = (t: string) => startGuide(t, AS_OF).proposals.when;
+  assert.equal(at("Someone took 25000 by UPI on 27 November at 2:30 pm"), "2026-11-27T14:30:00+05:30");
+  assert.equal(at("lost 5k yesterday at 7pm"), "2026-11-28T19:00:00+05:30");
+  assert.equal(at("lost 5k yesterday 21:05"), "2026-11-28T21:05:00+05:30");
+  assert.equal(at("lost 5k yesterday at 12 am"), "2026-11-28T00:00:00+05:30");
+  assert.equal(at("lost 5k yesterday, I reported it at 9 pm"), "2026-11-28", "a time about the report is not the payment time");
+  assert.equal(at("lost 5k yesterday at 2 pm and 4 pm"), "2026-11-28", "two times: keep the date only");
+  assert.equal(at("lost 5k today at 11 pm"), "2026-11-29", "a time later than now keeps the date only");
+  assert.equal(at("lost 5k at 7pm"), undefined, "a time without a date proposes nothing");
+  assert.equal(at("lost 5k yesterday at 13 pm"), "2026-11-28");
+});

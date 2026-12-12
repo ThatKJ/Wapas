@@ -82,6 +82,7 @@ const S = {
   "g.q.compensationUsedBefore": ["Have you claimed the 2027 compensation before?", "क्या आपने पहले 2027 का मुआवज़ा लिया है?"],
   "g.w.compensationUsedBefore": ["It can be claimed once in a lifetime.", "यह जीवन में एक बार ही मिलता है।"],
   "g.when": ["Date and time", "तारीख और समय"],
+  "g.reportedWhen": ["When did you report it? (date and time)", "आपने कब रिपोर्ट किया? (तारीख और समय)"],
   "g.ack": ["Acknowledgement number (14 digits, optional)", "पावती संख्या (14 अंक, वैकल्पिक)"],
   "g.amountLabel": ["Amount (₹)", "रकम (₹)"],
   "g.err.invalid": ["Please check this answer.", "कृपया यह जवाब जाँचें।"],
@@ -409,7 +410,7 @@ function yesNoHtml(q) {
       <button type="button" class="guide-reply" data-no>${esc(s("g.notYet"))}</button></div>`;
   }
   const ack = q.id === "ncrp" ? `<label class="form-field"><span>${esc(s("g.ack"))}</span><input id="guideAck" inputmode="numeric" autocomplete="off" value="${esc(q.proposal ?? "")}"></label>` : "";
-  return `<label class="form-field"><span>${esc(s("g.when"))}</span><input id="guideWhen" type="datetime-local" step="60" max="${nowLocal()}"></label>${ack}
+  return `<label class="form-field"><span>${esc(s("g.reportedWhen"))}</span><input id="guideWhen" type="datetime-local" step="60" max="${nowLocal()}"></label>${ack}
     <div class="guide-actions"><button type="button" class="btn btn-primary" id="guideSave">${esc(s("g.save"))}</button></div>`;
 }
 

@@ -105,3 +105,17 @@ Red-team note: the first red-team run looked like 10/16 because it pointed at an
 Local app: `cd wapas && npm ci && npm run build:engine && npm run stage:public && python3 scripts/dev_server.py 8765` → http://127.0.0.1:8765/.
 
 Next executable action: browser-based product evaluation (Phase 02), starting with the first-minute flow and the conflicting-timestamp journey.
+
+## Phase 02 evaluation, first pass · 12 December 2026 (branch `feat/guide-clock-time`)
+
+I tested in the browser as a victim on a 360 px phone, starting from the guided entry.
+
+**Fixed**
+- The emergency note said "these two steps protect your rights" while showing only 1930 and the online report. Under the RBI 2017 circular, liability depends on telling the bank, so the note now names the bank too (English and Hindi).
+- Wapas dropped the time of day the person wrote, even an explicit one ("10 December at 2:30 pm"), and then asked them to type the date and time again. Now a single clock time next to the date is proposed with the date, and the person still confirms it. A time written right after "reported", two candidate times, or a time later than now keeps the date only. Covered by a new test in `guide.test.ts`.
+- After someone answers "Yes, I reported it", the field was labelled only "Date and time". It now asks "When did you report it?" in English and Hindi.
+
+**Proposed, not done**
+- First load is about 1.1 MB uncompressed, measured at about 23 s on slow 3G. API Gateway compression is a one-line template change, added as step 4 of `AWS_RELEASE_READINESS.md`. It needs the approved redeploy.
+- The 1930 card shows two audio buttons, "Read it to me" and "Listen". These should merge into one.
+- Hindi time words such as "dopahar 2 baje" are not read as a time yet.

@@ -122,6 +122,22 @@ function relativeDate(text: string, asOf: string): string | undefined {
   return undefined;
 }
 
+// One clock time in the statement ("2:30 pm", "7pm", "14:30") joins a proposed date. A time right after
+// "reported" or "told the bank" is about that event. Two or more candidate times: ambiguous, keep the date only.
+const CLOCK = /\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\b\.?|\b([01]?\d|2[0-3]):([0-5]\d)\b/gi;
+function clockTime(text: string): string | undefined {
+  const times = [...text.matchAll(CLOCK)].filter(m => !ABOUT_REPORT.test(text.slice(0, m.index ?? 0)));
+  if (times.length !== 1) return undefined;
+  const m = times[0];
+  let h = Number(m[1] ?? m[4]);
+  const min = m[2] ?? m[5] ?? "00";
+  if (m[3]) {
+    if (h < 1 || h > 12) return undefined;
+    h = (h % 12) + (m[3].toLowerCase() === "p" ? 12 : 0);
+  }
+  return `${String(h).padStart(2, "0")}:${min}`;
+}
+
 const UNIT: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, "हज़ार": 1e3, "हजार": 1e3, lakh: 1e5, lac: 1e5, "लाख": 1e5 };
 // A number counts as money only with a currency word, a unit, or a money verb right before it.
 // Dates, times, references and acknowledgement numbers are excluded by those rules.
@@ -208,6 +224,9 @@ export function startGuide(text: string, asOf: string): GuideState {
   const explicit = parsed.when && !ABOUT_REPORT.test(s.slice(0, Math.max(0, s.search(/\d{1,4}[-/.]\d|\d{1,2}[\s-]+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i)))) ? parsed.when : undefined;
   const when = explicit ?? relativeDate(s, asOf);
   if (when && when.slice(0, 10) <= (istDate(asOf) ?? "9999")) proposals.when = when;
+  const clock = proposals.when?.length === 10 ? clockTime(s) : undefined;
+  const timed = clock ? `${proposals.when}T${clock}:00+05:30` : undefined;
+  if (timed && Date.parse(timed) <= Date.parse(asOf)) proposals.when = timed;
   if (/\b(don'?t|do not|can'?t|cannot|not sure)\b.{0,20}\b(know|remember|recall|sure)?\b.{0,15}\b(when|date|time|day)\b|pata nahi kab|याद नहीं/i.test(s)) proposals.whenUnknown = true;
   if (parsed.reference) proposals.reference = parsed.reference;
   if (parsed.ackNumber) proposals.ack = parsed.ackNumber;
