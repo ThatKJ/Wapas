@@ -74,8 +74,10 @@ def main() -> int:
             if label == "mobile":
                 box = page.locator(".guide-next a[href='tel:1930']").bounding_box()
                 check(box is not None and box["y"] + box["height"] <= viewport["height"], "mobile: call 1930 above the fold")
+            check("Please confirm below" in nxt.inner_text(), f"{label}: values read from the user's words are asked for confirmation, not called missing")
             page.click("[data-no]")
             page.click("[data-no]")
+            check("Report to your bank" in page.inner_text(".guide-next .guide-also"), f"{label}: bank report shown as an equally urgent step beside 1930")
             check("₹10,000" in page.inner_text(".guide-read"), f"{label}: '10k' read and offered for confirmation")
             page.click("[data-accept]")
             check("Add the time" in page.inner_text(".guide-read"), f"{label}: 'yesterday' needs a time, none invented")

@@ -31,6 +31,9 @@ const S = {
   "g.soFar": ["Plan so far — it updates as you answer.", "अब तक की योजना — जवाबों के साथ बदलती है।"],
   "g.needs.amount": ["the amount", "रकम"], "g.needs.when": ["when it happened", "कब हुआ"],
   "g.missing": ["Still needed for your rights and deadlines: {list}.", "आपके अधिकार और समय-सीमा के लिए अभी चाहिए: {list}।"],
+  "g.confirm": ["Please confirm below: {list}. Deadlines use only what you confirm.", "नीचे पुष्टि करें: {list}। समय-सीमा केवल आपकी पुष्टि से गिनी जाती है।"],
+  "g.alsoNow": ["Also do now: {a}", "यह भी अभी करें: {a}"],
+  "g.alsoBy": ["{a}, by {d}", "{a}, {d} तक"],
   "g.final": ["Based on what you confirmed. The bank makes the final decision.", "आपकी पुष्टि पर आधारित। अंतिम फ़ैसला बैंक करता है।"],
   "g.disputed": ["{n} detail(s) differ from what you wrote. Fix them before sending any complaint.", "{n} विवरण आपके लिखे से अलग हैं। शिकायत भेजने से पहले ठीक करें।"],
   "g.report": ["Report online", "ऑनलाइन रिपोर्ट करें"],
@@ -361,11 +364,23 @@ function nextHtml(p) {
   const a = p.next;
   const urgent = a?.id === "report_1930";
   const links = urgent ? `<div class="guide-links"><a class="btn btn-primary" href="tel:1930">${esc(s("g.call1930"))}</a><a class="btn btn-secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">${esc(s("g.report"))}</a></div>` : "";
-  const missing = p.missing.length ? `<p class="guide-missing">${esc(s("g.missing", { list: p.missing.map((m) => s(`g.needs.${m}`)).join(hi() ? " और " : " and ") }))}</p>` : "";
+  // A value read from the user's own words is shown on the call sheet, so ask them to confirm it rather than call it missing.
+  const pr = state.proposals ?? {};
+  const join = (xs) => xs.map((m) => s(`g.needs.${m}`)).join(hi() ? " और " : " and ");
+  const toConfirm = p.missing.filter((m) => pr[m] !== undefined && pr[m] !== null);
+  const absent = p.missing.filter((m) => !toConfirm.includes(m));
+  const missing = (absent.length ? `<p class="guide-missing">${esc(s("g.missing", { list: join(absent) }))}</p>` : "") +
+    (toConfirm.length ? `<p class="guide-missing">${esc(s("g.confirm", { list: join(toConfirm) }))}</p>` : "");
+  // 1930 comes first, but telling the bank is just as urgent: the liability window counts from the bank's alert.
+  const bank = urgent ? p.actions.find((x) => x.id === "report_bank" && x.cls === "now") : null;
+  const bankLine = bank ? `<p class="guide-also"><b>${esc(s("g.alsoNow", { a: bank.deadline?.dueDate
+    ? s("g.alsoBy", { a: actionTitle(bank), d: fmtDate(bank.deadline.dueDate) + (bank.deadline.approximate ? (hi() ? " (लगभग)" : " (approx.)") : "") })
+    : actionTitle(bank) }))}</b></p>` : "";
   return `<section class="guide-next${urgent ? " urgent" : ""}" aria-labelledby="guideNow" aria-live="polite">
     <span class="guide-kicker" id="guideNow">${esc(s("g.now"))}</span>
     ${a ? `<b class="guide-next-title">${esc(actionTitle(a))}</b><p>${esc(actionDesc(a))}</p>` : ""}
     ${links}
+    ${bankLine}
     ${urgent ? callSheetHtml() : ""}
     ${a && canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini guide-listen" id="guideListen" data-say="${esc(`${actionTitle(a)}. ${actionDesc(a)}`)}"><span aria-hidden="true">🔊</span> ${esc(s("g.listen"))}</button>` : ""}
     ${p.contradictions.length ? `<p class="guide-warn">${esc(s("g.disputed", { n: p.contradictions.length }))}</p>` : ""}

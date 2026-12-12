@@ -2132,6 +2132,7 @@ body.guide-active #screen-guide .page-head .lede { display: none; }
 .guide-next p { margin: 0; color: var(--muted); }
 .guide-next .guide-basis, .guide-next .guide-missing { font-size: .875rem; }
 .guide-next .guide-missing { color: var(--ink); }
+.guide-next .guide-also { margin: 0; font-size: .9rem; color: var(--ink); }
 .guide-warn { color: var(--amber) !important; font-weight: 600; }
 .guide-qhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .guide-question, .guide-home { animation: guide-in 170ms ease both; }
