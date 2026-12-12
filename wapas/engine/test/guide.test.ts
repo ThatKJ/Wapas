@@ -336,3 +336,16 @@ test("a single clock time in the statement joins the proposed date; ambiguity ke
   assert.equal(at("lost 5k at 7pm"), undefined, "a time without a date proposes nothing");
   assert.equal(at("lost 5k yesterday at 13 pm"), "2026-11-28");
 });
+
+test("a clock time from another event never becomes the payment time", () => {
+  const at = (t: string) => startGuide(t, AS_OF).proposals.when;
+  assert.equal(at("I lost ₹5,000 yesterday. The bank SMS arrived today at 9 AM."), "2026-11-28", "SMS time, different day");
+  assert.equal(at("Money was debited on 27 November. I called my friend at 7 PM."), "2026-11-27", "a call, in another sentence");
+  assert.equal(at("I lost ₹5,000 yesterday. I received a refund today at 2 PM."), "2026-11-28", "refund time");
+  assert.equal(at("I lost money yesterday at 7 PM and reported it at 9 PM."), "2026-11-28T19:00:00+05:30", "the report clause is set aside");
+  assert.equal(at("I lost ₹5,000 yesterday. It was around 7 PM."), "2026-11-28", "a time not next to the date is not tied to it");
+  assert.equal(at("lost 5k yesterday, refund came yesterday at 6 pm"), "2026-11-28", "same day, but the clause is about a refund");
+  assert.equal(at("7pm yesterday someone took 5000 from my account"), "2026-11-28T19:00:00+05:30");
+  assert.equal(at("lost 5k on 27 Nov at 14:30"), "2026-11-27T14:30:00+05:30");
+  assert.equal(at("lost 5k yesterday at 7 pm, then again at 8 pm"), "2026-11-28", "two times: ambiguous");
+});

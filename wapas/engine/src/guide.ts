@@ -122,20 +122,40 @@ function relativeDate(text: string, asOf: string): string | undefined {
   return undefined;
 }
 
-// One clock time in the statement ("2:30 pm", "7pm", "14:30") joins a proposed date. A time right after
-// "reported" or "told the bank" is about that event. Two or more candidate times: ambiguous, keep the date only.
+// A clock time counts as the payment time only when it is clearly tied to the payment date:
+// it sits right next to a date phrase ("yesterday at 7 pm", "10 Dec 14:30", "7pm yesterday") that
+// resolves to that same date, in a clause that is not about another event (a refund, an SMS, a call,
+// the report). Any other clock time outside such clauses makes it ambiguous. Otherwise: date only.
 const CLOCK = /\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\b\.?|\b([01]?\d|2[0-3]):([0-5]\d)\b/gi;
-function clockTime(text: string): string | undefined {
-  const times = [...text.matchAll(CLOCK)].filter(m => !ABOUT_REPORT.test(text.slice(0, m.index ?? 0)));
-  if (times.length !== 1) return undefined;
-  const m = times[0];
-  let h = Number(m[1] ?? m[4]);
-  const min = m[2] ?? m[5] ?? "00";
-  if (m[3]) {
-    if (h < 1 || h > 12) return undefined;
-    h = (h % 12) + (m[3].toLowerCase() === "p" ? 12 : 0);
+const DATE_PHRASE = /\b(?:yesterday|today|kal|aaj|\d{1,2} days? ago|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s*,?\s*\d{4})?|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}-\d{2}-\d{2})\b|(?<![\u0900-\u097F\w])(?:कल|आज)(?![\u0900-\u097F\w])/gi;
+const OTHER_EVENT = /\b(refund\w*|returned|got\s+(?:it\s+|them\s+)?back|received|credited|call\w*|phoned|sms|messag\w*|report\w*|complain\w*|told|informed|replied)\b|वापस|शिकायत|wapas/i;
+const CLAUSES = /[.!?;\n]+|,?\s+\b(?:and|but|then|after that|later)\b\s+/i;
+const BEFORE_TIME = /^\s*,?\s*(?:at|around|about|by|@)?\s*$/i;
+const BEFORE_DATE = /^\s*,?\s*(?:on)?\s*$/i;
+function clockTime(text: string, date: string, asOf: string): string | undefined {
+  let found: string | undefined;
+  let count = 0;
+  for (const clause of text.split(CLAUSES)) {
+    if (!clause || OTHER_EVENT.test(clause)) continue;
+    const dates = [...clause.matchAll(DATE_PHRASE)];
+    for (const m of clause.matchAll(CLOCK)) {
+      count += 1;
+      const start = m.index ?? 0, end = start + m[0].length;
+      const tied = dates.some(d => {
+        const ds = d.index ?? 0, de = ds + d[0].length;
+        const next = de <= start ? BEFORE_TIME.test(clause.slice(de, start)) : end <= ds && BEFORE_DATE.test(clause.slice(end, ds));
+        return next && (parseEvidenceText(d[0]).when ?? relativeDate(d[0], asOf))?.slice(0, 10) === date;
+      });
+      if (!tied) continue;
+      let h = Number(m[1] ?? m[4]);
+      if (m[3]) {
+        if (h < 1 || h > 12) continue;
+        h = (h % 12) + (m[3].toLowerCase() === "p" ? 12 : 0);
+      }
+      found = `${String(h).padStart(2, "0")}:${m[2] ?? m[5] ?? "00"}`;
+    }
   }
-  return `${String(h).padStart(2, "0")}:${min}`;
+  return count === 1 ? found : undefined;
 }
 
 const UNIT: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, "हज़ार": 1e3, "हजार": 1e3, lakh: 1e5, lac: 1e5, "लाख": 1e5 };
@@ -224,7 +244,7 @@ export function startGuide(text: string, asOf: string): GuideState {
   const explicit = parsed.when && !ABOUT_REPORT.test(s.slice(0, Math.max(0, s.search(/\d{1,4}[-/.]\d|\d{1,2}[\s-]+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i)))) ? parsed.when : undefined;
   const when = explicit ?? relativeDate(s, asOf);
   if (when && when.slice(0, 10) <= (istDate(asOf) ?? "9999")) proposals.when = when;
-  const clock = proposals.when?.length === 10 ? clockTime(s) : undefined;
+  const clock = proposals.when?.length === 10 ? clockTime(s, proposals.when, asOf) : undefined;
   const timed = clock ? `${proposals.when}T${clock}:00+05:30` : undefined;
   if (timed && Date.parse(timed) <= Date.parse(asOf)) proposals.when = timed;
   if (/\b(don'?t|do not|can'?t|cannot|not sure)\b.{0,20}\b(know|remember|recall|sure)?\b.{0,15}\b(when|date|time|day)\b|pata nahi kab|याद नहीं/i.test(s)) proposals.whenUnknown = true;
