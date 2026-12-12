@@ -14,7 +14,7 @@ Expert outreach draft: “We’re IIT Bombay Techfest finalists building a fraud
 
 ## Facilitator handoff
 
-Use one row per person per condition. Record condition as `official` or `wapas`, binary scores as 0/1, and help as the number of prompts. Leave an unachieved event time blank. Keep the row even after timeout. A complete checklist needs all four checklist flags. Use the same paper card with the 1930 and bank contact information in each arm. Alternate these four assignments: official-A then Wapas-B, Wapas-A then official-B, official-B then Wapas-A, Wapas-B then official-A. Ask “What would you do next?” after both tasks. Record negative feedback verbatim only with consent. Run `python3 analyze_study.py` from this directory for counts, correctness denominators and paired median seconds.
+Use one row per person per condition. Record condition as `official` or `wapas`, binary scores as 0/1, and help as the number of prompts. Leave an unachieved event time blank. Keep the row even after timeout. A complete checklist needs all four checklist flags. Use the same paper card with the 1930 and bank contact information in each arm. Alternate these four assignments: official-A then Wapas-B, Wapas-A then official-B, official-B then Wapas-A, Wapas-B then official-A. Ask “What would you do next?” after both tasks. Record negative feedback verbatim only with consent. Record the Wapas-only secondary tasks in `study_secondary.csv` (task = `evidence_priority`, `complaint_verification`, `recovery_fee`, `rejected_complaint` or `parent_help`; `correct` 0/1; `confusion` as a short code, never a name). Run `python3 analyze_study.py` from this directory for counts, correctness denominators and paired median seconds.
 
 ### Materials for each session
 
