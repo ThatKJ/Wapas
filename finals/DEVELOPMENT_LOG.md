@@ -169,3 +169,34 @@ Not yet fixed:
 - The workspace screens are 3,600 to 4,200 px tall on a phone. The recovery path design addresses this.
 
 **Competitors.** CaseSaathi (DEV post, 28 Nov) drafts complaints with AI narratives and template fields and sends generic follow-up reminders. Its post does not mention RBI liability rules, 2017 versus 2027 regimes, per-payment outcomes or conflicting evidence. Uniqueness beyond these two public sources is not claimed. UPI Sahayak's page could not be read (HTTP 403).
+
+## Pre-freeze batch · 12 December 2026 (PRs 10 and 11)
+
+**PR 10, release configuration (not deployed).**
+- The template adds compression (`MinimumCompressionSize: 1024`) and four free-tier CloudWatch alarms: Lambda errors, Lambda throttles, API 5XX and API 4XX surge. They notify only through the optional `AlarmTopicArn`.
+- `validate_infra.py` fails if compression is removed.
+- `AWS_RELEASE_READINESS.md` is the final proposal: budget email, 14-day log retention (a CLI call, because the log group exists outside the stack), deployer, redeploy with a published Lambda version, optional AI checks, post-deploy checks and rollback.
+- `sam validate` has not been run because SAM is not installed on this machine.
+
+**PR 11, recovery path (preview) and reporting log.**
+- **Turning it on.** `?preview=path` turns the path on, and `?preview=off` or the in-page link turns it off. The usual My case view stays the default.
+- **The five stages:**
+  1. Stay protected
+  2. Check the facts
+  3. Settle what changes your outcome
+  4. Your complaint
+  5. What happens next
+
+  Status comes from confirmed facts, the engine and what the person marked done (`pathStages` in `web/workspace.js`). The current stage opens in the top card, and the others fold away.
+- **Measured at 320–360 px:** the screen is 800–1,500 px tall, compared with 3,840 px for the usual overview.
+- **Reporting log** (`logReport`, `reportChronology` in `engine/src/workspace.ts`). It records:
+  - opened, tried and got through: notes only, never facts
+  - a stated report time: fills an empty fact with provenance `report_log`, or becomes an open candidate, so a differing time shows up as a disagreement
+  - an official reference: a 14-digit 1930 acknowledgement fills the number
+
+  Device timestamps are labelled as the person's notes and never as proof of receipt. The log is stored in the case (`ws.reportLog`), validated on restore, and older cases still load.
+- **Tests:** 5 engine tests (`engine/test/report_log.test.ts`) and 16 browser checks (`tests/recovery_path.py`, part of `verify:all`).
+- **Landing.** On screens 741 px and wider, the emergency pill now sits above the headline in the copy column instead of on the illustration. It overlaps no copy at 800, 1,024 or 1,440 px.
+- **Study.** The A/B protocol (usual view vs recovery path on equivalent synthetic cases) is in `DEC10_PODIUM_AUDIT/08_BHARAT_IMPACT_STUDY.md`. The tag `study-v1` pins both variants. There are 0 participants.
+
+**Lazy loading.** Not done, deliberately. Deferring the workspace and guide modules would save about 75 KB uncompressed (about 7%) and would need the guide/workspace import split. Compression saves 822 KB with one template line. The emergency controls are in the HTML, so they appear as soon as the stylesheet does. A further step would be inlining the critical CSS for the emergency pill; that is a follow-up, not needed for the freeze.
