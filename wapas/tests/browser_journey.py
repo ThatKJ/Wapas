@@ -192,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
             if "this tab only" in privacy_en.lower() or "offline demo" in privacy_en.lower():
                 note(label, "Stale offline/this-tab-only privacy claim is still present")
             report[label].append({"step": "privacy", "screenshot": shot(page, f"{label}-09-privacy")})
-            page.locator("#langToggle").click()
+            page.locator("#langToggle").select_option("hi")
             page.wait_for_timeout(100)
             if page.locator("html").get_attribute("lang") != "hi":
                 note(label, "Language toggle did not switch html lang to hi")

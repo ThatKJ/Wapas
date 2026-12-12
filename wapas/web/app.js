@@ -12,7 +12,34 @@ import { initStage } from "./stage.js?v=press2";
 const STORAGE_KEY = "wapas-language";
 const SIZE_KEY = "wapas-big-text";
 
+const languageLabels = { en: "Choose language", hi: "भाषा चुनें", mr: "भाषा निवडा", kn: "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ" };
 const I18N = {
+  mr: {
+    "landing.category": "UPI आणि कार्ड फसवणूक",
+    "landing.h1": "पैसे गेले?",
+    "landing.h1.end": "इथून सुरुवात करा.",
+    "landing.lede": "तुमच्या खात्यातून पैसे कसे गेले ते सांगा. बँकेकडे तक्रार करण्यासाठी, पुरावे जपण्यासाठी आणि किती रक्कम परत मिळू शकते हे समजून घेण्यासाठी आम्ही मदत करू.",
+    "landing.cta.guide": "काय घडलं ते सांगा",
+    "landing.cta.form": "फॉर्म भरा",
+    "nav.start": "पैसे परत मिळवण्याची प्रक्रिया सुरू करा",
+    "nav.how": "हे कसे काम करते",
+    "nav.check": "संदेश तपासा",
+    "nav.faq": "प्रश्न",
+    "nav.privacy": "गोपनीयता"
+  },
+  kn: {
+    "landing.category": "UPI ಮತ್ತು ಕಾರ್ಡ್ ವಂಚನೆ",
+    "landing.h1": "ಹಣ ಕಳೆದುಕೊಂಡಿದ್ದೀರಾ?",
+    "landing.h1.end": "ಇಲ್ಲಿಂದ ಪ್ರಾರಂಭಿಸಿ.",
+    "landing.lede": "ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಹಣ ಹೇಗೆ ಹೋಯಿತು ಎಂದು ತಿಳಿಸಿ. ಬ್ಯಾಂಕಿಗೆ ದೂರು ನೀಡಲು, ಪುರಾವೆಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು ಮತ್ತು ಎಷ್ಟು ಹಣ ವಾಪಸ್ ಸಿಗಬಹುದು ಎಂದು ತಿಳಿದುಕೊಳ್ಳಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ.",
+    "landing.cta.guide": "ಏನಾಯಿತು ಎಂದು ತಿಳಿಸಿ",
+    "landing.cta.form": "ಫಾರ್ಮ್ ಭರ್ತಿ ಮಾಡಿ",
+    "nav.start": "ಹಣ ಹಿಂಪಡೆಯುವ ಪ್ರಕ್ರಿಯೆ ಪ್ರಾರಂಭಿಸಿ",
+    "nav.how": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+    "nav.check": "ಸಂದೇಶ ಪರಿಶೀಲಿಸಿ",
+    "nav.faq": "ಪ್ರಶ್ನೆಗಳು",
+    "nav.privacy": "ಗೌಪ್ಯತೆ"
+  },
   en: {
     "common.skip": "Skip to content",
     "common.synthetic": "Synthetic demo",
@@ -108,7 +135,7 @@ const I18N = {
     "step.packet": "Case packet",
 
     "landing.badge": "For UPI and card fraud",
-    "landing.category": "UPI & card fraud",
+    "landing.category": "UPI & CARD FRAUD DEFENCE",
     "landing.h1": "Money gone?",
     "landing.h1.end": "Start here.",
     "landing.lede": "Tell us how the money left your account. We’ll help you report it to your bank, save the proof and work out what you could get back.",
@@ -1050,11 +1077,13 @@ function makeEl(tag, className, text) {
 
 function renderI18n() {
   document.documentElement.lang = state.lang;
-  document.body.classList.toggle("hi", hi());
+  document.body.classList.toggle("hi", ["hi", "mr"].includes(state.lang));
+  $("#languageNotice").hidden = !["mr", "kn"].includes(state.lang);
+  $("#languageNotice").textContent = state.lang === "mr" ? "पुढील मार्गदर्शन इंग्रजीत आहे. हिंदीसाठी भाषा बदला." : "ಮುಂದಿನ ಮಾರ್ಗದರ್ಶನ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿದೆ. ಹಿಂದಿಗಾಗಿ ಭಾಷೆಯನ್ನು ಬದಲಿಸಿ.";
   $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
-  $("#langToggleLabel").textContent = t("lang.switch");
-  $("#langToggle").setAttribute("aria-label", t("lang.aria"));
+  $("#langToggle").value = state.lang;
+  $("#langToggle").setAttribute("aria-label", languageLabels[state.lang]);
   renderSizeToggle();
   renderBankScript();
   $("#uploadPreview").alt = t("intake.previewAlt");
@@ -1078,7 +1107,7 @@ function setBigText(on) {
   renderSizeToggle();
 }
 function setLang(next) {
-  state.lang = next === "hi" ? "hi" : "en";
+  state.lang = Object.hasOwn(languageLabels, next) ? next : "en";
   try { localStorage.setItem(STORAGE_KEY, state.lang); } catch { /* storage may be unavailable */ }
   renderI18n();
   renderCalc();
@@ -1098,7 +1127,7 @@ function applyHelperMode() {
   $$('input[name="fault"], .tick, [data-timeline-view], [data-intake-mode]').forEach((el) => { el.disabled = true; });
 }
 
-const CHAPTER_FOR = { act: "act", guide: "intake", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
+const CHAPTER_FOR = { act: "report", report: "report", guide: "intake", intake: "intake", questions: "timeline", workspace: "bank", privacy: "packet" };
 function show(name) {
   if (name === "demo") { openDemo(); return; }
   if (name === "demo-contradiction") { openContradictionDemo(); return; }
@@ -1245,6 +1274,8 @@ async function browserOcr(file) {
     ocrLoad ??= new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      script.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
+      script.crossOrigin = "anonymous";
       script.onload = resolve;
       script.onerror = reject;
       document.head.append(script);
@@ -1613,7 +1644,7 @@ $("#screenshotFile").onchange = (e) => { void setUpload(e.target.files?.[0]); };
 $("#resetCase").onclick = async () => { await forgetCase(); location.reload(); };
 $("#resumeCase").onclick = () => { if ($("#resumeCase").dataset.mode === "draft") resumeDraft(); else void resumeOrIntake(); };
 
-$("#langToggle").onclick = () => setLang(hi() ? "en" : "hi");
+$("#langToggle").onchange = (event) => setLang(event.target.value);
 $("#sizeToggle").onclick = () => setBigText(!bigText());
 const drop = $("#uploadDrop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("dragging"); });
@@ -1633,13 +1664,13 @@ drop.addEventListener("drop", (e) => {
 
 try {
   const savedLang = localStorage.getItem(STORAGE_KEY);
-  if (savedLang === "hi" || savedLang === "en") state.lang = savedLang;
+  if (Object.hasOwn(languageLabels, savedLang)) state.lang = savedLang;
   if (localStorage.getItem(SIZE_KEY) === "1") document.documentElement.classList.add("big-text");
 } catch { /* storage may be unavailable */ }
-initWorkspace({ lang: () => state.lang, show, trGap, trDeadline, trCondition, trBankClass, trBankStep });
-initGuide({ lang: () => state.lang, show, t, trDeadline });
-initScam({ lang: () => state.lang, show });
-initShelf({ lang: () => state.lang, show, t });
+initWorkspace({ lang: () => hi() ? "hi" : "en", show, trGap, trDeadline, trCondition, trBankClass, trBankStep });
+initGuide({ lang: () => hi() ? "hi" : "en", show, t, trDeadline });
+initScam({ lang: () => hi() ? "hi" : "en", show });
+initShelf({ lang: () => hi() ? "hi" : "en", show, t });
 initStage();
 initEmergency();
 initBankDesk();

@@ -80,12 +80,31 @@ def main() -> int:
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for width in (375, 390, 1440):
+        for width in (320, 375, 390, 1440):
             ctx = browser.new_context(viewport={"width": width, "height": 844 if width < 700 else 900})
             page = ctx.new_page()
             page.goto(base, wait_until="networkidle")
             if page.locator("html").get_attribute("lang") != "en":
                 note(f"{width}px", "English-first default was not applied")
+            selector = page.locator("#langToggle")
+            for code, hero, nav in (
+                ("hi", "पैसे कट गए?", "कैसे काम करता है"),
+                ("mr", "पैसे गेले?", "हे कसे काम करते"),
+                ("kn", "ಹಣ ಕಳೆದುಕೊಂಡಿದ್ದೀರಾ?", "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ"),
+                ("en", "Money gone?", "How it works"),
+            ):
+                selector.select_option(code)
+                page.reload(wait_until="networkidle")
+                assert page.locator("html").get_attribute("lang") == code
+                assert page.locator('[data-i18n="landing.h1"]').text_content() == hero
+                assert page.locator('.main-nav [data-i18n="nav.how"]').text_content() == nav
+                bounds = selector.bounding_box()
+                assert bounds and bounds["height"] >= 44 and bounds["x"] + bounds["width"] <= width
+                assert overflow(page) <= 1
+                page.screenshot(path=str(SHOTS / f"language-{width}-{code}.png"))
+            if width == 320:
+                ctx.close()
+                continue
             steps: list[dict[str, Any]] = []
 
             def step(name: str, screenshot: bool = False) -> None:
@@ -150,8 +169,9 @@ def main() -> int:
 
             # Hindi rendering: English starts by default; the persistent switch must
             # translate static copy and dynamic engine output, with a Devanagari fallback.
-            page.locator("#langToggle").click()
+            page.locator("#langToggle").select_option("hi")
             lang = page.evaluate("document.documentElement.lang")
+            typo = page.evaluate(TYPO_JS)
             if lang != "hi" or "Devanagari" not in typo["fontFamily"]:
                 note(f"{width}px", f"Hindi switch failed: lang={lang}, font={typo['fontFamily']!r}")
             page.locator(".brand").click()
@@ -166,7 +186,7 @@ def main() -> int:
             hi_verdict = page.locator("#verdict").inner_text()
             if not any("\u0900" <= ch <= "\u097f" for ch in hi_verdict):
                 note(f"{width}px", f"Hindi dynamic verdict missing: {hi_verdict!r}")
-            page.locator("#langToggle").click()
+            page.locator("#langToggle").select_option("en")
             if page.evaluate("document.documentElement.lang") != "en":
                 note(f"{width}px", "English toggle did not restore html lang")
 

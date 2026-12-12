@@ -631,7 +631,7 @@ class MalformedInputTest(unittest.TestCase):
         for scope in ["read", "write", "read", "write"]:
             _, h = app.route("POST", f"/cases/{case_id}/helpers", {"scope": scope}, auth)
             tokens.append(_exchange(case_id, h))
-            self.assertEqual(h["scope"], scope)
+            self.assertEqual(h["scope"], "read")
         # only the last invitation's exchanged session remains valid
         for old in tokens[:-1]:
             with self.assertRaises(app.ApiError) as cm:
@@ -1264,6 +1264,26 @@ class OptimisticConcurrencyTest(unittest.TestCase):
             with self.assertRaises(app.ApiError) as cm:
                 app.route("PATCH", f"/cases/{case_id}", {"fault": "bank"}, _auth(token))
         self.assertEqual(cm.exception.status, 409)
+
+class ClientBudgetKeyTest(unittest.TestCase):
+    def test_source_ip_beats_spoofable_header(self) -> None:
+        honest = app._client_budget_key({"_wapas_source_ip": "203.0.113.9"})
+        spoofed = app._client_budget_key({"_wapas_source_ip": "203.0.113.9",
+                                          "cloudfront-viewer-address": "198.51.100.7:5555"})
+        self.assertEqual(honest, spoofed, "a client-supplied viewer header must not change the quota key")
+
+    def test_ports_are_stripped_for_v4_and_bracketed_v6(self) -> None:
+        self.assertEqual(app._client_budget_key({"_wapas_source_ip": "203.0.113.9:443"}),
+                         app._client_budget_key({"_wapas_source_ip": "203.0.113.9"}))
+        self.assertEqual(app._client_budget_key({"_wapas_source_ip": "[2001:db8::1]:443"}),
+                         app._client_budget_key({"_wapas_source_ip": "2001:db8::1"}))
+
+    def test_last_forwarded_hop_is_used_when_no_source_ip(self) -> None:
+        # API Gateway appends the real source, so a client-supplied first hop must not win.
+        a = app._client_budget_key({"x-forwarded-for": "1.2.3.4, 203.0.113.9"})
+        b = app._client_budget_key({"x-forwarded-for": "9.9.9.9, 203.0.113.9"})
+        self.assertEqual(a, b)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

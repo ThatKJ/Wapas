@@ -1285,6 +1285,8 @@ function loadTesseract() {
   ocrLoader ??= new Promise((resolve, reject) => {
     const el = document.createElement("script");
     el.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    el.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
+    el.crossOrigin = "anonymous";
     el.onload = resolve; el.onerror = reject;
     document.head.append(el);
   });

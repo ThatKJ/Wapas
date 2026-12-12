@@ -175,11 +175,11 @@ def main() -> int:
             snap(page, label, "packet", steps)
             page.locator('[data-go="privacy"]:visible').first.click()
             snap(page, label, "privacy", steps)
-            page.locator("#langToggle").click()
+            page.locator("#langToggle").select_option("hi")
             if page.locator("html").get_attribute("lang") != "hi":
                 note("language", f"{label}: toggle did not switch to Hindi")
             snap(page, label, "privacy-hindi", steps)
-            page.locator("#langToggle").click()
+            page.locator("#langToggle").select_option("en")
             page.locator("#resetCase").click()
             snap(page, label, "reset", steps)
             report["screens"][label] = steps

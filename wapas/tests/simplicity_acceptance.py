@@ -176,11 +176,11 @@ def main() -> int:
 
         # 9. Hindi: the primary journey is fully usable in Hindi.
         page.set_viewport_size({"width": 390, "height": 844})
-        page.click("#langToggle")
+        page.locator("#langToggle").select_option("hi")
         hindi = page.evaluate(VISIBLE_TEXT, "#screen-workspace")
         latin = [w for w in re.findall(r"[A-Za-z]{4,}", hindi) if w not in ("Wapas", "Bank", "UPI")]
         check("case home readable in Hindi (no stray English words)", len(latin) <= 3, ", ".join(sorted(set(latin))[:10]))
-        page.click("#langToggle")
+        page.locator("#langToggle").select_option("en")
 
         # 11. Motion never shifts layout: cumulative layout shift while switching modules and expanding panels.
         page.evaluate("""() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; })
