@@ -30,14 +30,14 @@ Parameters:
     AllowedValues: ['0', '1']
     Description: Set 1 to read the next step aloud with Amazon Polly (Hindi/English)
 
-  AlarmTopicArn:
+  AlarmEmail:
     Type: String
     Default: ''
-    Description: Optional SNS topic (for example the existing budget topic once an operator email is subscribed). Empty keeps the alarms visible without notifications
+    Description: Operator email for alarm notifications (passed at deploy time, never committed). The recipient must confirm the subscription email. Empty keeps the alarms visible without notifications
 
 Conditions:
   WithCloudFront: !Equals [!Ref IncludeCloudFront, 'true']
-  WithAlarmTopic: !Not [!Equals [!Ref AlarmTopicArn, '']]
+  WithAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
 
 Globals:
   Function:
@@ -358,6 +358,33 @@ Resources:
           {"type":"metric","x":12,"y":8,"width":12,"height":6,"properties":{"title":"DynamoDB: writes and rejected stale writes","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/DynamoDB","ConsumedWriteCapacityUnits","TableName","${CasesTable}"],[".","ConditionalCheckFailedRequests",".","."]]}}
         ]}
 
+  # A stack-owned topic: the existing budget topic's policy admits only AWS Budgets, so CloudWatch
+  # could not publish to it. This topic explicitly allows CloudWatch from this account only.
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Condition: WithAlarmEmail
+    Properties:
+      TopicName: !Sub 'wapas-${Stage}-alarms'
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+
+  AlarmTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Condition: WithAlarmEmail
+    Properties:
+      Topics: [!Ref AlarmTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: CloudWatchAlarmsFromThisAccount
+            Effect: Allow
+            Principal: { Service: cloudwatch.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlarmTopic
+            Condition:
+              StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId }
+
   # Four alarms (within the free tier's ten). Errors and throttles, never request counts.
   LambdaErrors:
     Type: AWS::CloudWatch::Alarm
@@ -373,7 +400,7 @@ Resources:
       Threshold: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
-      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+      AlarmActions: !If [WithAlarmEmail, [!Ref AlarmTopic], !Ref AWS::NoValue]
 
   LambdaThrottles:
     Type: AWS::CloudWatch::Alarm
@@ -389,7 +416,7 @@ Resources:
       Threshold: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
-      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+      AlarmActions: !If [WithAlarmEmail, [!Ref AlarmTopic], !Ref AWS::NoValue]
 
   Api5xx:
     Type: AWS::CloudWatch::Alarm
@@ -405,7 +432,7 @@ Resources:
       Threshold: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
-      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+      AlarmActions: !If [WithAlarmEmail, [!Ref AlarmTopic], !Ref AWS::NoValue]
 
   Api4xxSurge:
     Type: AWS::CloudWatch::Alarm
@@ -421,7 +448,7 @@ Resources:
       Threshold: 50
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
-      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+      AlarmActions: !If [WithAlarmEmail, [!Ref AlarmTopic], !Ref AWS::NoValue]
 
 Outputs:
   DashboardUrl:

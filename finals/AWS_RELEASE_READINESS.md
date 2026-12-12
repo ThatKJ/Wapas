@@ -1,5 +1,7 @@
 # AWS release readiness · final proposal · 12 December 2026
 
+> **Superseded for execution by `finals/AWS_DEPLOY_PLAN.md`.** That file has the exact commands, the alarm topic, least-privilege policies and the corrected rollback. Publishing a Lambda version is not a rollback, because the API targets `$LATEST`.
+
 Nothing here has been applied. No deployment, resource, IAM, budget or plan change is authorised. Organizer approval for a post-submission redeploy is still unresolved; ask the organizers before step 3.
 
 Evidence base: the Sprint 02 read-only inspection in `DEVELOPMENT_LOG.md` (11 Dec) and an unauthenticated `GET /dev/health` on 12 Dec returning `{"ok": true, "engine": "1.0.0", "packs": "2026-11-28.1"}`. No AWS API call was made with the root credentials for this proposal. Production still serves the Round 1 build.
@@ -30,16 +32,16 @@ Runtime role (`WapasFunction`), tightening `infra/template.yaml:106-131`:
 Prepared in `wapas/infra/template.yaml` (checked by `scripts/validate_infra.py`, not deployed):
 
 - **Compression:** `MinimumCompressionSize: 1024` on `WapasApi`.
-- **Alarms:** four CloudWatch alarms over 5 minutes. They fire on any Lambda error, any Lambda throttle, any API 5XX, and 50 or more API 4XX. The stage throttle returns 429, so a 4XX surge is the abuse signal. This uses four of the free tier's ten alarms. They notify only if `AlarmTopicArn` is set; leave it empty until an operator email is subscribed.
+- **Alarms:** four CloudWatch alarms over 5 minutes. They fire on any Lambda error, any Lambda throttle, any API 5XX, and 50 or more API 4XX. The stage throttle returns 429, so a 4XX surge is the abuse signal. This uses four of the free tier's ten alarms. They notify through a stack-owned topic when `AlarmEmail` is given at deploy time. The budget topic's policy cannot accept CloudWatch.
 
 The rest of the template is unchanged: Lambda `wapas-dev`, DynamoDB, the private S3 evidence bucket, the dashboard, Scheduler and SES. Keep `IncludeCloudFront=false`, `UnderstandEnabled=0` and `SpeakEnabled=0`.
 
 Steps, in order:
 
-1. **Budget notifications** (console, no stack change): subscribe one operator email to the existing USD 5 budget SNS topic, which has zero subscribers. Pass that topic as `AlarmTopicArn` in step 4.
+1. **Budget notifications** (console, no stack change): subscribe one operator email to the existing USD 5 budget SNS topic, which has zero subscribers. Alarms use their own topic (`AlarmEmail`, step 4).
 2. **Log retention** (one CLI call, outside the stack): set `/aws/lambda/wapas-dev` to 14 days. It is not in the template because the log group already exists, and declaring it would make the stack update fail.
 3. **Least-privilege deployer:** create it as in section 2 and stop using root. The runtime-role tightening in section 2 is an IAM change and needs its own yes; the release works without it.
-4. **Redeploy:** the approved `main` commit goes into the same stack with the runbook (`wapas/docs/RELEASE_RUNBOOK.md` steps 0–4). Parameters: `IncludeCloudFront=false UnderstandEnabled=0 SpeakEnabled=0 AlarmTopicArn=<topic from step 1>`. Before deploying, publish a Lambda version of the current code. That gives a one-command code rollback, and the Round 1 build stays tagged `round1-production`.
+4. **Redeploy:** the approved `main` commit goes into the same stack with the runbook (`wapas/docs/RELEASE_RUNBOOK.md` steps 0–4). Parameters: `IncludeCloudFront=false UnderstandEnabled=0 SpeakEnabled=0 AlarmEmail=<operator email>`. Before deploying, download the live code package; that is the fast rollback. The Round 1 build stays tagged `round1-production`.
 5. **Optional AI eligibility** (only if time allows): request Nova Micro access in ap-south-1 and grant Polly. Then run one synthetic call each and record the response ID before turning a flag on. Until then the app uses rules and the browser voice.
 
 **Compression evidence.** Measured locally on 12 Dec with `finals/perf/measure_first_load.py`. Profile: Chromium at 360×740, 400 ms round trip, 400 kbit/s each way, CPU slowed 4×, empty cache, median of 3. Compression was simulated with `WAPAS_GZIP=1 python3 scripts/dev_server.py`. These are local simulation results, not production measurements.
@@ -65,6 +67,6 @@ Verify, in this order:
 5. In the console, the alarms show `OK` or `INSUFFICIENT_DATA` and the dashboard has traffic.
 
 Rollback:
-- **Code:** point the API integration back at the Lambda version published in step 4, or follow the runbook section "Rollback", which redeploys the previous commit into the same stack without deleting data.
+- **Code:** run `aws lambda update-function-code` with the package saved before the deploy, which replaces `$LATEST`, the version that receives traffic. Or follow the runbook section "Rollback", which redeploys the previous commit into the same stack without deleting data.
 - **Configuration:** redeploy without `MinimumCompressionSize`.
 - **Alarms:** deleting the alarms is harmless.
