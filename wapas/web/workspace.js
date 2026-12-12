@@ -409,6 +409,9 @@ Object.assign(S, {
   "rl.undocumented": ["Not yet backed by a document. Add the bank's SMS, email or complaint receipt in Check my evidence.", "अभी किसी दस्तावेज़ से पुष्टि नहीं। बैंक का SMS, ईमेल या शिकायत रसीद 'मेरे सबूत जाँचें' में जोड़ें।"],
   "rl.disputed": ["Two times disagree. Settle it in step 3.", "दो समय अलग हैं। चरण 3 में तय करें।"],
   "rl.notProof": ["Times noted on this device are your own notes. They are not proof that the bank or 1930 received your report.", "इस डिवाइस पर लिखे समय आपके अपने नोट हैं। ये इस बात का सबूत नहीं कि बैंक या 1930 को आपकी रिपोर्ट मिली।"],
+  "rl.err.invalid": ["Enter the date and the time.", "तारीख़ और समय दोनों भरें।"],
+  "rl.err.future": ["That time is in the future. Enter when you actually reported.", "यह समय भविष्य का है। वही समय भरें जब आपने सच में रिपोर्ट किया।"],
+  "rl.err.before_debit": ["That is before the first payment left your account. Check the date.", "यह आपके खाते से पहला भुगतान जाने से पहले का समय है। तारीख़ जाँचें।"],
   "rl.ackHint": ["1930 gives a 14-digit acknowledgement number.", "1930 से 14 अंकों की पावती संख्या मिलती है।"],
 });
 /* Hindi for the engine's explanatory notes; the engine text stays canonical in English. */
@@ -884,6 +887,8 @@ function wireActions(root) {
       commit({ ...model.facts, ncrpAckNumber: digits }, "ack_recorded");
     } else {
       const field = id === "report_1930" ? "reportedToNcrpAt" : "reportedToBankAt";
+      const issue = W.reportTimeIssue(model.facts, localToIso(v), nowIso());
+      if (issue) { input.setCustomValidity(s(`rl.err.${issue}`)); input.reportValidity(); input.addEventListener("input", () => input.setCustomValidity(""), { once: true }); return; }
       model = { ...model, provenance: { ...model.provenance, [`case:${field}`]: "manual" } };
       commit({ ...model.facts, [field]: localToIso(v) }, id === "report_1930" ? "reported_1930" : "reported_bank");
     }
@@ -974,7 +979,11 @@ function wireReportLog(root) {
     const input = $(what === "when" ? `[data-rl-when="${c}"]` : `[data-rl-ref="${c}"]`, root);
     const v = input?.value?.trim();
     if (!v) { input?.focus(); return; }
-    if (what === "when") log(c, "reported_at", { at: localToIso(v) });
+    if (what === "when") {
+      const issue = W.reportTimeIssue(model.facts, localToIso(v), nowIso());
+      if (issue) { input.setCustomValidity(s(`rl.err.${issue}`)); input.reportValidity(); input.addEventListener("input", () => input.setCustomValidity(""), { once: true }); return; }
+      log(c, "reported_at", { at: localToIso(v) });
+    }
     else log(c, "acknowledgement", { ref: c === "ncrp" && /^[\d\s-]+$/.test(v) ? v.replace(/\D/g, "") : v });
     update(model);
   }));

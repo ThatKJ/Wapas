@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assess } from "../src/index.ts";
 import type { CaseFacts } from "../src/types.ts";
-import { newModel, logReport, reportChronology, findContradictions, toStored, restoreModel, readiness } from "../src/workspace.ts";
+import { newModel, logReport, reportChronology, findContradictions, toStored, restoreModel, readiness, reportTimeIssue } from "../src/workspace.ts";
 
 const IST = (d: string, t = "00:00") => `${d}T${t}:00+05:30`;
 const AS_OF = IST("2026-11-29", "09:00");
@@ -36,7 +36,7 @@ test("a stated report time fills an empty fact and is labelled as the person's o
 
 test("a stated time that differs from a confirmed one becomes a disagreement to resolve, never an overwrite", () => {
   const base = { ...facts(), reportedToBankAt: IST("2026-11-27", "14:00") };
-  const m = logReport(newModel(base, at), { channel: "bank", kind: "reported_at", loggedAt: at, at: IST("2026-11-26", "21:20") }, at);
+  const m = logReport(newModel(base, at), { channel: "bank", kind: "reported_at", loggedAt: AS_OF, at: IST("2026-11-26", "21:20") }, AS_OF);
   assert.equal(m.facts.reportedToBankAt, IST("2026-11-27", "14:00"));
   const c = findContradictions(m, AS_OF).find(x => x.field === "reportedToBankAt");
   assert.ok(c, "the two times are compared like any other evidence");
@@ -62,4 +62,23 @@ test("the log survives storage, and corrupt entries are rejected", () => {
   assert.equal(restoreModel(bad), null);
   const old: any = JSON.parse(JSON.stringify(toStored(newModel(facts(), at))));
   assert.equal(restoreModel(old)!.reportLog, undefined, "older cases without a log still load");
+});
+
+test("impossible report times never become facts, candidates or log entries", () => {
+  const base = newModel(facts(), at);
+  for (const bad of [IST("2026-12-01", "10:00"), "not-a-date", "", IST("2026-11-26", "18:00")]) {
+    const m = logReport(base, { channel: "bank", kind: "reported_at", loggedAt: at, at: bad }, at);
+    assert.equal(m, base, `refused: ${bad}`);
+  }
+  assert.equal(reportTimeIssue(facts(), IST("2026-12-01", "10:00"), at), "future");
+  assert.equal(reportTimeIssue(facts(), IST("2026-11-26", "18:00"), at), "before_debit");
+  assert.equal(reportTimeIssue(facts(), IST("2026-11-26", "19:25"), at), null);
+});
+
+test("repeating the same time adds no candidate and no corroboration", () => {
+  let m = newModel(facts(), at);
+  for (let i = 0; i < 3; i++) m = logReport(m, { channel: "bank", kind: "reported_at", loggedAt: at, at: IST("2026-11-26", "19:25") }, at);
+  assert.equal(m.candidates.length, 0);
+  assert.equal(m.reportLog!.length, 3, "each note is kept in the person's log");
+  assert.equal(reportChronology(m).find(c => c.channel === "bank")!.documented, false);
 });

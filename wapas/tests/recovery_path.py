@@ -9,6 +9,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -76,18 +77,62 @@ def main() -> int:
         check(page.locator(".rp-now h2").inner_text() == "Stay protected", "getting through does not complete step 1 either")
         bank = page.locator('.rl-channel[aria-label="Your bank"]')
         check("You got through" in bank.inner_text(), "the contact is logged")
-        bank.locator('[data-rl-when="bank"]').fill("2026-12-09T21:30")
+        bank.locator('[data-rl-when="bank"]').fill("2030-01-01T10:00")
+        bank.locator('[data-rl-save="bank:when"]').click()
+        page.wait_for_timeout(200)
+        check(page.locator(".rp-now h2").inner_text() == "Stay protected", "a future report time is refused")
+        check("future" in bank.locator('[data-rl-when="bank"]').evaluate("e => e.validationMessage"), "the refusal says why")
+        bank.locator('[data-rl-when="bank"]').fill("2000-01-01T10:00")
+        bank.locator('[data-rl-save="bank:when"]').click()
+        page.wait_for_timeout(200)
+        check(page.locator(".rp-now h2").inner_text() == "Stay protected", "a time before the first payment is refused")
+        # The demo's payments are dated relative to today, so the report time is one hour ago.
+        stated = datetime.now(timezone(timedelta(hours=5, minutes=30))) - timedelta(hours=1)
+        bank.locator('[data-rl-when="bank"]').fill(stated.strftime("%Y-%m-%dT%H:%M"))
         bank.locator('[data-rl-save="bank:when"]').click()
         page.wait_for_timeout(300)
         check(page.locator(".rp-now h2").inner_text() != "Stay protected", "a stated bank report time completes step 1")
         page.locator(".rp-stage").first.locator(":scope > details > summary").click()
         text = page.locator(".rp-stage").first.inner_text()
-        check("Report time used: 9 Dec 2026, 21:30" in text and "Your reporting log" in text, "the used time is labelled as the person's own log")
+        check(f"Report time used: {stated.day} {stated.strftime('%b %Y, %H:%M')}" in text and "Your reporting log" in text, "the used time is labelled as the person's own log")
         check("Not yet backed by a document" in text, "a Wapas-side time is never presented as proof")
+
+        # Save, reload, resume: the log comes back from the case store.
+        page.click("#wsSaveBtn")
+        page.wait_for_selector(".ws-saved")
+        page.wait_for_timeout(700)
+        page.reload(wait_until="networkidle")
+        page.click("#resumeCase")
+        page.wait_for_selector(".rp-path")
+        page.locator(".rp-stage").first.locator(":scope > details > summary").click()
+        check("You got through" in page.locator(".rp-stage").first.inner_text(), "the reporting log survives save, reload and resume")
+
+        # Helper: sees the log, cannot add to it.
+        page.locator('#wsNav [data-module="family"]').click()
+        page.click("#fmCreate")
+        page.wait_for_selector("#fmUrl")
+        link = page.input_value("#fmUrl").replace("#", "?preview=path#", 1)
+        hctx = browser.new_context(viewport={"width": 360, "height": 740})
+        hp = hctx.new_page()
+        hp.on("pageerror", lambda e: errors.append(f"helper: {e}"))
+        hp.goto(link, wait_until="networkidle")
+        hp.wait_for_selector(".rp-path")
+        check(hp.locator("[data-rl], [data-rl-save], [data-rl-when]").count() == 0, "a helper has no controls to change the reporting log")
+        hp.locator(".rp-stage").first.locator(":scope > details > summary").click()
+        check("You got through" in hp.locator(".rp-stage").first.inner_text(), "a helper can read the reporting log")
+        hctx.close()
+        page.locator('#wsNav [data-module="overview"]').click()
+        page.wait_for_timeout(200)
 
         page.locator('[data-rp-off]').click()
         page.wait_for_timeout(300)
         check(page.locator(".rp-path").count() == 0, "switching back restores the usual view")
+        case = page.evaluate("JSON.parse(localStorage.getItem('wapas-case'))")
+        page.on("dialog", lambda d: d.accept())
+        page.click("#wsDeleteBtn")
+        page.wait_for_timeout(400)
+        gone = page.evaluate(f"""async () => (await fetch('cases/{case["caseId"]}', {{ headers: {{ authorization: 'Bearer {case["token"]}' }} }})).status""")
+        check(gone == 404, "deleting the case deletes the stored reporting log with it")
         browser.close()
     server.shutdown()
     check(not errors, f"no page errors: {errors[:3]}")
