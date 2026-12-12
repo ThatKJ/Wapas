@@ -254,3 +254,52 @@ Separately:
 - WH24 compatibility test 1/1.
 - Signature contradiction OK.
 - Security red-team 19/19 against a dev server built from the same export.
+
+## Product-excellence sprint · 13 December 2026 (PR 14, main `a7bd8a2`)
+
+The fallback is `rc-2026-12-12`. `study-v2` is unchanged.
+
+**Adaptive guidance.** `engine/test/guidance_matrix.test.ts` fixes the first action for 11 situations:
+
+| Situation | First action |
+|---|---|
+| Fresh debit | 1930 |
+| Bank not told | Bank |
+| 1930 not told | 1930 |
+| Multiple debits, both reported | Find the bank alert |
+| Acknowledgement missing | Record the ack |
+| Conflicting bank times | Settle the time |
+| Partial recovery | Ask for the balance |
+| Rejection | Ask for reasons |
+| Deadline running | Find the bank alert (nothing is due yet) |
+| Overdue | Chase the bank |
+| Unknown facts | 1930 |
+
+A missing report always leads. No change to the engine was needed.
+
+**Language.** Twelve synthetic English, Hindi and Hinglish statements were tested. Three misreads were fixed in `guide.ts`; all of them are proposals only:
+- "never shared OTP" was read as *shared OTP*
+- "खारिज" was missed as a rejection
+- "parso" / "परसों" / "day before yesterday" were read as yesterday
+
+Left as they are (conservative; the user is asked):
+- "10 ya 15 hazar" proposes 15,000
+- "3 debits of 9999" offers ₹3 as a choice
+- "click kiya link" gives no "how"
+- bare amounts without ₹ or k are not proposed
+
+**First minute.**
+- Call 1930 and the online report link are visible with JavaScript off.
+- The API sends `no-store`, and there is no service worker, so case data is never cached.
+- There is no offline emergency page; it would need a service worker, which is proposed below and not built.
+
+**Performance** at 360 px, 400 ms RTT, 50 KB/s, 4× CPU, gzip, median of 3, on `d784c16`:
+
+| Measure | Result |
+|---|---|
+| Transfer | 284 KB |
+| First paint | 4.10 s |
+| Load | 7.33 s |
+| Guide ready | 7.57 s |
+
+Adding `modulepreload` for all 12 modules made first paint 6.77 s and guide ready 8.24 s, because the preloads compete with `styles.css`. It was reverted. The real cost is `styles.css`: 368 KB raw, 68 KB gzip, and render-blocking.
