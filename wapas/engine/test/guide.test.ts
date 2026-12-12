@@ -349,3 +349,11 @@ test("a clock time from another event never becomes the payment time", () => {
   assert.equal(at("lost 5k on 27 Nov at 14:30"), "2026-11-27T14:30:00+05:30");
   assert.equal(at("lost 5k yesterday at 7 pm, then again at 8 pm"), "2026-11-28", "two times: ambiguous");
 });
+
+test("a denied OTP is never read as a shared one, and Hindi 'खारिज' reads as a rejection", () => {
+  const asOf = "2026-12-12T12:00:00+05:30";
+  assert.equal(startGuide("someone took 15000 from my sbi account, i never shared otp", asOf).proposals.how, "without_me");
+  assert.equal(startGuide("I have not shared my OTP with anyone", asOf).proposals.how, "without_me");
+  assert.equal(startGuide("I shared the OTP with the caller", asOf).proposals.how, "shared_otp");
+  assert.equal(startGuide("बैंक ने मेरी शिकायत खारिज कर दी, 6000 रुपये गए थे", asOf).intent, "bank_rejected");
+});
