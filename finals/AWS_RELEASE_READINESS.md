@@ -31,7 +31,8 @@ Runtime role (`WapasFunction`), tightening `infra/template.yaml:106-131`:
 1. Monitoring with no code change: subscribe one operator email to the existing USD 5 budget SNS topic (it has zero subscribers), set `/aws/lambda/wapas-dev` retention to 14 days, add alarms for Lambda `Errors` ≥ 1 and API `5XXError` ≥ 1 over 5 minutes. Cost: alarms are within the free tier's 10 alarms; logs shrink.
 2. Create the Identity Center deployer above; retire root keys.
 3. Redeploy the approved PR #4 merge commit with the existing runbook (`wapas/docs/RELEASE_RUNBOOK.md` steps 0–4), parameters `IncludeCloudFront=false UnderstandEnabled=0 SpeakEnabled=0`, with the IAM tightening above. Same stack, same API URL.
-4. Optional, only if time allows: request Bedrock model access for Nova Micro in ap-south-1 and grant Polly; then run one synthetic invocation each and record the response ID before turning either flag on.
+4. Compression (one template line, ships with step 3): set `MinimumCompressionSize: 1024` on `WapasApi`. Today the first visit downloads about 1.1 MB uncompressed (measured locally on 12 Dec: 17 requests, about 23 s on an emulated slow 3G connection with a 4× slower CPU). Gzip brings the four largest files from 758 KB to about 178 KB. API Gateway compresses natively when the browser sends `Accept-Encoding`, so no code change is needed. Verify by checking `content-encoding: gzip` on `/styles.css` after the deploy.
+5. Optional, only if time allows: request Bedrock model access for Nova Micro in ap-south-1 and grant Polly; then run one synthetic invocation each and record the response ID before turning either flag on.
 
 Expected cost: core traffic is pennies against USD 179.95 of credits on an active Free plan until 18 Mar 2027. Changing the plan is not needed and must not be done.
 
