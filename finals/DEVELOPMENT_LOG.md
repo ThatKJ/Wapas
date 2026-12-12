@@ -197,6 +197,6 @@ Not yet fixed:
   Device timestamps are labelled as the person's notes and never as proof of receipt. The log is stored in the case (`ws.reportLog`), validated on restore, and older cases still load.
 - **Tests:** 5 engine tests (`engine/test/report_log.test.ts`) and 16 browser checks (`tests/recovery_path.py`, part of `verify:all`).
 - **Landing.** On screens 741 px and wider, the emergency pill now sits above the headline in the copy column instead of on the illustration. It overlaps no copy at 800, 1,024 or 1,440 px.
-- **Study.** The A/B protocol (usual view vs recovery path on equivalent synthetic cases) is in `DEC10_PODIUM_AUDIT/08_BHARAT_IMPACT_STUDY.md`. The tag `study-v1` pins both variants. There are 0 participants.
+- **Study.** The A/B protocol (usual view vs recovery path on equivalent synthetic cases) is in `DEC10_PODIUM_AUDIT/08_BHARAT_IMPACT_STUDY.md`. The tag `study-v2` pins both variants. There are 0 participants.
 
 **Lazy loading.** Not done, deliberately. Deferring the workspace and guide modules would save about 75 KB uncompressed (about 7%) and would need the guide/workspace import split. Compression saves 822 KB with one template line. The emergency controls are in the HTML, so they appear as soon as the stylesheet does. A further step would be inlining the critical CSS for the emergency pill; that is a follow-up, not needed for the freeze.

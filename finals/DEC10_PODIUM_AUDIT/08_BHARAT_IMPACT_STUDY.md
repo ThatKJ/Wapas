@@ -52,7 +52,7 @@ Run `python3 analyze_study.py` after each session day; it prints counts, correct
 
 ## A/B comparison: usual view vs recovery path (added 12 Dec, for 15–17 Dec sessions)
 
-Both variants run from the same pinned commit, tag `study-v1` (set when the path merges). No code changes during the study.
+Both variants run from the same pinned commit, tag `study-v2` (set when the path merges). No code changes during the study.
 
 - **A, usual view:** http://127.0.0.1:8765/?preview=off
 - **B, recovery path:** http://127.0.0.1:8765/?preview=path
