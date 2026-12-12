@@ -126,7 +126,9 @@ const S = {
   "g.micStop": ["Stop", "रोकें"],
   "g.micListening": ["Listening… speak in Hindi or English. Your browser turns speech into text; you can edit it.", "सुन रहे हैं… हिंदी या अंग्रेज़ी में बोलें। आपका ब्राउज़र बोली को टेक्स्ट में बदलता है; आप उसे बदल सकते हैं।"],
   "g.micError": ["Voice did not work here. Please type instead.", "यहाँ आवाज़ काम नहीं कर रही। कृपया लिखें।"],
-  "g.listen": ["Listen", "सुनें"],
+  "g.listen": ["Read this step aloud", "यह कदम पढ़कर सुनाएँ"],
+  "g.listenAll": ["Read this step and the call script aloud", "यह कदम और कॉल में क्या कहना है, पढ़कर सुनाएँ"],
+  "g.stopListen": ["Stop reading", "पढ़ना रोकें"],
   "g.reading": ["Reading what you wrote…", "आपका लिखा पढ़ रहे हैं…"],
   "g.aiRead": ["Some details ({list}) were read by Amazon Nova on AWS. AI only reads — the rules decide, and you confirm every value.", "कुछ विवरण ({list}) AWS पर Amazon Nova ने पढ़े। AI सिर्फ़ पढ़ता है — फ़ैसला नियम करते हैं, और हर मान आप पुष्टि करते हैं।"],
   "g.aiOptIn": ["Optional: let Amazon Nova on AWS read this statement to suggest missing details. Rules-only is the default; do not include passwords, OTPs or PINs.", "वैकल्पिक: छूटी जानकारी सुझाने के लिए AWS पर Amazon Nova को यह विवरण पढ़ने दें। डिफ़ॉल्ट केवल नियम हैं; पासवर्ड, OTP या PIN न लिखें।"],
@@ -258,23 +260,24 @@ function toggleMic() {
 let polly = null;          // Audio element while Amazon Polly is playing
 const canSpeak = () => typeof window !== "undefined" && ("speechSynthesis" in window || "Audio" in window);
 function stopSpeaking() { try { polly?.pause(); } catch { /* none */ } polly = null; if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
-async function speak(text) {
+async function speak(text, done = () => {}) {
   stopSpeaking();
   // Amazon Polly when the server has it switched on; the browser's own voice otherwise.
   if (await health("speak")) {
     try {
       const r = await fetch("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: hi() ? "hi" : "en" }) });
       const out = r.ok ? await r.json() : null;
-      if (out?.source === "polly" && out.audio) { polly = new Audio(`data:audio/mpeg;base64,${out.audio}`); await polly.play(); return; }
+      if (out?.source === "polly" && out.audio) { polly = new Audio(`data:audio/mpeg;base64,${out.audio}`); polly.onended = done; await polly.play(); return; }
     } catch { /* fall back to the browser voice */ }
   }
-  if (!("speechSynthesis" in window)) return;
+  if (!("speechSynthesis" in window)) { done(); return; }
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = hi() ? "hi-IN" : "en-IN";
   const voice = window.speechSynthesis.getVoices().find((v) => v.lang?.replace("_", "-").toLowerCase().startsWith(u.lang.toLowerCase().slice(0, 2)));
   if (voice) u.voice = voice;
   u.rate = 0.95;
+  u.onend = u.onerror = done;
   window.speechSynthesis.speak(u);
 }
 
@@ -358,13 +361,13 @@ function callSheetHtml() {
   if (a.bankName && a.bankName !== "other") lines.push(s("cs.bank", { b: s(`g.bank.${a.bankName}`) }));
   if (a.how && a.how !== "unsure") lines.push(s("cs.how", { h: s(`g.how.${a.how}`) }));
   lines.push(s("cs.ready"), s("cs.ack"));
-  return `<details class="call-sheet" open><summary>${esc(s("cs.title"))}</summary><ol>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ol>
-    ${canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini" id="callListen" data-say="${esc(lines.join(" "))}"><span aria-hidden="true">🔊</span> ${esc(s("cs.listen"))}</button>` : ""}</details>`;
+  return { html: `<details class="call-sheet" open><summary>${esc(s("cs.title"))}</summary><ol>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></details>`, say: lines.join(" ") };
 }
 
 function nextHtml(p) {
   const a = p.next;
   const urgent = a?.id === "report_1930";
+  const sheet = urgent ? callSheetHtml() : null;
   const links = urgent ? `<div class="guide-links"><a class="btn btn-primary" href="tel:1930">${esc(s("g.call1930"))}</a><a class="btn btn-secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">${esc(s("g.report"))}</a></div>` : "";
   // A value read from the user's own words is shown on the call sheet, so ask them to confirm it rather than call it missing.
   const pr = state.proposals ?? {};
@@ -383,8 +386,8 @@ function nextHtml(p) {
     ${a ? `<b class="guide-next-title">${esc(actionTitle(a))}</b><p>${esc(actionDesc(a))}</p>` : ""}
     ${links}
     ${bankLine}
-    ${urgent ? callSheetHtml() : ""}
-    ${a && canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini guide-listen" id="guideListen" data-say="${esc(`${actionTitle(a)}. ${actionDesc(a)}`)}"><span aria-hidden="true">🔊</span> ${esc(s("g.listen"))}</button>` : ""}
+    ${sheet ? sheet.html : ""}
+    ${a && canSpeak() ? `<button type="button" class="btn btn-quiet ws-mini guide-listen" id="guideListen" aria-pressed="false" data-say="${esc(`${actionTitle(a)}. ${actionDesc(a)}${sheet ? ` ${sheet.say}` : ""}`)}"><span aria-hidden="true">🔊</span> <span class="listen-label">${esc(s(sheet ? "g.listenAll" : "g.listen"))}</span></button>` : ""}
     ${p.contradictions.length ? `<p class="guide-warn">${esc(s("g.disputed", { n: p.contradictions.length }))}</p>` : ""}
     ${missing}
     <p class="guide-basis">${esc(s(p.provisional ? "g.soFar" : "g.final"))}</p>
@@ -777,8 +780,14 @@ export function renderGuide(moveFocus = false) {
   studyMark("tFirst");
   if (!q) studyMark("tPlan");
   $("#guideRestart").onclick = () => { stopSpeaking(); setState(null, false); };
-  $("#guideListen", root)?.addEventListener("click", (e) => speak(e.currentTarget.dataset.say));
-  $("#callListen", root)?.addEventListener("click", (e) => speak(e.currentTarget.dataset.say));
+  // One control: it reads the step (and the call script when shown); pressing it again stops.
+  $("#guideListen", root)?.addEventListener("click", (e) => {
+    const btn = e.currentTarget, label = $(".listen-label", btn), idle = label.textContent;
+    const reset = () => { btn.setAttribute("aria-pressed", "false"); label.textContent = idle; };
+    if (btn.getAttribute("aria-pressed") === "true") { stopSpeaking(); reset(); return; }
+    btn.setAttribute("aria-pressed", "true"); label.textContent = s("g.stopListen");
+    speak(btn.dataset.say, reset);
+  });
   $("#guideBack", root)?.addEventListener("click", () => setState(G.undo(state)));
   $("#guideMore", root)?.addEventListener("click", () => toWorkspace(G.landingModule(state)));
   $$("[data-reopen]", root).forEach((b) => b.addEventListener("click", () => setState(G.reopen(state, b.dataset.reopen))));

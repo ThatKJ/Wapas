@@ -2,10 +2,14 @@
 
 Usage: python3 scripts/dev_server.py [port]   (run `npm run stage:public` first)
 Cases live in this process's memory, exactly like the backend's local mode.
+WAPAS_GZIP=1 mimics API Gateway MinimumCompressionSize=1024 (gzip when the browser accepts it),
+to measure the proposed compression change before it is deployed.
 """
 from __future__ import annotations
 
 import base64
+import gzip
+import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -43,9 +47,15 @@ class Handler(BaseHTTPRequestHandler):
         }
         out = handle_event(event)
         body = base64.b64decode(out["body"]) if out.get("isBase64Encoded") else str(out["body"]).encode()
+        gz = (os.environ.get("WAPAS_GZIP") == "1" and len(body) >= 1024
+              and "gzip" in self.headers.get("accept-encoding", ""))
+        if gz:
+            body = gzip.compress(body)
         self.send_response(out["statusCode"])
         for k, v in (out.get("headers") or {}).items():
             self.send_header(k, v)
+        if gz:
+            self.send_header("content-encoding", "gzip")
         self.send_header("content-length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

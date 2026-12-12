@@ -119,3 +119,28 @@ I tested in the browser as a victim on a 360 px phone, starting from the guided 
 - First load is about 1.1 MB uncompressed, measured at about 23 s on slow 3G. API Gateway compression is a one-line template change, added as step 4 of `AWS_RELEASE_READINESS.md`. It needs the approved redeploy.
 - The 1930 card shows two audio buttons, "Read it to me" and "Listen". These should merge into one.
 - Hindi time words such as "dopahar 2 baje" are not read as a time yet.
+
+## PR 7 merged, audio control, first-load measurements · 12 December 2026
+
+**PR 7 merged as `dbe1964`, head `39ce546`.** A clock time becomes the payment time only when all of these hold:
+- It sits right next to a date phrase that resolves to the proposed date.
+- Its clause is not about another event, such as a refund, an SMS, a call or the report.
+- No other clock time appears outside such clauses.
+
+Otherwise Wapas keeps the date only and asks for the time. Nine regression tests cover the review's statements and more. The copy now says "immediately" instead of "today" (English and Hindi). `verify:all` passed on an isolated export, with Node 204/204. Holdout is 27/28, with WH24 the documented failure. Signature contradiction is OK.
+
+**Audio.** The 1930 card had two buttons, "Read it to me" and "Listen". It now has one control, "Read this step aloud", which reads the call script too when one is shown. Pressing it again stops it, and `aria-pressed` reflects the state.
+
+**First load.** The script is `finals/perf/measure_first_load.py` and the profile is in `AWS_RELEASE_READINESS.md` step 4.
+
+| | Today | With compression (simulated with `WAPAS_GZIP=1`) |
+|---|---|---|
+| Transferred | 1,097 KB | 275 KB |
+| First paint | 22.9 s | 4.0 s |
+| Guide ready | 24.6 s | 7.3 s |
+
+Other things I tried:
+- `fetchpriority="low"` on the app script made no difference (22.87 s).
+- Deferring the scam, shelf, stage and hero scripts would save about 75 KB.
+- At landing, about 196 KB of the workspace code goes unused. Deferring it needs the guide split from `workspace.js` (it imports `continueFromGuide`, `actionTitle` and `actionDesc`). That is proposed as a follow-up, not done.
+- Minifying the CSS saves about 15% raw, but only about 12 KB once gzipped.
