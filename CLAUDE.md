@@ -17,3 +17,5 @@ Canonical checkout: `/Users/kirtan/Hackathons/AWS-IITB`, branch `main` (remote `
 - CloudFront stays disabled (`IncludeCloudFront=false`) until a test distribution proves authorised GET requests work through it.
 - Helpers are view-only by design. English and Hindi are full recovery languages; Marathi and Kannada are homepage previews only.
 - Backups of the pre-consolidation worktrees: `~/Hackathons/AWS-IITB-backups/2026-12-12/` (git bundle of all refs, patches, untracked copies). Never delete it.
+- The unified recovery-path design lives in a Claude Doc (linked in `finals/DEVELOPMENT_LOG.md`). Step 1, the "what changed" note on Check my evidence, is shipped. The five-stage My case path and the navigation change wait for Kirtan's approval.
+- Measure first load with `finals/perf/measure_first_load.py` (profile in `AWS_RELEASE_READINESS.md` step 4). Use `WAPAS_GZIP=1` on the dev server to simulate API Gateway compression.

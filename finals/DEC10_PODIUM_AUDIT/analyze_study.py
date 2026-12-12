@@ -43,7 +43,7 @@ secondary = path.with_name("study_secondary.csv")
 if secondary.exists():
     with secondary.open(encoding="utf-8-sig", newline="") as stream:
         extra = list(csv.DictReader(stream))
-    tasks = {"evidence_priority", "complaint_verification", "recovery_fee", "rejected_complaint", "parent_help"}
+    tasks = {"evidence_priority", "complaint_verification", "timeline_reasoning", "resolve_disagreement", "recovery_fee", "rejected_complaint", "parent_help"}
     by_task = defaultdict(list)
     for i, row in enumerate(extra, start=2):
         if not row["participant_id"].strip() or row["task"] not in tasks or row["correct"] not in {"0", "1"}:
