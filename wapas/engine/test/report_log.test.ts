@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assess } from "../src/index.ts";
 import type { CaseFacts } from "../src/types.ts";
-import { newModel, logReport, reportChronology, findContradictions, toStored, restoreModel, readiness, reportTimeIssue } from "../src/workspace.ts";
+import { newModel, logReport, reportChronology, findContradictions, toStored, restoreModel, readiness, reportTimeIssue, buildStrategy, nextAction } from "../src/workspace.ts";
 
 const IST = (d: string, t = "00:00") => `${d}T${t}:00+05:30`;
 const AS_OF = IST("2026-11-29", "09:00");
@@ -81,4 +81,13 @@ test("repeating the same time adds no candidate and no corroboration", () => {
   assert.equal(m.candidates.length, 0);
   assert.equal(m.reportLog!.length, 3, "each note is kept in the person's log");
   assert.equal(reportChronology(m).find(c => c.channel === "bank")!.documented, false);
+});
+
+test("a missing 1930 report comes before settling a disputed bank time", () => {
+  const m = newModel({ ...facts(), reportedToBankAt: IST("2026-11-26", "21:20") }, at);
+  m.candidates = [{ id: "c1", field: "reportedToBankAt", txnId: null, value: IST("2026-11-27", "14:00"), source: "bank_reply", status: "open" }];
+  const contradictions = findContradictions(m, AS_OF);
+  assert.equal(contradictions.length, 1);
+  const st = buildStrategy(m, assess(m.facts, AS_OF), { asOf: AS_OF, contradictions });
+  assert.equal(nextAction(st)!.id, "report_1930");
 });
