@@ -1,1 +1,1 @@
-participant_id,language,variant,task,correct,seconds,help,confusion
+participant_id,group,language,variant,case,task,correct,seconds,help,confusion

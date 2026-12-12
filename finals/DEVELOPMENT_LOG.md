@@ -200,3 +200,57 @@ Not yet fixed:
 - **Study.** The A/B protocol (usual view vs recovery path on equivalent synthetic cases) is in `DEC10_PODIUM_AUDIT/08_BHARAT_IMPACT_STUDY.md`. The tag `study-v2` pins both variants. There are 0 participants.
 
 **Lazy loading.** Not done, deliberately. Deferring the workspace and guide modules would save about 75 KB uncompressed (about 7%) and would need the guide/workspace import split. Compression saves 822 KB with one template line. The emergency controls are in the HTML, so they appear as soon as the stylesheet does. A further step would be inlining the critical CSS for the emergency pill; that is a follow-up, not needed for the freeze.
+
+## Release readiness · 12–13 December 2026 (PR 13, tag rc-2026-12-12)
+
+**Reporting log correctness.** Eight checks were run in engine scripts and the browser. Three defects were reproduced and fixed:
+- `logReport` accepted a future time, an unparseable string and a time before the first debit as the confirmed bank report time.
+- The usual view's "record time" accepted a typed future time.
+- Repeating the confirmed time added duplicate candidates.
+
+`reportTimeIssue()` now guards both entry points with an English/Hindi reason.
+
+These checks held with no change:
+- Opening, trying or getting through never sets a fact.
+- User times carry provenance `report_log` and are shown as "not yet backed by a document". Complaint claims say "Reported, not yet verified".
+- Repeats never count as corroboration.
+- The log survives save, reload and resume, and is deleted with the case.
+- Helpers have no log controls.
+- The log is not included in exports. The acknowledgement number is exported as before.
+
+`tests/recovery_path.py` has 24 checks. A new engine test confirms a missing 1930 report outranks a disagreement.
+
+**AWS (offline, no AWS calls).**
+- `cfn-lint 1.58.0` reported no findings, and `sam validate --lint` (SAM CLI 1.175.0, credentials disabled) passed.
+- A `samtranslator` diff against the live `round1-production` template shows additions only: dashboard, 4 alarms, and an alarm topic with its policy. Nothing is removed or replaced. One IAM inline-policy update (Polly, Nova profiles) is flagged for approval.
+- The budget topic cannot accept CloudWatch, so the template now creates its own `wapas-dev-alarms` topic, which publishes only for this account.
+- The API integration targets the function's unqualified ARN (`$LATEST`). Rollback is therefore `update-function-code` with the pre-deploy package, or a full redeploy of `round1-production`. A published version alone serves no traffic; the earlier proposal was corrected.
+- Exact commands and least-privilege policies: `finals/AWS_DEPLOY_PLAN.md` and `finals/aws/`.
+
+**Study.** Four groups balance interface order and case independently. Scoring is per case and per task. `finals/STUDY_FACILITATOR_SHEET.md` is the one-page guide. `study-v2` is unchanged; it predates the report-time guard, which does not affect the scripted tasks.
+
+**Browser review** at 320 and 360 px, English and Hindi, both cases: no overflow, no untranslated keys, no page errors. Resume after refresh works. A save failure shows "Could not save. Your work is still here."
+
+**Release candidate `c35ba95`**, on an isolated export:
+
+| Check | Result |
+|---|---|
+| `verify:all` | exit 0 |
+| Node | 212/212 |
+| Python | 12 |
+| Bank reply | 17 + 6 |
+| API | 64/64 |
+| Infra | OK, 19 resources |
+| Browser and UI | 0 issues |
+| Visual | 2,490 assertions, 0 issues |
+| Workspace | 83 |
+| Recovery path | 24 |
+| Simplicity | 33/33 |
+| Guide | 64 |
+| Bank call | passed |
+
+Separately:
+- Historical holdout 27/28, with WH24 the documented failure.
+- WH24 compatibility test 1/1.
+- Signature contradiction OK.
+- Security red-team 19/19 against a dev server built from the same export.

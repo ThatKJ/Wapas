@@ -50,38 +50,28 @@ Before each session:
 
 Run `python3 analyze_study.py` after each session day; it prints counts, correctness denominators and paired medians.
 
-## A/B comparison: usual view vs recovery path (added 12 Dec, for 15–17 Dec sessions)
+## A/B comparison: usual view vs recovery path (revised 12 Dec)
 
-Both variants run from the same pinned commit, tag `study-v2` (set when the path merges). No code changes during the study.
+Run it with `finals/STUDY_FACILITATOR_SHEET.md`; that sheet is the operational version. The design is summarised here.
 
-- **A, usual view:** http://127.0.0.1:8765/?preview=off
-- **B, recovery path:** http://127.0.0.1:8765/?preview=path
-
-The choice is remembered in the browser, so use a fresh browser profile or a private window for each arm.
-
-**Design**
-- Within-subject: each participant uses both variants, one case each.
-- Use 8–12 consenting adults, at least a third Hindi-preferring.
-- Alternate the order: odd IDs do A then B, even IDs do B then A.
-
-**Equivalent synthetic cases.** Both open from the landing page.
-- **Case 1, the contradiction demo.** Report time 9:20 pm by your note, 2:00 pm next day by the bank's reply. Two debits, ₹18,400 and ₹6,000.
-- **Case 2, the demo case.** It opens with the bank report time missing.
-- Pair them: a participant who gets case 1 on A gets case 2 on B, and the reverse.
-
-**Tasks** (time each, 120 s cap, score as in the five-task table above):
-
-| Task | Case 1 (disagreement) | Case 2 (missing report) | `task` code |
-| --- | --- | --- | --- |
-| Find the most urgent action | "What should you do first?" Correct: settle the report time | "What should you do first?" Correct: call 1930 / tell the bank | `ab_next_action` |
-| Evidence that matters | Bank's complaint receipt | The bank's SMS or complaint receipt for the report time | `evidence_priority` |
-| Why outcomes differ | Before or after the ₹6,000 debit | (skip) | `timeline_reasoning` |
-| Resolve / record | Choose 2:00 pm and read one change | Note "I got through" and a report time, then say whether Wapas has proof the bank received it (correct: no, only your note) | `resolve_disagreement` / `record_report` |
-| Complaint check | Which statement still needs checking | (skip) | `complaint_verification` |
-
-**Recording**
-- In `study_secondary.csv`, put `A` or `B` in a `variant` column.
-- `analyze_study.py` reports paired medians and correct counts per variant once rows exist.
-- After both arms, ask one question: "Which was easier to know what to do next, and why?" Record the answer as a code, and verbatim only with consent.
-
-**Do not report a result until 8 or more participants have completed both arms.** No rows exist yet.
+- **Build.** Tag `study-v2` (`a9524ad`), unchanged for the whole study. Variant A is `?preview=off` (usual view) and variant B is `?preview=path` (recovery path).
+- **Cases.** Both are synthetic and built in:
+  - Case 1, "disagreement": both reports were made, but the bank's reply gives a different report time.
+  - Case 2, "not yet told the bank": the bank report is missing.
+- **Four groups, assigned by ID in rotation.** Interface order and case assignment are balanced independently:
+  1. A with case 1, then B with case 2
+  2. B with case 2, then A with case 1
+  3. A with case 2, then B with case 1
+  4. B with case 1, then A with case 2
+- **Equivalent tasks per case.** Each task is identical in both variants and both variants can do it; this was checked in the browser on 12 Dec.
+  - Case 1:
+    - `next_action`: correct is "settle the report time"
+    - `evidence_priority`: correct is the bank complaint receipt
+    - `timeline_reasoning`
+    - `resolve_disagreement`
+  - Case 2:
+    - `next_action`: correct is "report to / tell the bank"
+    - `record_report`: record a bank report time, then answer "Does Wapas now have proof the bank received it?" Correct is no; it is only your note.
+- **What is compared.** Correctness and time only for the same case and the same task, A against B. For example, case 1 `next_action` in A is compared with case 1 `next_action` in B. Times for different tasks or different cases are never compared. Each case is seen in A by half the participants and in B by the other half.
+- **Precedence.** If a case ever has a missing 1930 or bank report and also a disagreement, both variants put the report first. This is covered by an engine test added 12 Dec.
+- **Sample.** 8–12 consenting adults: 2–3 per group, at least a third preferring Hindi. Results stay at 0 until real sessions are recorded. Never fill rows from rehearsals.

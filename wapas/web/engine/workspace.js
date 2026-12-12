@@ -435,8 +435,19 @@ export function resolveContradiction(model           , c               , chosen 
     only through the same rules as any other evidence: an empty fact is filled (the person typed and confirmed it),
     an equal fact is corroborated, a different fact becomes an open candidate and so a contradiction to resolve.
     Opening a link, trying to call or getting through never changes a fact. */
+export function reportTimeIssue(facts           , iso                           , asOf        )                                               {
+  const t = Date.parse(String(iso ?? ""));
+  if (!iso || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso) || Number.isNaN(t)) return "invalid";
+  if (t > Date.parse(asOf)) return "future";
+  const first = earliestInstant(facts);
+  if (first && t < Date.parse(first)) return "before_debit";
+  return null;
+}
+
 export function logReport(model           , ev                         , at        )            {
   if (!REPORT_KINDS.includes(ev.kind) || !(ev.channel in REPORT_FIELD)) return model;
+  // An impossible report time is refused outright: it never becomes a fact, a candidate or a log entry.
+  if (ev.kind === "reported_at" && reportTimeIssue(model.facts, ev.at, at)) return model;
   const entry              = { id: `r${(model.reportLog?.length ?? 0) + 1}-${Date.parse(at).toString(36)}`, channel: ev.channel, kind: ev.kind, loggedAt: ev.loggedAt,
     ...(ev.at ? { at: ev.at } : {}), ...(ev.ref ? { ref: String(ev.ref).trim().slice(0, 40) } : {}) };
   const reportLog = [...(model.reportLog ?? []), entry].slice(-REPORT_LOG_LIMIT);
@@ -449,7 +460,8 @@ export function logReport(model           , ev                         , at     
   const current = getField(model.facts, field, null);
   if (current === undefined || current === null || current === "") {
     next = recordChange({ ...next, provenance: { ...next.provenance, [key]: "report_log" } }, setField(model.facts, field, null, value), at, "report_log", field);
-  } else {
+  } else if (!sameValue(field, current, value)) {
+    // Repeating the confirmed value adds nothing: the person's own note never corroborates itself.
     next = { ...next, candidates: [...next.candidates, { id: `c-${entry.id}`, field, txnId: null, value, source: "report_log", status: "open" }] };
   }
   return next;

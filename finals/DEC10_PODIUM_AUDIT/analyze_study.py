@@ -42,17 +42,18 @@ secondary = path.with_name("study_secondary.csv")
 if secondary.exists():
     with secondary.open(encoding="utf-8-sig", newline="") as stream:
         extra = list(csv.DictReader(stream))
-    tasks = {"evidence_priority", "complaint_verification", "timeline_reasoning", "resolve_disagreement", "ab_next_action", "record_report", "recovery_fee", "rejected_complaint", "parent_help"}
+    tasks = {"evidence_priority", "complaint_verification", "timeline_reasoning", "resolve_disagreement", "next_action", "record_report", "recovery_fee", "rejected_complaint", "parent_help"}
     by_task = defaultdict(list)
     for i, row in enumerate(extra, start=2):
         if not row["participant_id"].strip() or row["task"] not in tasks or row["correct"] not in {"0", "1"}:
             sys.exit(f"{secondary.name} row {i}: need an anonymous ID, task in {sorted(tasks)} and correct 0/1")
-        if row.get("variant", "") not in {"", "A", "B"}:
-            sys.exit(f"{secondary.name} row {i}: variant must be A, B or blank")
-        by_task[(row["task"], row.get("variant", "") or "-")].append(row)
+        if row.get("variant", "") not in {"", "A", "B"} or row.get("case", "") not in {"", "1", "2"}:
+            sys.exit(f"{secondary.name} row {i}: variant must be A, B or blank; case 1, 2 or blank")
+        # Times are only ever compared within the same task and the same case.
+        by_task[(row["task"], row.get("case", "") or "-", row.get("variant", "") or "-")].append(row)
     print(f"Secondary observations: {len(extra)}.")
-    for (task, variant), sample in sorted(by_task.items()):
+    for (task, case, variant), sample in sorted(by_task.items()):
         times = [float(r["seconds"]) for r in sample if r["correct"] == "1" and r["seconds"]]
-        print(task, "variant", variant, sum(int(r["correct"]) for r in sample), "/", len(sample),
+        print(task, "case", case, "variant", variant, sum(int(r["correct"]) for r in sample), "/", len(sample),
               "median seconds (correct only):", median(times) if times else "unavailable",
               "prompted:", sum(1 for r in sample if r["help"] not in {"", "0"}))
