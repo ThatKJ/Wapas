@@ -87,3 +87,9 @@ Isolated `git archive` export of `5810bba` (same code as the pushed head; later 
 ### Consolidation (Phase 00)
 
 See `finals/CONSOLIDATION_MANIFEST.md` for the inventory, backups and proposed merge order. Added root `CLAUDE.md`. Active team-name references corrected to **Caffeine** (`README.md`, `wapas/README.md`); historical Round 1 files under `wapas/submission/` and `research/` keep "CaffeineComplete" deliberately. Local branch `integration/candidate-2026-12-12` (not pushed) = PR #4 + PR #3 + PR #2 merged + PR #3 review-fix commit `9e2ee66`.
+
+### Integration candidate (local only, not pushed) · 12 Dec
+
+`integration/candidate-2026-12-12` at `c2cb74b`: PR #4 code (`5810bba`) + merge PR #3 `41a7d26` + merge PR #2 `44f0b06` + `9e2ee66` PR #3 review fixes (consent read before re-render, quota key prefers API Gateway source IP, IPv4/[IPv6] port stripping; from checkpoint `d41f3fa`) + `c2cb74b` test-only switch of two Hindi checks to PR #2's language `<select>`. No textual merge conflicts. First isolated run of `9e2ee66` failed one workspace check (old toggle click); after `c2cb74b`, isolated `verify:all` exit 0: Node 202/202, Python engine 12/12, bank reply 17+6, API 64/64 (3 new quota tests), browser/UI 0 issues, visual 2,490 ×2 runs 0 issues (the earlier PR #2 receipt timeout did not reproduce in two runs), workspace 79, simplicity 33/33, guide 64, bank call passed; holdout 27/28 (WH24 expected); signature OK. Still open on PR #3: CloudFront `Authorization` forwarding in `infra/template.yaml`. Marathi/Kannada remain homepage previews.
+
+Next executable action: Kirtan approves (1) merging PR #4, (2) pushing the PR #3 review fixes for Het, (3) merging PR #3 and PR #2 after rebasing on the new main; then fast-forward `~/Hackathons/AWS-IITB` to `main` and run the dev server from there.
