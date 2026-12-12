@@ -774,7 +774,8 @@ function renderNav() {
 function renderProvisional(d) {
   const box = $("#wsProvisional");
   const material = d.contradictions.filter((c) => c.impacts[0] !== "none");
-  if (!material.length) { box.hidden = true; box.innerHTML = ""; return; }
+  // The recovery path already leads with the disagreement, so the banner would repeat it there.
+  if (!material.length || (current === "overview" && pathPreview())) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   box.innerHTML = `<span>${esc(s("ov.provisional", { n: material.length }))}</span>${current === "evidence" ? "" : `<button type="button" class="btn btn-secondary ws-mini" data-goto="evidence">${esc(s("ov.resolve"))}</button>`}`;
   $("[data-goto]", box)?.addEventListener("click", () => go("evidence"));

@@ -55,6 +55,7 @@ def main() -> int:
         open_case(page, base, "?preview=path", "openContradictionDemo")
         check(page.locator(".rp-now h2").inner_text() == "Settle what changes your outcome", "disputed report time makes step 3 current")
         check(page.locator(".rp-now").get_by_text("Bank reply").count() == 1, "the disagreement shows where each value came from")
+        check(not page.locator("#wsProvisional").is_visible(), "the path does not repeat the disagreement banner")
         check(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "no sideways scroll at 320 px")
         check(page.evaluate("document.querySelector('#wsPanel').scrollHeight") < 1600, "path fits in under 1,600 px at 320 px")
         page.locator('.rp-now [data-goto="evidence"]').click()
