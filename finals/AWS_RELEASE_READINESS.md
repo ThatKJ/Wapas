@@ -31,7 +31,16 @@ Runtime role (`WapasFunction`), tightening `infra/template.yaml:106-131`:
 1. Monitoring with no code change: subscribe one operator email to the existing USD 5 budget SNS topic (it has zero subscribers), set `/aws/lambda/wapas-dev` retention to 14 days, add alarms for Lambda `Errors` ≥ 1 and API `5XXError` ≥ 1 over 5 minutes. Cost: alarms are within the free tier's 10 alarms; logs shrink.
 2. Create the Identity Center deployer above; retire root keys.
 3. Redeploy the approved PR #4 merge commit with the existing runbook (`wapas/docs/RELEASE_RUNBOOK.md` steps 0–4), parameters `IncludeCloudFront=false UnderstandEnabled=0 SpeakEnabled=0`, with the IAM tightening above. Same stack, same API URL.
-4. Compression (one template line, ships with step 3): set `MinimumCompressionSize: 1024` on `WapasApi`. Today the first visit downloads about 1.1 MB uncompressed (measured locally on 12 Dec: 17 requests, about 23 s on an emulated slow 3G connection with a 4× slower CPU). Gzip brings the four largest files from 758 KB to about 178 KB. API Gateway compresses natively when the browser sends `Accept-Encoding`, so no code change is needed. Verify by checking `content-encoding: gzip` on `/styles.css` after the deploy.
+4. Compression (one template line, ships with step 3): set `MinimumCompressionSize: 1024` on `WapasApi`. API Gateway then gzips responses of 1 KB or more when the browser sends `Accept-Encoding`, with no code change. It was measured on 12 Dec using `finals/perf/measure_first_load.py`. The profile was Chromium at 360×740 on an emulated slow connection: 400 ms round trip, 400 kbit/s each way, CPU slowed 4×, empty cache, median of 3 runs. Compression was simulated with `WAPAS_GZIP=1 python3 scripts/dev_server.py`:
+
+   | | Today (uncompressed) | With compression |
+   |---|---|---|
+   | Bytes transferred | 1,097 KB | 275 KB |
+   | First paint | 22.9 s | 4.0 s |
+   | Page loaded | 23.5 s | 7.1 s |
+   | Guide open and ready to type | 24.6 s | 7.3 s |
+
+   Nothing appears on screen, including Call 1930, until the 364 KB stylesheet arrives. That is why first paint tracks the stylesheet. These are local simulation numbers. After the deploy, verify `content-encoding: gzip` on `/styles.css` and rerun the script against the stage URL.
 5. Optional, only if time allows: request Bedrock model access for Nova Micro in ap-south-1 and grant Polly; then run one synthetic invocation each and record the response ID before turning either flag on.
 
 Expected cost: core traffic is pennies against USD 179.95 of credits on an active Free plan until 18 Mar 2027. Changing the plan is not needed and must not be done.
