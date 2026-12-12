@@ -1,4 +1,4 @@
-# AWS release readiness · proposal only · 12 December 2026
+# AWS release readiness · final proposal · 12 December 2026
 
 Nothing here has been applied. No deployment, resource, IAM, budget or plan change is authorised. Organizer approval for a post-submission redeploy is still unresolved; ask the organizers before step 3.
 
@@ -25,26 +25,46 @@ Runtime role (`WapasFunction`), tightening `infra/template.yaml:106-131`:
 - Replace `S3CrudPolicy` with `s3:PutObject/GetObject/DeleteObject` on `EvidenceBucket/*` (presigned post, read, delete: `backend/app.py:233`, `backend/extract.py:65,91`). This drops bucket ACL and lifecycle writes the app never uses.
 - Keep the Bedrock statement scoped to the two Nova profiles and models, and `polly:SynthesizeSpeech` (Polly has no resource-level scoping for synthesis). Both stay inert while their flags are `0`.
 - Keep Scheduler, Transcribe and PassRole statements as they are (already name-scoped).
+## 3. Final release proposal (each step needs your approval; nothing is applied)
 
-## 3. Minimal change set (in order, each needs your approval)
+Prepared in `wapas/infra/template.yaml` (checked by `scripts/validate_infra.py`, not deployed):
 
-1. Monitoring with no code change: subscribe one operator email to the existing USD 5 budget SNS topic (it has zero subscribers), set `/aws/lambda/wapas-dev` retention to 14 days, add alarms for Lambda `Errors` ≥ 1 and API `5XXError` ≥ 1 over 5 minutes. Cost: alarms are within the free tier's 10 alarms; logs shrink.
-2. Create the Identity Center deployer above; retire root keys.
-3. Redeploy the approved PR #4 merge commit with the existing runbook (`wapas/docs/RELEASE_RUNBOOK.md` steps 0–4), parameters `IncludeCloudFront=false UnderstandEnabled=0 SpeakEnabled=0`, with the IAM tightening above. Same stack, same API URL.
-4. Compression (one template line, ships with step 3): set `MinimumCompressionSize: 1024` on `WapasApi`. API Gateway then gzips responses of 1 KB or more when the browser sends `Accept-Encoding`, with no code change. It was measured on 12 Dec using `finals/perf/measure_first_load.py`. The profile was Chromium at 360×740 on an emulated slow connection: 400 ms round trip, 400 kbit/s each way, CPU slowed 4×, empty cache, median of 3 runs. Compression was simulated with `WAPAS_GZIP=1 python3 scripts/dev_server.py`:
+- **Compression:** `MinimumCompressionSize: 1024` on `WapasApi`.
+- **Alarms:** four CloudWatch alarms over 5 minutes. They fire on any Lambda error, any Lambda throttle, any API 5XX, and 50 or more API 4XX. The stage throttle returns 429, so a 4XX surge is the abuse signal. This uses four of the free tier's ten alarms. They notify only if `AlarmTopicArn` is set; leave it empty until an operator email is subscribed.
 
-   | | Today (uncompressed) | With compression |
-   |---|---|---|
-   | Bytes transferred | 1,097 KB | 275 KB |
-   | First paint | 22.9 s | 4.0 s |
-   | Page loaded | 23.5 s | 7.1 s |
-   | Guide open and ready to type | 24.6 s | 7.3 s |
+The rest of the template is unchanged: Lambda `wapas-dev`, DynamoDB, the private S3 evidence bucket, the dashboard, Scheduler and SES. Keep `IncludeCloudFront=false`, `UnderstandEnabled=0` and `SpeakEnabled=0`.
 
-   Nothing appears on screen, including Call 1930, until the 364 KB stylesheet arrives. That is why first paint tracks the stylesheet. These are local simulation numbers. After the deploy, verify `content-encoding: gzip` on `/styles.css` and rerun the script against the stage URL.
-5. Optional, only if time allows: request Bedrock model access for Nova Micro in ap-south-1 and grant Polly; then run one synthetic invocation each and record the response ID before turning either flag on.
+Steps, in order:
 
-Expected cost: core traffic is pennies against USD 179.95 of credits on an active Free plan until 18 Mar 2027. Changing the plan is not needed and must not be done.
+1. **Budget notifications** (console, no stack change): subscribe one operator email to the existing USD 5 budget SNS topic, which has zero subscribers. Pass that topic as `AlarmTopicArn` in step 4.
+2. **Log retention** (one CLI call, outside the stack): set `/aws/lambda/wapas-dev` to 14 days. It is not in the template because the log group already exists, and declaring it would make the stack update fail.
+3. **Least-privilege deployer:** create it as in section 2 and stop using root. The runtime-role tightening in section 2 is an IAM change and needs its own yes; the release works without it.
+4. **Redeploy:** the approved `main` commit goes into the same stack with the runbook (`wapas/docs/RELEASE_RUNBOOK.md` steps 0–4). Parameters: `IncludeCloudFront=false UnderstandEnabled=0 SpeakEnabled=0 AlarmTopicArn=<topic from step 1>`. Before deploying, publish a Lambda version of the current code. That gives a one-command code rollback, and the Round 1 build stays tagged `round1-production`.
+5. **Optional AI eligibility** (only if time allows): request Nova Micro access in ap-south-1 and grant Polly. Then run one synthetic call each and record the response ID before turning a flag on. Until then the app uses rules and the browser voice.
 
-## 4. Smoke test and rollback
+**Compression evidence.** Measured locally on 12 Dec with `finals/perf/measure_first_load.py`. Profile: Chromium at 360×740, 400 ms round trip, 400 kbit/s each way, CPU slowed 4×, empty cache, median of 3. Compression was simulated with `WAPAS_GZIP=1 python3 scripts/dev_server.py`. These are local simulation results, not production measurements.
 
-Smoke: `python3 scripts/verify_live.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev` (runbook step 4) plus the signature case in a browser: the two conflicting bank-report times must show the ₹6,000 debit as post-report for the earlier time and not for the later one. Rollback: runbook section "Rollback" redeploys the previous commit into the same stack without deleting data. Lambda keeps only `$LATEST`, so publishing a version before step 3 gives a faster code rollback.
+| | Today (uncompressed) | With compression |
+|---|---|---|
+| Bytes transferred | 1,097 KB | 275 KB |
+| First paint | 22.9 s | 4.0 s |
+| Page loaded | 23.5 s | 7.1 s |
+| Guide open and ready to type | 24.6 s | 7.3 s |
+
+Nothing paints, Call 1930 included, until the stylesheet arrives. That is why first paint tracks the stylesheet.
+
+**Cost.** Core traffic costs pennies against USD 179.95 of credits on the active Free plan, which runs until 18 Mar 2027. The four alarms are inside the free tier. No plan change is needed, and none may be made.
+
+## 4. Post-deployment verification and rollback
+
+Verify, in this order:
+1. Run `python3 scripts/verify_live.py --base https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev` (runbook step 4).
+2. `curl -sI -H 'accept-encoding: gzip' <base>/styles.css` shows `content-encoding: gzip`.
+3. Rerun `measure_first_load.py` against the stage URL and record the result next to the table above.
+4. In a browser, check the signature case: with the earlier bank-report time the ₹6,000 debit is post-report, and with the later time it is not.
+5. In the console, the alarms show `OK` or `INSUFFICIENT_DATA` and the dashboard has traffic.
+
+Rollback:
+- **Code:** point the API integration back at the Lambda version published in step 4, or follow the runbook section "Rollback", which redeploys the previous commit into the same stack without deleting data.
+- **Configuration:** redeploy without `MinimumCompressionSize`.
+- **Alarms:** deleting the alarms is harmless.

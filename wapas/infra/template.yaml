@@ -30,8 +30,14 @@ Parameters:
     AllowedValues: ['0', '1']
     Description: Set 1 to read the next step aloud with Amazon Polly (Hindi/English)
 
+  AlarmTopicArn:
+    Type: String
+    Default: ''
+    Description: Optional SNS topic (for example the existing budget topic once an operator email is subscribed). Empty keeps the alarms visible without notifications
+
 Conditions:
   WithCloudFront: !Equals [!Ref IncludeCloudFront, 'true']
+  WithAlarmTopic: !Not [!Equals [!Ref AlarmTopicArn, '']]
 
 Globals:
   Function:
@@ -351,6 +357,71 @@ Resources:
           {"type":"metric","x":0,"y":8,"width":12,"height":6,"properties":{"title":"Lambda duration (p50 / p95, ms)","region":"${AWS::Region}","period":300,"metrics":[["AWS/Lambda","Duration","FunctionName","wapas-${Stage}",{"stat":"p50"}],["...",{"stat":"p95"}]]}},
           {"type":"metric","x":12,"y":8,"width":12,"height":6,"properties":{"title":"DynamoDB: writes and rejected stale writes","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["AWS/DynamoDB","ConsumedWriteCapacityUnits","TableName","${CasesTable}"],[".","ConditionalCheckFailedRequests",".","."]]}}
         ]}
+
+  # Four alarms (within the free tier's ten). Errors and throttles, never request counts.
+  LambdaErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'wapas-${Stage}-lambda-errors'
+      AlarmDescription: Any Lambda error in 5 minutes
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Sub 'wapas-${Stage}' }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+
+  LambdaThrottles:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'wapas-${Stage}-lambda-throttles'
+      AlarmDescription: Any Lambda throttle in 5 minutes
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions: [{ Name: FunctionName, Value: !Sub 'wapas-${Stage}' }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+
+  Api5xx:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'wapas-${Stage}-api5xx'
+      AlarmDescription: Any API 5XX in 5 minutes
+      Namespace: AWS/ApiGateway
+      MetricName: 5XXError
+      Dimensions: [{ Name: ApiName, Value: !Sub 'wapas-${Stage}' }, { Name: Stage, Value: !Ref Stage }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+
+  Api4xxSurge:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'wapas-${Stage}-api4xx-surge'
+      AlarmDescription: 50 or more API 4XX in 5 minutes (stage throttling returns 429)
+      Namespace: AWS/ApiGateway
+      MetricName: 4XXError
+      Dimensions: [{ Name: ApiName, Value: !Sub 'wapas-${Stage}' }, { Name: Stage, Value: !Ref Stage }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 50
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [WithAlarmTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
 
 Outputs:
   DashboardUrl:
