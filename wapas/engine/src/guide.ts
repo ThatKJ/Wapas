@@ -102,6 +102,8 @@ function relativeDate(text: string, asOf: string): string | undefined {
   if (!today) return undefined;
   const rules: [RegExp, (m: RegExpMatchArray) => string][] = [
     [/\b(\d{1,2}) days? ago\b|(\d{1,2}) दिन पहले|\b(\d{1,2}) din pehle\b/i, m => addDays(today, -Number(m[1] ?? m[2] ?? m[3]))],
+    // Checked before "yesterday", which it contains.
+    [/\bday before yesterday\b|(?<![\u0900-\u097F\w])परसों(?![\u0900-\u097F\w])|\bparso[n]?\b/i, () => addDays(today, -2)],
     [/\byesterday\b|(?<![\u0900-\u097F\w])कल(?![\u0900-\u097F\w])|\bkal\b/i, () => addDays(today, -1)],
     [/\btoday\b|(?<![\u0900-\u097F\w])आज(?![\u0900-\u097F\w])|\baaj\b/i, () => today],
     // "on 15 Dec" with no year: this year, or last year if that date is still to come.

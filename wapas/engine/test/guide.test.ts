@@ -357,3 +357,10 @@ test("a denied OTP is never read as a shared one, and Hindi 'खारिज' re
   assert.equal(startGuide("I shared the OTP with the caller", asOf).proposals.how, "shared_otp");
   assert.equal(startGuide("बैंक ने मेरी शिकायत खारिज कर दी, 6000 रुपये गए थे", asOf).intent, "bank_rejected");
 });
+
+test("'day before yesterday', 'parso' and 'परसों' propose two days back", () => {
+  const asOf = "2026-12-12T12:00:00+05:30";
+  for (const t of ["lost 5000 the day before yesterday", "parso hdfc card se 4999 nikal gaye", "परसों 5000 रुपये कट गए"])
+    assert.equal(startGuide(t, asOf).proposals.when, "2026-12-10", t);
+  assert.equal(startGuide("lost 5000 yesterday", asOf).proposals.when, "2026-12-11");
+});
