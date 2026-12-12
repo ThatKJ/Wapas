@@ -45,6 +45,9 @@ Resources:
     Properties:
       StageName: !Ref Stage
       Name: !Sub 'wapas-${Stage}'
+      # Gzip responses of 1 KB or more when the browser accepts it. Measured locally on 12 Dec
+      # (finals/perf/measure_first_load.py, simulated): first load 1,097 KB -> 275 KB on slow 3G.
+      MinimumCompressionSize: 1024
       # Stage-wide throttle: one client cannot burn the Bedrock/Polly daily caps or
       # the Lambda concurrency. Legitimate use is a few requests per person per minute.
       MethodSettings:
