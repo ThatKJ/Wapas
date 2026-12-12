@@ -49,3 +49,39 @@ Before each session:
 - Read the consent script above. Results stay at 0 participants until real, consenting sessions are run; do not fill rows from rehearsals.
 
 Run `python3 analyze_study.py` after each session day; it prints counts, correctness denominators and paired medians.
+
+## A/B comparison: usual view vs recovery path (added 12 Dec, for 15–17 Dec sessions)
+
+Both variants run from the same pinned commit, tag `study-v1` (set when the path merges). No code changes during the study.
+
+- **A, usual view:** http://127.0.0.1:8765/?preview=off
+- **B, recovery path:** http://127.0.0.1:8765/?preview=path
+
+The choice is remembered in the browser, so use a fresh browser profile or a private window for each arm.
+
+**Design**
+- Within-subject: each participant uses both variants, one case each.
+- Use 8–12 consenting adults, at least a third Hindi-preferring.
+- Alternate the order: odd IDs do A then B, even IDs do B then A.
+
+**Equivalent synthetic cases.** Both open from the landing page.
+- **Case 1, the contradiction demo.** Report time 9:20 pm by your note, 2:00 pm next day by the bank's reply. Two debits, ₹18,400 and ₹6,000.
+- **Case 2, the demo case.** It opens with the bank report time missing.
+- Pair them: a participant who gets case 1 on A gets case 2 on B, and the reverse.
+
+**Tasks** (time each, 120 s cap, score as in the five-task table above):
+
+| Task | Case 1 (disagreement) | Case 2 (missing report) | `task` code |
+| --- | --- | --- | --- |
+| Find the most urgent action | "What should you do first?" Correct: settle the report time | "What should you do first?" Correct: call 1930 / tell the bank | `ab_next_action` |
+| Evidence that matters | Bank's complaint receipt | The bank's SMS or complaint receipt for the report time | `evidence_priority` |
+| Why outcomes differ | Before or after the ₹6,000 debit | (skip) | `timeline_reasoning` |
+| Resolve / record | Choose 2:00 pm and read one change | Note "I got through" and a report time, then say whether Wapas has proof the bank received it (correct: no, only your note) | `resolve_disagreement` / `record_report` |
+| Complaint check | Which statement still needs checking | (skip) | `complaint_verification` |
+
+**Recording**
+- In `study_secondary.csv`, put `A` or `B` in a `variant` column.
+- `analyze_study.py` reports paired medians and correct counts per variant once rows exist.
+- After both arms, ask one question: "Which was easier to know what to do next, and why?" Record the answer as a code, and verbatim only with consent.
+
+**Do not report a result until 8 or more participants have completed both arms.** No rows exist yet.

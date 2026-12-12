@@ -5,8 +5,8 @@ import { assess, istDate, regimeFor } from "./index.js";
 import { auditBankReply } from "./bank_reply.js";
                                                                                                         
 
-                                                                                 
-const SOURCES           = ["ocr", "text", "manual", "bank_reply", "ack", "sample"];
+                                                                                                
+const SOURCES           = ["ocr", "text", "manual", "bank_reply", "ack", "sample", "report_log"];
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
                                                                     
                                                                                                                          
@@ -48,8 +48,22 @@ export const CASE_FIELDS              = ["reportedToBankAt", "reportedToNcrpAt",
                                                     
                                                                                       
                      
+                                                                                                                  
  
                                                                                                        
+
+/* Reporting log: the chronology of how the person reported, kept apart from the facts.
+   opened / attempted / contacted are what the person did; they never mark a report as made.
+   reported_at is the time the person states and confirms; acknowledgement is an official reference.
+   loggedAt is this device's clock when the entry was saved: useful for the person's own memory,
+   never proof that a bank or the government received anything. Documentary corroboration is not
+   logged here: it is derived from evidence the person adds (SMS, receipt, acknowledgement). */
+                                            
+                                                                                                  
+                                                                                                                                  
+export const REPORT_LOG_LIMIT = 40;
+const REPORT_KINDS               = ["opened", "attempted", "contacted", "reported_at", "acknowledgement"];
+const REPORT_FIELD                                   = { ncrp: "reportedToNcrpAt", bank: "reportedToBankAt" };
 
 export const HISTORY_LIMIT = 15;
 const DAY_MS = 86400000;
@@ -415,6 +429,43 @@ export function resolveContradiction(model           , c               , chosen 
   const provenance = { ...model.provenance };
   if (!chosen.confirmed && source) provenance[c.key] = source;
   return recordChange({ ...model, candidates, provenance }, facts, at, "resolved", `${c.field}${c.txnId ? `@${c.txnId}` : ""}`);
+}
+
+/** Add one reporting-log entry. A stated report time or a 1930 acknowledgement number flows into the facts
+    only through the same rules as any other evidence: an empty fact is filled (the person typed and confirmed it),
+    an equal fact is corroborated, a different fact becomes an open candidate and so a contradiction to resolve.
+    Opening a link, trying to call or getting through never changes a fact. */
+export function logReport(model           , ev                         , at        )            {
+  if (!REPORT_KINDS.includes(ev.kind) || !(ev.channel in REPORT_FIELD)) return model;
+  const entry              = { id: `r${(model.reportLog?.length ?? 0) + 1}-${Date.parse(at).toString(36)}`, channel: ev.channel, kind: ev.kind, loggedAt: ev.loggedAt,
+    ...(ev.at ? { at: ev.at } : {}), ...(ev.ref ? { ref: String(ev.ref).trim().slice(0, 40) } : {}) };
+  const reportLog = [...(model.reportLog ?? []), entry].slice(-REPORT_LOG_LIMIT);
+  let next            = { ...model, reportLog };
+  const field                   = ev.kind === "reported_at" && ev.at ? REPORT_FIELD[ev.channel]
+    : ev.kind === "acknowledgement" && ev.channel === "ncrp" && /^\d{14}$/.test(entry.ref ?? "") ? "ncrpAckNumber" : null;
+  if (!field) return next;
+  const value = field === "ncrpAckNumber" ? entry.ref  : ev.at ;
+  const key = provKey(field, null);
+  const current = getField(model.facts, field, null);
+  if (current === undefined || current === null || current === "") {
+    next = recordChange({ ...next, provenance: { ...next.provenance, [key]: "report_log" } }, setField(model.facts, field, null, value), at, "report_log", field);
+  } else {
+    next = { ...next, candidates: [...next.candidates, { id: `c-${entry.id}`, field, txnId: null, value, source: "report_log", status: "open" }] };
+  }
+  return next;
+}
+
+/** What supports each reporting time: the person's own log, and documents (SMS, receipt, acknowledgement) that agree. */
+export function reportChronology(model           )                                                                                                                     {
+  return (["ncrp", "bank"]                   ).map(channel => {
+    const field = REPORT_FIELD[channel];
+    const key = provKey(field, null);
+    const factAt = (getField(model.facts, field, null)                      ) ?? null;
+    const live = model.candidates.filter(c => provKey(c.field, c.txnId) === key && c.status !== "rejected");
+    const documented = Boolean(factAt) && (DOC_SOURCES.has(model.provenance[key]) || live.some(c => DOC_SOURCES.has(c.source) && sameValue(field, c.value, factAt)));
+    const disputed = Boolean(factAt) && live.some(c => !sameValue(field, c.value, factAt));
+    return { channel, events: (model.reportLog ?? []).filter(e => e.channel === channel), factAt, documented, disputed };
+  });
 }
 
 /** Additional local checks the engine does not model (they never change a rule outcome). */
@@ -1812,6 +1863,11 @@ function validFile(v         )          {
   return isPlainObject(v) && isText(v.name) && isText(v.sha256) && isText(v.at) &&
     (v.kind === undefined || v.kind === "screenshot" || v.kind === "text");
 }
+function validReportEvent(v         )          {
+  return isPlainObject(v) && isText(v.id) && (v.channel === "ncrp" || v.channel === "bank") &&
+    REPORT_KINDS.includes(v.kind              ) && isText(v.loggedAt) &&
+    (v.at === undefined || isText(v.at)) && (v.ref === undefined || isText(v.ref));
+}
 function validTxnMeta(v         )          {
   return isPlainObject(v) && isText(v.group) &&
     (v.payee === undefined || isNullableText(v.payee)) && (v.noRef === undefined || typeof v.noRef === "boolean");
@@ -1833,7 +1889,7 @@ export function restoreModel(stored                         )                   
       !optionalArray(ws.history, validHistory) || !optionalArray(ws.bankReplies, validBankReply) ||
       !optionalMap(ws.done, isText) || !optionalMap(ws.drafts, isText) ||
       !optionalMap(ws.draftMeta, validDraftMeta) ||
-      !optionalArray(ws.files, validFile) ||
+      !optionalArray(ws.files, validFile) || !optionalArray(ws.reportLog, validReportEvent) ||
       (ws.synthetic !== undefined && typeof ws.synthetic !== "boolean")) return null;
   const facts = {}                           ;
   for (const k of FACT_KEYS) if (stored[k] !== undefined && stored[k] !== null) facts[k] = stored[k];
@@ -1854,5 +1910,6 @@ export function restoreModel(stored                         )                   
     ...(ws.draftMeta ? { draftMeta: ws.draftMeta                                          } : {}),
     files: (ws.files ?? [])                  ,
     synthetic: ws.synthetic === true,
+    ...(Array.isArray(ws.reportLog) && ws.reportLog.length ? { reportLog: (ws.reportLog                 ).slice(-REPORT_LOG_LIMIT) } : {}),
   };
 }

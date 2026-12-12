@@ -366,6 +366,51 @@ const S = {
   "sh.saved": ["Masked copy downloaded. Its fingerprint was added to the evidence index; metadata was removed.", "छिपाई गई प्रति डाउनलोड हुई। उसका फ़िंगरप्रिंट सबूत सूची में जुड़ा; मेटाडेटा हटाया गया।"],
   "sh.masks": ["{n} mask(s)", "{n} मास्क"],
 };
+
+/* Recovery path (preview) and reporting log. */
+Object.assign(S, {
+  "srcl.report_log": ["Your reporting log", "आपका रिपोर्टिंग लॉग"],
+  "rp.preview": ["Preview: recovery path", "प्रीव्यू: रिकवरी का रास्ता"], "rp.previewOff": ["Switch to the usual view", "सामान्य दृश्य पर जाएँ"],
+  "rp.now": ["Do this now", "अभी यह करें"], "rp.step": ["Step {n} of 5", "5 में से चरण {n}"],
+  "rp.st.done": ["Done", "हो गया"], "rp.st.current": ["Now", "अभी"], "rp.st.todo": ["Later", "बाद में"],
+  "rp.protect": ["Stay protected", "सुरक्षित रहें"], "rp.facts": ["Check the facts", "तथ्य जाँचें"],
+  "rp.settle": ["Settle what changes your outcome", "जो नतीजा बदलता है, उसे तय करें"], "rp.complaint": ["Your complaint", "आपकी शिकायत"],
+  "rp.next": ["What happens next", "आगे क्या होगा"],
+  "rp.protect.d": ["Report to 1930 and to your bank immediately. Then note when you did.", "तुरंत 1930 और अपने बैंक को रिपोर्ट करें। फिर लिखें कि कब किया।"],
+  "rp.protect.ok": ["You told us when you reported to 1930 and to your bank.", "आपने बताया कि 1930 और बैंक को कब रिपोर्ट किया।"],
+  "rp.facts.d": ["Make sure each payment has its amount, time and reference.", "हर भुगतान की राशि, समय और संदर्भ सही हों।"],
+  "rp.facts.ok": ["Your payments and answers are complete.", "आपके भुगतान और जवाब पूरे हैं।"],
+  "rp.facts.missing": ["Still missing", "अभी बाकी"],
+  "rp.settle.d": ["Two of your records disagree, and the answer changes what you may get back.", "आपके दो रिकॉर्ड अलग बात कहते हैं, और इससे बदलता है कि आपको क्या वापस मिल सकता है।"],
+  "rp.settle.ok": ["No disagreement changes your outcome.", "कोई असहमति आपका नतीजा नहीं बदलती।"],
+  "rp.settle.impact": ["Which one is right changes {p} route(s) and {d} date(s).", "कौन सही है, इससे {p} रास्ते और {d} तारीख़ें बदलती हैं।"],
+  "rp.settle.more": ["{n} more to check", "{n} और जाँचने हैं"], "rp.settle.go": ["Settle this", "इसे तय करें"],
+  "rp.complaint.d": ["Write to your bank. Every point in the letter shows where it came from.", "बैंक को लिखें। पत्र की हर बात बताती है कि वह कहाँ से आई।"],
+  "rp.complaint.wait": ["Settle step 3 first, so the letter does not state a disputed fact.", "पहले चरण 3 तय करें, ताकि पत्र में कोई विवादित बात न जाए।"],
+  "rp.complaint.kept": ["Your edited letter is kept.", "आपका बदला हुआ पत्र सुरक्षित है।"],
+  "rp.complaint.sent": ["You marked it sent on {d}.", "आपने इसे {d} को भेजा हुआ चिह्नित किया।"],
+  "rp.complaint.notRecovery": ["Sending a complaint is not the same as getting money back. The bank decides.", "शिकायत भेजना पैसा वापस मिलना नहीं है। निर्णय बैंक का है।"],
+  "rp.next.d": ["Watch the dates below. If the bank misses one or says no, you can escalate.", "नीचे की तारीख़ें देखें। बैंक समय चूके या मना करे, तो आप आगे शिकायत कर सकते हैं।"],
+  "rp.next.dates": ["Coming dates", "आने वाली तारीख़ें"], "rp.next.none": ["No dated deadline yet. Dates appear once your report times are known.", "अभी कोई तारीख़ नहीं। रिपोर्ट का समय पता होने पर तारीख़ें दिखेंगी।"],
+  "rp.all": ["All five steps", "सभी पाँच चरण"],
+  "rl.note": ["Note what happened", "जो हुआ वह लिखें"], "rl.correct": ["Add or correct", "जोड़ें या सुधारें"],
+  "rl.ncrp": ["1930 / cybercrime.gov.in", "1930 / cybercrime.gov.in"], "rl.bank": ["Your bank", "आपका बैंक"],
+  "rl.call": ["Call 1930", "1930 पर कॉल करें"], "rl.online": ["Report online", "ऑनलाइन रिपोर्ट करें"],
+  "rl.bankHow": ["Call the number on the back of your card or in your bank's app, or use the app's fraud report option.", "कार्ड के पीछे या बैंक ऐप में दिए नंबर पर कॉल करें, या ऐप में धोखाधड़ी रिपोर्ट विकल्प का उपयोग करें।"],
+  "rl.attempted": ["Couldn't get through", "बात नहीं हो पाई"], "rl.contacted": ["I got through", "बात हो गई"],
+  "rl.when": ["When did you report? (date and time)", "आपने कब रिपोर्ट किया? (तारीख़ और समय)"],
+  "rl.ref": ["Reference number they gave you", "उन्होंने जो संदर्भ संख्या दी"], "rl.save": ["Save", "सहेजें"],
+  "rl.ev.opened": ["You opened {c}", "आपने {c} खोला"], "rl.ev.attempted": ["You tried, but couldn't get through", "आपने कोशिश की, पर बात नहीं हुई"],
+  "rl.ev.contacted": ["You got through", "आपकी बात हो गई"], "rl.ev.reported_at": ["You said you reported at {t}", "आपने बताया कि {t} पर रिपोर्ट किया"],
+  "rl.ev.acknowledgement": ["Reference you were given: {r}", "आपको मिला संदर्भ: {r}"],
+  "rl.noted": ["noted on this device {t}", "इस डिवाइस पर {t} लिखा गया"],
+  "rl.used": ["Report time used: {t}", "उपयोग किया गया रिपोर्ट समय: {t}"],
+  "rl.documented": ["A document you added agrees.", "आपके जोड़े दस्तावेज़ से मेल खाता है।"],
+  "rl.undocumented": ["Not yet backed by a document. Add the bank's SMS, email or complaint receipt in Check my evidence.", "अभी किसी दस्तावेज़ से पुष्टि नहीं। बैंक का SMS, ईमेल या शिकायत रसीद 'मेरे सबूत जाँचें' में जोड़ें।"],
+  "rl.disputed": ["Two times disagree. Settle it in step 3.", "दो समय अलग हैं। चरण 3 में तय करें।"],
+  "rl.notProof": ["Times noted on this device are your own notes. They are not proof that the bank or 1930 received your report.", "इस डिवाइस पर लिखे समय आपके अपने नोट हैं। ये इस बात का सबूत नहीं कि बैंक या 1930 को आपकी रिपोर्ट मिली।"],
+  "rl.ackHint": ["1930 gives a 14-digit acknowledgement number.", "1930 से 14 अंकों की पावती संख्या मिलती है।"],
+});
 /* Hindi for the engine's explanatory notes; the engine text stays canonical in English. */
 const NOTE_HI = {
   "Calculated from the dates you entered. RBI does not state a rounding rule; we round down in paise. The bank decides.": "आपकी दर्ज तारीख़ों से गणना। RBI गोलाई का नियम नहीं बताता; हम पैसे में नीचे की ओर गोल करते हैं। निर्णय बैंक का है।",
@@ -428,7 +473,7 @@ const fieldName = (f) => s(`field.${f}`);
 const fmtValue = (field, v) => (field === "amountPaise" || field === "recoveredPaise" ? money(Number(v)) : /At$/.test(field) ? fmtWhen(String(v)) : String(v));
 const srcLabel = (src) => s(`srcl.${src}`);
 /* Source labels become CSS class names, so only the engine's known sources may reach the markup. */
-const SOURCE_VALUES = new Set(["ocr", "text", "manual", "bank_reply", "ack", "sample", "confirmed"]);
+const SOURCE_VALUES = new Set(["ocr", "text", "manual", "bank_reply", "ack", "sample", "report_log", "confirmed"]);
 const safeSrc = (src) => (SOURCE_VALUES.has(src) ? src : "manual");
 const srcChip = (src) => `<span class="ws-src src-${safeSrc(src)}">${esc(srcLabel(safeSrc(src)))}</span>`;
 const condMark = (m) => (m === true ? "✓" : m === false ? "✗" : "?");
@@ -606,7 +651,7 @@ export function render() {
   renderNav();
   const d = derived();
   renderProvisional(d);
-  const fn = { overview: renderOverview, twin: renderTwin, evidence: renderEvidence, transactions: renderTransactions,
+  const fn = { overview: pathPreview() ? renderPath : renderOverview, twin: renderTwin, evidence: renderEvidence, transactions: renderTransactions,
     strategy: renderStrategy, bank: renderBank, appeals: renderAppeals, deadlines: renderDeadlines, family: renderFamily, packet: renderPacket }[current];
   const panel = $("#wsPanel");
   panel.dataset.module = current;
@@ -870,6 +915,110 @@ function suggestedTools(d) {
   if (d.a.deadlines.some((x) => x.dueDate)) tools.push(["deadlines", "tool.deadlines"]);
   tools.push(["transactions", "tool.transactions"], ["family", "tool.family"]);
   return tools.slice(0, 4);
+}
+
+/* ───────────── recovery path (preview behind ?preview=path; ?preview=off restores the usual view) ───────────── */
+const PREVIEW_KEY = "wapas.preview";
+try {
+  const q = new URLSearchParams(location.search).get("preview");
+  if (q === "path") localStorage.setItem(PREVIEW_KEY, "path");
+  else if (q === "off") localStorage.removeItem(PREVIEW_KEY);
+} catch { /* storage unavailable: usual view */ }
+function pathPreview() { try { return localStorage.getItem(PREVIEW_KEY) === "path"; } catch { return false; } }
+
+/* Stage status comes only from confirmed facts, the engine and what the person marked done. */
+function pathStages(d) {
+  const { strategy, contradictions, ready, a } = d;
+  const f = model.facts;
+  const ok = (id) => Boolean(ready.items.find((i) => i.id === id)?.ok);
+  const consequential = contradictions.filter((c) => c.impacts[0] !== "none");
+  const written = strategy.find((x) => x.id === "written_complaint");
+  const stages = [
+    { id: "protect", done: Boolean(f.reportedToNcrpAt) && Boolean(f.reportedToBankAt) },
+    { id: "facts", done: ["transactions", "references", "circumstances", "account_details"].every(ok) },
+    { id: "settle", done: !consequential.length && !a.gaps.some((g) => g.id.startsWith("conflict.") || g.id.startsWith("invalid.")) },
+    { id: "complaint", done: written?.cls === "done" },
+    { id: "next", done: false },
+  ];
+  const cur = stages.findIndex((x) => !x.done);
+  stages.forEach((x, i) => { x.state = x.done ? "done" : i === cur ? "current" : "todo"; });
+  return { stages, consequential, written };
+}
+function reportLogHtml({ callShown = false } = {}) {
+  const chron = W.reportChronology(model);
+  const t = (iso) => fmtWhen(iso);
+  const channel = (c) => {
+    const k = c.channel;
+    const open = k === "ncrp"
+      ? `<div class="rl-go">${callShown ? "" : `<a class="btn btn-primary ws-mini" href="tel:1930" data-rlog="ncrp" data-safe="1">${esc(s("rl.call"))}</a>`}<a class="btn btn-secondary ws-mini" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-rlog="ncrp" data-safe="1">${esc(s("rl.online"))}</a></div>`
+      : `<p class="rl-how">${esc(s("rl.bankHow"))}</p>`;
+    const events = c.events.map((e) => `<li>${esc(s(`rl.ev.${e.kind}`, { c: s(`rl.${k}`), t: e.at ? t(e.at) : "", r: e.ref ?? "" }))} <small>· ${esc(s("rl.noted", { t: t(e.loggedAt) }))}</small></li>`).join("");
+    const used = c.factAt ? `<p class="rl-used"><b>${esc(s("rl.used", { t: t(c.factAt) }))}</b> ${srcChip(model.provenance[`case:${k === "ncrp" ? "reportedToNcrpAt" : "reportedToBankAt"}`] ?? "manual")}<br><small>${esc(s(c.disputed ? "rl.disputed" : c.documented ? "rl.documented" : "rl.undocumented"))}</small></p>` : "";
+    return `<section class="rl-channel" aria-label="${esc(s(`rl.${k}`))}"><h4>${esc(s(`rl.${k}`))}</h4>${open}${used}
+      ${readOnly() ? "" : `<details class="rl-note"${c.factAt ? "" : " open"}><summary>${esc(s(c.factAt ? "rl.correct" : "rl.note"))}</summary><div class="rl-did"><button type="button" class="btn btn-quiet ws-mini" data-rl="${k}:attempted">${esc(s("rl.attempted"))}</button><button type="button" class="btn btn-quiet ws-mini" data-rl="${k}:contacted">${esc(s("rl.contacted"))}</button></div>
+      <div class="ws-inline"><label><span>${esc(s("rl.when"))}</span><input type="datetime-local" step="60" data-rl-when="${k}" max="${isoToLocal(nowIso())}"></label><button type="button" class="btn btn-secondary ws-mini" data-rl-save="${k}:when">${esc(s("rl.save"))}</button></div>
+      <div class="ws-inline"><label><span>${esc(s("rl.ref"))}</span><input data-rl-ref="${k}" maxlength="40" autocomplete="off"${k === "ncrp" ? ` inputmode="numeric" aria-describedby="rlAckHint"` : ""}></label><button type="button" class="btn btn-secondary ws-mini" data-rl-save="${k}:ref">${esc(s("rl.save"))}</button></div>
+      ${k === "ncrp" ? `<small class="ws-fine" id="rlAckHint">${esc(s("rl.ackHint"))}</small>` : ""}</details>`}
+      ${events ? `<ol class="rl-events">${events}</ol>` : ""}</section>`;
+  };
+  return `<div class="rl">${chron.map(channel).join("")}</div><p class="ws-fine">${esc(s("rl.notProof"))}</p>`;
+}
+function wireReportLog(root) {
+  const log = (channel, kind, extra = {}) => { model = W.logReport(model, { channel, kind, loggedAt: nowIso(), ...extra }, nowIso()); };
+  // Opening a channel is noted silently and never delays the call or the portal.
+  $$("[data-rlog]", root).forEach((el) => el.addEventListener("click", () => { if (!readOnly()) { log(el.dataset.rlog, "opened"); persist(); stashDraft(); } }));
+  $$("[data-rl]", root).forEach((b) => b.addEventListener("click", () => { const [c, k] = b.dataset.rl.split(":"); log(c, k); update(model); flash(s("rl.save")); }));
+  $$("[data-rl-save]", root).forEach((b) => b.addEventListener("click", () => {
+    const [c, what] = b.dataset.rlSave.split(":");
+    const input = $(what === "when" ? `[data-rl-when="${c}"]` : `[data-rl-ref="${c}"]`, root);
+    const v = input?.value?.trim();
+    if (!v) { input?.focus(); return; }
+    if (what === "when") log(c, "reported_at", { at: localToIso(v) });
+    else log(c, "acknowledgement", { ref: c === "ncrp" && /^[\d\s-]+$/.test(v) ? v.replace(/\D/g, "") : v });
+    update(model);
+  }));
+}
+function renderPath(panel, d) {
+  const { stages, consequential, written } = pathStages(d);
+  const { a, ready, inv } = d;
+  const cur = stages.find((x) => x.state === "current");
+  const go1 = (mod, label, primary = true) => `<button type="button" class="btn ${primary ? "btn-primary" : "btn-secondary"} ws-mini" data-goto="${mod}">${esc(label ?? s(`nav.${mod}`))} →</button>`;
+  const missing = ["transactions", "references", "circumstances", "account_details"].filter((id) => !ready.items.find((i) => i.id === id)?.ok);
+  const c0 = consequential[0];
+  const p = primaryPathway(a);
+  const dated = a.deadlines.filter((x) => x.dueDate && x.state !== "met").sort((x, y) => x.dueDate.localeCompare(y.dueDate)).slice(0, 3);
+  const body = {
+    protect: () => (stages[0].done ? `<p class="ws-okline">✓ ${esc(s("rp.protect.ok"))}</p>` : "") + reportLogHtml(),
+    facts: () => `<ul class="rp-list">${model.facts.transactions.map((t) => `<li><b>${esc(money(t.amountPaise))}</b> · ${esc(fmtWhen(t.occurredAt))} · <span class="mono">${esc(t.id)}</span></li>`).join("")}</ul>
+      ${missing.length ? `<p class="rp-missing"><b>${esc(s("rp.facts.missing"))}:</b> ${missing.map((id) => esc(readyLabel(id))).join(", ")}</p>` : `<p class="ws-okline">✓ ${esc(s("rp.facts.ok"))}</p>`}
+      <div class="rp-actions">${go1("transactions", null, !stages[1].done)}</div>`,
+    settle: () => c0 ? `<div class="rp-dispute"><b>${esc(fieldName(c0.field))}</b><ul>${c0.values.map((v) => `<li><span class="num">${esc(fmtValue(c0.field, v.value))}</span> ${v.sources.filter((x) => x !== "confirmed").map(srcChip).join("")}</li>`).join("")}</ul>
+      <p>${esc(s("rp.settle.impact", { p: c0.affectedPathways.length, d: c0.affectedDeadlines.length }))}</p>${consequential.length > 1 ? `<small>${esc(s("rp.settle.more", { n: consequential.length - 1 }))}</small>` : ""}</div>
+      <div class="rp-actions">${go1("evidence", s("rp.settle.go"))}</div>`
+      : `<p class="ws-okline">✓ ${esc(s("rp.settle.ok"))}</p><div class="rp-actions">${go1("evidence", null, false)}</div>`,
+    complaint: () => `${consequential.length ? `<p class="notice notice-amber">${esc(s("rp.complaint.wait"))}</p>` : ""}
+      ${written?.cls === "done" && model.done.written_complaint ? `<p class="ws-okline">✓ ${esc(s("rp.complaint.sent", { d: fmtDate(model.done.written_complaint) }))}</p>` : ""}
+      ${model.drafts.complaint ? `<p>${esc(s("rp.complaint.kept"))}</p>` : ""}
+      <p class="ws-fine">${esc(s("rp.complaint.notRecovery"))}</p><div class="rp-actions">${go1("appeals", null, !consequential.length)}</div>`,
+    next: () => `${p ? `<div class="rp-outlook"><b>${esc(pathName(p))}</b> ${statusChip(p.status)}${p.amountPaise !== undefined ? ` <b class="ws-amount">${esc(money(p.amountPaise))}</b>` : ""}<p class="ws-plain">${esc(plainSentence(p))}</p><small>${esc(s("ov.guarantee"))}</small></div>` : ""}
+      <dl class="rp-money"><div><dt>${esc(s("money.recovered"))}</dt><dd>${esc(money(inv.recoveredPaise))}</dd></div><div><dt>${esc(s("money.outstanding"))}</dt><dd>${esc(money(inv.outstandingPaise))}</dd></div></dl>
+      <h4>${esc(s("rp.next.dates"))}</h4>${dated.length ? `<ol class="rp-dates">${dated.map((x) => `<li><b>${esc(fmtDate(x.dueDate))}</b> ${esc(ctx.trDeadline(x))}</li>`).join("")}</ol>` : `<p class="hint">${esc(s("rp.next.none"))}</p>`}
+      <div class="rp-actions">${go1("strategy", null, false)}${go1("deadlines", null, false)}</div>`,
+  };
+  const desc = (x) => s(`rp.${x.id}.d`);
+  panel.innerHTML = `
+    <p class="rp-preview"><span>${esc(s("rp.preview"))}</span><button type="button" class="ws-link" data-rp-off data-safe="1">${esc(s("rp.previewOff"))}</button></p>
+    <section class="rp-now" aria-labelledby="rpNowTitle">
+      <span class="ws-kicker">${esc(s("rp.now"))} · ${esc(s("rp.step", { n: stages.indexOf(cur) + 1 }))}</span>
+      <h2 id="rpNowTitle">${esc(s(`rp.${cur.id}`))}</h2><p>${esc(desc(cur))}</p><div class="rp-body">${body[cur.id]()}</div>
+    </section>
+    <ol class="rp-path" aria-label="${esc(s("rp.all"))}">${stages.map((x, i) => {
+      const head = `<span class="rp-num" aria-hidden="true">${x.done ? "✓" : i + 1}</span><span class="rp-title">${esc(s(`rp.${x.id}`))}</span><span class="rp-state">${esc(s(`rp.st.${x.state}`))}</span>`;
+      return `<li class="rp-stage rp-${x.state}">${x.state === "current" ? `<div class="rp-row" aria-current="step">${head}</div>`
+        : `<details><summary>${head}</summary><div class="rp-body"><p class="rp-desc">${esc(desc(x))}</p>${body[x.id]()}</div></details>`}</li>`; }).join("")}</ol>`;
+  wireActions(panel);
+  wireReportLog(panel);
+  $("[data-rp-off]", panel)?.addEventListener("click", () => { try { localStorage.removeItem(PREVIEW_KEY); } catch { /* ignore */ } render(); });
 }
 function renderOverview(panel, d) {
   const { a, strategy, inv, ready, disputedPaths } = d;
