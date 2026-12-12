@@ -53,6 +53,23 @@ def main() -> int:
         check(not page.locator("#wsBottomNav").is_visible(), "no workspace nav on landing")
         check(page.locator(".emergency-strip").is_visible(), "emergency reporting visible")
 
+        comparison = ctx.new_page()
+        comparison.goto(base, wait_until="networkidle")
+        comparison.locator('[data-go="demo-contradiction"]').first.click()
+        check("changes the assessment" in comparison.inner_text("#gapList"), "material dispute shown beside field checks")
+        route = comparison.locator(".ev-card").filter(has=comparison.locator('[data-resolve="case:reportedToBankAt"]'))
+        check("UPI634100219104" in route.inner_text() and "₹6,000" in route.inner_text(), "report time identifies the affected debit and conditional amount")
+        comparison.locator('[data-resolve="case:reportedToBankAt"][data-value="1"]').click()
+        check("before sending your complaint" in comparison.inner_text("#gapList"), "remaining amount dispute still needs confirmation")
+        comparison.click('#wsNav [data-module="appeals"]')
+        check("Disputed — fix before sending" in comparison.inner_text("#claimTraceability"), "unresolved amount dispute surfaced on its complaint claim")
+        comparison.click('#wsNav [data-module="evidence"]')
+        comparison.locator('[data-resolve]').first.click()
+        check("disputed detail" not in comparison.inner_text("#gapList"), "resolved disputes clear their warning")
+        comparison.click('#wsNav [data-module="appeals"]')
+        check("Disputed — fix before sending" not in comparison.inner_text("#claimTraceability"), "resolving contradiction regenerates complaint claims cleanly")
+        comparison.close()
+
         # Intake: labelled synthetic sample, suggestions, then the user states a different amount.
         page.click("#toIntake")
         page.click("#loadSynthetic")
@@ -82,6 +99,9 @@ def main() -> int:
 
         # Evidence intelligence: the amount disagreement is shown with its real decision impact.
         page.click('#wsNav [data-module="evidence"]')
+        priority = page.inner_text("#nextEvidence")
+        check("Original bank alert" in priority and "UPI634100218893" in priority and "3 working days" in priority,
+              "missing alert evidence names the affected debit and reporting window")
         card = page.locator(".ev-card").first
         check(card.count() == 1, "contradiction detected between sample and manual amount")
         check("Your options stay the same" in card.inner_text(), "impact classified as no rule change (2017 customer fault)")
@@ -161,9 +181,21 @@ def main() -> int:
         check("para 7(i)" not in draft, "customer-liability rule not cited against the customer")
         page.click('[data-kind="ombudsman"]')
         check("Ready to review" in page.inner_text(".ap-status"), "ombudsman draft appropriate after rejection")
+        page.click('[data-kind="complaint"]')
+        check(page.locator("#claimTraceability .ap-claim").count() >= 3, "complaint draft renders claim-level traceability cards")
+        first_claim = page.locator("#claimTraceability .ap-claim").first
+        first_claim.locator("summary").click()
+        claim_text = first_claim.inner_text()
+        check("Why this appears" in claim_text and "What to check before sending" in claim_text, "expanded claim shows origin, why, and correction hint")
+        check("Earlier conflicting source replaced" in claim_text and "does not prove document authenticity" in claim_text, "claim notes superseded evidence and truthful hash limit")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-appeals.png"), full_page=True)
-
-        # Transactions: duplicate guard, totals, removal.
+        page.click("#langToggle")
+        check("आपके पुष्ट केस के मुख्य तथ्य और अनुरोध" in page.inner_text("#claimTraceability"), "claim traceability translated in Hindi")
+        page.wait_for_timeout(250); page.screenshot(path=str(ART / "desktop-appeals-hi.png"), full_page=True)
+        page.click("#langToggle")
+        # User custom complaint edits are preserved when facts change and marked outdated with compare/rebuild.
+        page.fill("#draftText", draft + "\nCustom note added by user.")
+        page.wait_for_timeout(750)
         page.click('#wsNav [data-module="transactions"]')
         page.fill("#nRef", "upi-6341-0021-8893")
         page.fill("#nWhen", when[:11] + "19:14")
@@ -175,7 +207,23 @@ def main() -> int:
         page.fill("#nAmount", "5000")
         page.click("#nAdd")
         check("₹23,400" in page.inner_text(".wide-ledger"), "total = 18,400 + 5,000 with no double counting")
+        check("UPI634100219001" in page.inner_text("#txConditionalMap") and "different accounts" in page.inner_text("#txConditionalMap"), "conditional multi-debit map shows transactions and single-report limitation")
+        map_text = page.inner_text("#txConditionalMap")
+        check("Whole case" in page.inner_text("#txMapCase") and map_text.count("Send a written complaint") == 1,
+              "case-wide steps appear once at case level, not repeated on every payment")
+        check(page.locator("#txConditionalMap .map-fork-head .mono").count() >= 1, "per-payment missing-record checks name their payment")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-transactions.png"), full_page=True)
+        page.click('#wsNav [data-module="strategy"]')
+        check("How steps connect across your payments" in page.inner_text("#stConditionalMap"), "strategy module surfaces compact multi-debit action map")
+        page.click('#wsNav [data-module="appeals"]')
+        page.click('[data-kind="complaint"]')
+        check(page.locator("#apOutdated").is_visible(), "edited draft preserved and marked outdated after adding a payment")
+        check("Custom note added by user." in page.input_value("#draftText"), "user custom wording not discarded")
+        page.click("#apCompareBtn")
+        check(page.locator("#apCompareBox").is_visible() and "UPI634100219001" in page.inner_text("#apCompareBox"), "compare view shows updated generated draft alongside custom edit")
+        page.click("#apRegen")
+        check("UPI634100219001" in page.input_value("#draftText"), "rebuild updates draft from confirmed facts")
+        page.click('#wsNav [data-module="transactions"]')
         page.locator('[data-remove="UPI634100219001"]').click()
         check("₹18,400" in page.inner_text(".wide-ledger"), "removal updates totals")
 
@@ -204,6 +252,15 @@ def main() -> int:
         check("Read-only helper view" in hp.inner_text("#wsHead"), "helper sees read-only badge")
         check(hp.locator("#dFault").is_disabled(), "helper cannot change facts")
         check("#helper=" not in hp.url, "invite removed from the address bar")
+        hp.click('#wsNav [data-module="appeals"]')
+        check(hp.locator("#claimTraceability .ap-claim").count() >= 3, "helper can inspect claim traceability")
+        hp.locator("#claimTraceability .ap-claim summary").first.click()
+        check("Why this appears" in hp.locator("#claimTraceability .ap-claim").first.inner_text(), "helper can expand claim details")
+        check(hp.locator("#claimTraceability [data-fix-module]").first.is_disabled(), "helper cannot trigger edit navigation buttons")
+        hp.click('#wsNav [data-module="transactions"]')
+        check(hp.locator("#txConditionalMap").is_visible(), "helper can inspect conditional multi-debit map")
+        check(hp.locator("#nAdd").is_disabled(), "helper cannot add transactions")
+        hp.click('#wsNav [data-module="overview"]')
         scope = page.evaluate("""async () => {
           const ref = JSON.parse(localStorage.getItem('wapas-case'));
           const auth = { 'content-type': 'application/json', authorization: `Bearer ${ref.token}` };

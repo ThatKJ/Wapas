@@ -97,4 +97,4 @@ npm run test:visual
 - Pasted messages can be sent to the API to suggest fields. Saving or sharing a case also uses the backend. The in-app **Privacy** screen explains those choices.
 - The calculator applies the rule pack for the transaction date and the facts supplied. Its result is an estimate. Wapas cannot freeze an account, file the official report on your behalf or guarantee repayment.
 
-Built by **CaffeineComplete** for Campus to Cloud, AWS × Techfest IIT Bombay.
+Built by team **Caffeine** for Campus to Cloud, AWS × Techfest IIT Bombay: Kirtan ([@ThatKJ](https://github.com/ThatKJ)), Ishan ([@ishan-one8](https://github.com/ishan-one8)), Het ([@Cyberhet](https://github.com/Cyberhet)) and Aryan ([@aryangetsreal](https://github.com/aryangetsreal)).

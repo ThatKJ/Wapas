@@ -9,7 +9,7 @@ Wapas is a plan-first guided recovery assistant. It shows the urgent action befo
 **Live public URL:** <https://p26f7xi088.execute-api.ap-south-1.amazonaws.com/dev/>
 
 Competition: **Campus to Cloud Hackathon — AWS × Techfest, IIT Bombay**  
-Team: **CaffeineComplete** · Project: **Wapas** · Authorised submitter: **Kirtan**
+Team: **Caffeine** · Project: **Wapas** · Authorised submitter: **Kirtan**
 
 ---
 
