@@ -144,3 +144,28 @@ Other things I tried:
 - Deferring the scam, shelf, stage and hero scripts would save about 75 KB.
 - At landing, about 196 KB of the workspace code goes unused. Deferring it needs the guide split from `workspace.js` (it imports `continueFromGuide`, `actionTitle` and `actionDesc`). That is proposed as a follow-up, not done.
 - Minifying the CSS saves about 15% raw, but only about 12 KB once gzipped.
+
+## Unified journey, step 1: the "what changed" note · 12 December 2026 (PR 9)
+
+The design for review is the Claude Doc "Wapas recovery path: unified journey design" (https://claude.ai/artifact/2vWVo7dK67hUUDs54dpY89). It proposes five stages on My case. Step 1 needs no navigation change, so it shipped first.
+
+**What the note does.** After someone chooses between two disputed values on Check my evidence, a short note shows what that choice changed. It is built only from engine output, comparing before and after:
+- routes that now apply or no longer apply, with the payment and amount
+- dates that appear or move
+- how many complaint points were rebuilt
+- that an edited letter is kept
+
+A dispute that changes nothing says so. English and Hindi are covered. The workspace journey now runs 83 checks.
+
+**Study kit.** `DEC10_PODIUM_AUDIT/08_BHARAT_IMPACT_STUDY.md` gained a five-task paired protocol: emergency action, evidence priority, timeline reasoning, resolving a disagreement, and complaint verification. It runs on the labelled synthetic case. `analyze_study.py` accepts the new task codes. There are 0 participants so far.
+
+**Premium review.** Checked in the browser at 360 px and 1440 px, in English and Hindi:
+- no horizontal overflow
+- checkbox targets are 22 px, but each sits inside a full-width label
+- 11 px text appears only in the decorative sample receipt
+
+Not yet fixed:
+- On desktop the emergency pill sits on top of the illustration and competes with it.
+- The workspace screens are 3,600 to 4,200 px tall on a phone. The recovery path design addresses this.
+
+**Competitors.** CaseSaathi (DEV post, 28 Nov) drafts complaints with AI narratives and template fields and sends generic follow-up reminders. Its post does not mention RBI liability rules, 2017 versus 2027 regimes, per-payment outcomes or conflicting evidence. Uniqueness beyond these two public sources is not claimed. UPI Sahayak's page could not be read (HTTP 403).

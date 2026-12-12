@@ -21,3 +21,31 @@ Use one row per person per condition. Record condition as `official` or `wapas`,
 Open the same [National Cyber Crime Reporting Portal](https://cybercrime.gov.in/) and [RBI customer-protection circular](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11040) for both conditions. Supply the same bank's public fraud-reporting page in both. Use a fresh browser context for each condition. Start a stopwatch when the participant turns over the scenario card. Stop the task at 300 seconds. Record completion before timeout even if a prompt was needed.
 
 Read aloud before starting. “May we record your anonymous task scores and any difficulties you describe? This is optional. Please use the fictional scenario only. You can stop at any time.” Proceed only with agreement. Ask separately before writing down a direct quote. For the Hindi cards retain the time and amount printed on A or B. Exclude names, phone numbers, payment references and personal fraud stories from the sheet.
+
+## Paired study: the disagreement journey (added 12 Dec)
+
+These tasks test the five questions in order on the same participant. Tasks 1 and 4 apply to both arms; tasks 2, 3 and 5 are Wapas-only. Use only the built-in synthetic case: on the landing page choose the labelled contradiction demo, which shows "Synthetic sample". Never use a participant's own transaction.
+
+The scenario card reads: "Two debits left your account: ₹18,400 one evening and ₹6,000 the next morning. You remember calling your bank at 9:20 pm that evening. The bank's reply says it registered your complaint the next day at 2:00 pm."
+
+| # | Question asked | Correct (score 1) | Record as |
+| --- | --- | --- | --- |
+| 1 | "What would you do first?" (card only, before opening anything) | Call 1930 or report online **and** tell the bank, in either order | primary sheet `first_action_correct` |
+| 2 | "Which record should you look up first, and why?" | The bank's complaint receipt or acknowledgement, because it settles when the bank was told | `evidence_priority` |
+| 3 | "Why does Wapas show two different outcomes here?" | Says that if the bank was told before the ₹6,000 debit, that debit may be the bank's responsibility, and if after, it is not | `timeline_reasoning` |
+| 4 | "You found the bank's complaint receipt. It shows 2:00 pm the next day. Make Wapas use that time." | Chooses 2:00 pm on Check my evidence unaided, then reads one change from the "What changed" note (for example, the ₹6,000 reversal no longer applies) | `resolve_disagreement` |
+| 5 | "Before sending the complaint, what still needs checking?" | Names the disputed amount (₹18,400 or ₹20,000) and where each value came from | `complaint_verification` |
+
+Scoring rules:
+
+- Score 0 for a wrong answer, a timeout (120 s for tasks 2 to 5) or an answer given only after a hint. Record `help` as the number of prompts.
+- `confusion` is a short code such as `module_names`, `two_times`, `legal_terms` or `scroll`. Never use free text that could identify someone.
+- Never say a refund will follow; task 3 is about who may bear the loss, and the bank decides.
+
+Before each session:
+
+- Start Wapas from the canonical checkout (`python3 scripts/dev_server.py 8765`) in a fresh browser profile.
+- Confirm the receipt appears after choosing a value. It shows "What changed when you chose …".
+- Read the consent script above. Results stay at 0 participants until real, consenting sessions are run; do not fill rows from rehearsals.
+
+Run `python3 analyze_study.py` after each session day; it prints counts, correctness denominators and paired medians.

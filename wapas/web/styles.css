@@ -5145,3 +5145,9 @@ body[data-view="landing"] #languageNotice { display: none; }
 #langToggle { min-width: 44px; min-height: 44px; max-width: 9rem; }
 /* The actions row defaults to min-width:auto, which pins it to the select's intrinsic width and pushes it past a 320px viewport. */
 .site-header .header-actions { min-width: 0; }
+
+/* What one confirmation changed (evidence panel) */
+.ev-receipt { border: 2px solid var(--green); border-radius: 12px; }
+.ev-receipt h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.ev-receipt ul { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 6px; }
+.ev-receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; }

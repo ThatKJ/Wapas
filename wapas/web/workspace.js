@@ -25,6 +25,7 @@ let saveTimer = null;
 let saveState = "local";   // local | saving | saved | error
 let lastHelperUrl = null;
 let pendingEvidence = null;
+let changeReceipt = null;  // what one confirmation changed; shown once on the evidence panel
 
 /* ───────────── text ───────────── */
 const S = {
@@ -137,6 +138,13 @@ const S = {
   "ev.forTxn": ["For transaction", "लेनदेन के लिए"],
   "ev.newRef": ["Reference {r} is not in this case. Add it as a new transaction in Transactions.", "संदर्भ {r} इस केस में नहीं है। इसे लेनदेन में नए लेनदेन के रूप में जोड़ें।"],
   "ev.contradictions": ["Details that don't match", "जो जानकारी मेल नहीं खाती"], "ev.noContradictions": ["Everything matches. Nothing to fix.", "सब मेल खाता है। कुछ ठीक नहीं करना।"],
+  "rc.title": ["What changed when you chose {v}", "{v} चुनने से क्या बदला"],
+  "rc.on": ["Now applies: {p}", "अब लागू: {p}"], "rc.off": ["No longer applies: {p}", "अब लागू नहीं: {p}"],
+  "rc.date": ["New date: {l}, {d}", "नई तारीख: {l}, {d}"], "rc.moved": ["Date moves: {l}, now {d}", "तारीख बदली: {l}, अब {d}"], "rc.dateGone": ["No longer counts: {l}", "अब नहीं गिनी जाती: {l}"],
+  "rc.letter": ["Complaint: {n} point(s) rebuilt from the value you chose", "शिकायत: आपके चुने मान से {n} बिंदु फिर से बने"],
+  "rc.kept": ["Your edited letter is kept. Compare it with the new version before sending.", "आपका बदला हुआ पत्र रखा गया है। भेजने से पहले नए संस्करण से मिलाएँ।"],
+  "rc.none": ["Nothing else changes: your options and dates stay the same. Your complaint now uses this value.", "और कुछ नहीं बदलता: आपके विकल्प और तारीखें वही रहती हैं। शिकायत अब यही मान इस्तेमाल करेगी।"],
+  "rc.plan": ["See my next steps", "मेरे अगले कदम देखें"], "rc.letterBtn": ["Open my complaint", "मेरी शिकायत खोलें"], "rc.close": ["Close", "बंद करें"],
   "ev.use": ["Use {v}", "{v} मानें"], "ev.confirmed": ["currently confirmed", "अभी पुष्टि"],
   "impact.pathway": ["This changes what you can claim", "इससे बदलता है कि आप क्या माँग सकते हैं"],
   "ev.ifThis": ["If this is right:", "अगर यह सही है:"],
@@ -632,6 +640,7 @@ function open() {
 }
 export function go(mod) {
   if (!MODULES.includes(mod)) return;
+  if (mod !== "evidence") changeReceipt = null;
   current = mod;
   render();
   const panel = $("#wsPanel");
@@ -1135,7 +1144,7 @@ function renderEvidence(panel, d) {
     const state = disputed ? "disputed" : uniq.length > 1 ? "corroborated" : "single";
     return `<tr><th scope="row">${esc(fieldName(field))}${txnId ? `<small>${esc(txnId)}</small>` : ""}</th><td class="num">${esc(value === undefined || value === null ? "—" : fmtValue(field, value))}</td><td>${uniq.map(srcChip).join("") || `<span class="ws-src">${esc(srcLabel("manual"))}</span>`}</td><td><span class="ws-status ev-${state}">${esc(s(`ev.${state}`))}</span></td></tr>`;
   }).join("");
-  panel.innerHTML = moduleHead(s("ev.title"), s("ev.lede")) + `
+  panel.innerHTML = moduleHead(s("ev.title"), s("ev.lede")) + receiptHtml() + `
     <section class="ws-block" aria-labelledby="contraTitle">
       <div class="ws-block-head"><h2 id="contraTitle">${esc(s("ev.contradictions"))}</h2></div>
       ${contra.length ? `<div class="ev-contra">${contra.map((c) => contraCard(c, d)).join("")}</div>` : `<p class="ws-okline">✓ ${esc(s("ev.noContradictions"))}</p>`}
@@ -1200,10 +1209,40 @@ function renderEvidence(panel, d) {
     const c = d.contradictions.find((x) => x.key === b.dataset.resolve);
     const v = c?.values[Number(b.dataset.value)];
     if (!c || !v) return;
+    const beforeModel = model;
     model = W.resolveContradiction(model, c, v, nowIso());
+    changeReceipt = receiptOf(beforeModel, d, derived(), fmtValue(c.field, v.value));
     selectedVersion = null;
     render(); persist();
+    $(".ev-receipt", $("#wsPanel"))?.scrollIntoView({ block: "nearest" });
   }));
+  $$("[data-rc-go]", panel).forEach((b) => b.addEventListener("click", () => { changeReceipt = null; go(b.dataset.rcGo); }));
+  $("[data-rc-close]", panel)?.addEventListener("click", () => { changeReceipt = null; render(); });
+}
+/* What one confirmation changed, from engine output only: routes, dated deadlines and complaint points before vs after. */
+function receiptOf(beforeModel, before, after, label) {
+  const live = (a) => new Map(a.pathways.filter((p) => p.status !== "not_applicable").map((p) => [p.id, p]));
+  const route = (p) => `${pathName(p)} ${p.txnIds.join(", ")}${p.amountPaise ? ` · ${money(p.amountPaise)}` : ""}`;
+  const b = live(before.a), n = live(after.a), lines = [];
+  for (const [id, p] of n) if (!b.has(id)) lines.push(s("rc.on", { p: route(p) }));
+  for (const [id, p] of b) if (!n.has(id)) lines.push(s("rc.off", { p: route(p) }));
+  const due = (a) => new Map(a.deadlines.filter((x) => x.dueDate && x.state !== "met").map((x) => [x.id, x]));
+  const db = due(before.a), dn = due(after.a);
+  for (const [id, x] of dn) if (db.get(id)?.dueDate !== x.dueDate) lines.push(s(db.has(id) ? "rc.moved" : "rc.date", { l: ctx.trDeadline(x), d: fmtDate(x.dueDate) }));
+  for (const [id, x] of db) if (!dn.has(id)) lines.push(s("rc.dateGone", { l: ctx.trDeadline(x) }));
+  const pts = (m, dd) => new Set((W.buildDraft("complaint", { model: m, assessment: dd.a, contradictions: dd.contradictions, lang: lang(), today: today(), bankReply: dd.reply }).claims ?? []).map((c) => `${c.statement}|${c.status}`));
+  const pb = pts(beforeModel, before), pn = pts(model, after);
+  const changed = [...pn].filter((x) => !pb.has(x)).length;
+  if (!lines.length) lines.push(s("rc.none"));
+  else if (changed) lines.push(s("rc.letter", { n: changed }));
+  if (model.drafts?.complaint !== undefined) lines.push(s("rc.kept"));
+  return { title: s("rc.title", { v: label }), lines };
+}
+function receiptHtml() {
+  if (!changeReceipt) return "";
+  return `<section class="ws-block ev-receipt" role="status" aria-live="polite"><h2>${esc(changeReceipt.title)}</h2>
+    <ul>${changeReceipt.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+    <div class="ev-receipt-actions"><button type="button" class="btn btn-primary ws-mini" data-rc-go="strategy" data-safe="1">${esc(s("rc.plan"))}</button><button type="button" class="btn btn-secondary ws-mini" data-rc-go="appeals" data-safe="1">${esc(s("rc.letterBtn"))}</button><button type="button" class="btn btn-quiet ws-mini" data-rc-close data-safe="1">${esc(s("rc.close"))}</button></div></section>`;
 }
 /* What the engine says for one candidate value: the affected routes present or absent. */
 function altOutcome(c, v) {
