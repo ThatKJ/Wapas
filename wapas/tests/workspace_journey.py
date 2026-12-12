@@ -189,10 +189,10 @@ def main() -> int:
         check("Why this appears" in claim_text and "What to check before sending" in claim_text, "expanded claim shows origin, why, and correction hint")
         check("Earlier conflicting source replaced" in claim_text and "does not prove document authenticity" in claim_text, "claim notes superseded evidence and truthful hash limit")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-appeals.png"), full_page=True)
-        page.click("#langToggle")
+        page.locator("#langToggle").select_option("hi")
         check("आपके पुष्ट केस के मुख्य तथ्य और अनुरोध" in page.inner_text("#claimTraceability"), "claim traceability translated in Hindi")
         page.wait_for_timeout(250); page.screenshot(path=str(ART / "desktop-appeals-hi.png"), full_page=True)
-        page.click("#langToggle")
+        page.locator("#langToggle").select_option("en")
         # User custom complaint edits are preserved when facts change and marked outdated with compare/rebuild.
         page.fill("#draftText", draft + "\nCustom note added by user.")
         page.wait_for_timeout(750)
