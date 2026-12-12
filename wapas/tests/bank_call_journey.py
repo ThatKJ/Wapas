@@ -26,7 +26,7 @@ def run():
                 page.goto(origin + "/#recoveryScene", wait_until="networkidle")
                 expect(page.locator("#sceneTitle")).to_be_in_viewport()
                 if language == "hi":
-                    page.locator("#langToggle").click()
+                    page.locator("#langToggle").select_option("hi")
                 for selector in [".scene-heading", ".scene-read", ".scene-steps"]:
                     box = page.locator(selector).bounding_box()
                     assert abs(box["x"] + box["width"] / 2 - width / 2) < 2, selector

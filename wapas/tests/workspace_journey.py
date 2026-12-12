@@ -289,11 +289,11 @@ def main() -> int:
 
         # Hindi.
         page.click('#wsNav [data-module="overview"]')
-        page.click("#langToggle")
+        page.locator("#langToggle").select_option("hi")
         check("अगर ऐसा हो तो?" in page.inner_text("#wsNav"), "workspace navigation translated")
         check("बैंक को बताने तक नुकसान आपका" in page.inner_text("#verdict"), "engine outcome translated")
         page.wait_for_timeout(350); page.screenshot(path=str(ART / "desktop-overview-hi.png"), full_page=True)
-        page.click("#langToggle")
+        page.locator("#langToggle").select_option("en")
 
         # Mobile layout.
         page.set_viewport_size({"width": 390, "height": 844})
