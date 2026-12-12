@@ -318,16 +318,30 @@ def _ai_budget(case: dict, *, record: bool = False) -> None:
     case["ai_calls"][day] = case_used + 1
 
 
+def _strip_client_port(raw: str) -> str:
+    """Drop a trailing port from IPv4:port or [IPv6]:port. Never guess at bare IPv6."""
+    raw = raw.strip()
+    if raw.startswith("[") and "]" in raw:
+        return raw[1:raw.index("]")]
+    if raw.count(".") == 3 and raw.count(":") == 1 and raw.rsplit(":", 1)[-1].isdigit():
+        return raw.rsplit(":", 1)[0]
+    return raw
+
+
 def _client_budget_key(headers: dict[str, str] | None) -> str:
-    """Hash an anonymous feature-quota key; addresses are never retained."""
+    """Hash an anonymous feature-quota key; addresses are never retained.
+
+    Order matters: API Gateway's requestContext source IP cannot be set by the
+    client, while ``cloudfront-viewer-address`` is only added by CloudFront and
+    is therefore spoofable when the API is reachable directly. Prefer the
+    unspoofable value, then the last X-Forwarded-For hop (API Gateway appends
+    the real source), and only then the CloudFront header.
+    """
     headers = headers or {}
-    raw = (headers.get("cloudfront-viewer-address") or headers.get("_wapas_source_ip")
-           or headers.get("x-forwarded-for", "").split(",")[0].strip() or "anonymous")
-    # CloudFront normally sends IPv4:port. Leave IPv6 untouched rather than
-    # guessing at its shape; a hash of either form is safe for a quota key.
-    if raw.count(".") == 3 and raw.rsplit(":", 1)[-1].isdigit():
-        raw = raw.rsplit(":", 1)[0]
-    return hashlib.sha256(raw.encode()).hexdigest()[:20]
+    xff = [part.strip() for part in headers.get("x-forwarded-for", "").split(",") if part.strip()]
+    raw = (headers.get("_wapas_source_ip") or (xff[-1] if xff else "")
+           or headers.get("cloudfront-viewer-address") or "anonymous")
+    return hashlib.sha256(_strip_client_port(raw).encode()).hexdigest()[:20]
 
 
 def _optional_feature_budget(name: str, cap: int, client_cap: int,

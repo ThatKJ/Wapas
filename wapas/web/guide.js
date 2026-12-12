@@ -743,9 +743,11 @@ export function renderGuide(moveFocus = false) {
     const begin = (text) => {
       stopListening();
       if (!text.trim()) { $("#guideText").focus(); return; }
+      // Read consent before setState() re-renders the start screen away.
+      const consent = Boolean($("#guideAiConsent")?.checked);
       const started = G.startGuide(text, nowIso());
       setState(started);
-      readWithAi(started, Boolean($("#guideAiConsent")?.checked));
+      readWithAi(started, consent);
     };
     $("#guideMic")?.addEventListener("click", toggleMic);
     $$("[data-example]", root).forEach((b) => { b.onclick = () => begin(EXAMPLES[Number(b.dataset.example)][hi() ? 1 : 0]); });
