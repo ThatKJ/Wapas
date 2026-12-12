@@ -146,10 +146,12 @@ def api_checks() -> None:
     bad_exchange = call("POST", f"{path}/helper-exchange", {"invite": "wrong"})[0]
     check("api.invite_exchange_rejects_wrong_code", bad_exchange == 401, f"status={bad_exchange}")
 
+    # Helpers are view-only (PR #3): an invite that asks for "write" is downgraded, so the
+    # helper can neither edit the case nor create further helpers.
     write_token, _ = helper_token(cid, owner, "write")
     ww = call("PATCH", path, {"fault": "bank"}, write_token)[0]
     wc = call("POST", f"{path}/helpers", {"scope": "write"}, write_token)[0]
-    check("api.helper_write_scope_owner_only_admin", (ww, wc) == (200, 403),
+    check("api.helper_write_request_downgraded_to_read", (ww, wc) == (403, 403),
           f"patch={ww} helper-create={wc}")
 
     revoke = call("DELETE", f"{path}/helpers", token=owner)[0]
@@ -161,11 +163,11 @@ def api_checks() -> None:
     a_id, a_owner = seed_case(ws=valid_ws(files=[{"name": "a.png", "sha256": "a" * 64,
                                                   "at": "2026-11-25T19:10:00+05:30"}]))
     b_id, b_owner = seed_case()
-    b_helper, _ = helper_token(b_id, b_owner, "write")
+    b_helper, _ = helper_token(b_id, b_owner, "read")
     cross_read = call("GET", f"/cases/{a_id}", token=b_helper)[0]
     call("PATCH", f"/cases/{b_id}", {"ws": valid_ws(files=[{"name": "b.png", "sha256": "a" * 64,
                                                             "at": "2026-11-25T19:10:00+05:30"}])},
-         b_helper)
+         b_owner)
     a_after = call("GET", f"/cases/{a_id}", token=a_owner)[1]
     b_after = call("GET", f"/cases/{b_id}", token=b_owner)[1]
     check("api.cross_case_evidence_isolated",
