@@ -33,13 +33,16 @@ Parameters:
   AlarmEmail:
     Type: String
     Default: ''
-    Description: Operator email for alarm notifications (passed at deploy time, never committed). The recipient must confirm the subscription email. Empty keeps the alarms visible without notifications
+    Description: Up to 4 operator emails for alarm notifications, comma-separated with no spaces (passed at deploy time, never committed). Each recipient must confirm the subscription email. Empty keeps the alarms visible without notifications
 
 Conditions:
   WithCloudFront: !Equals [!Ref IncludeCloudFront, 'true']
   WithUnderstand: !Equals [!Ref UnderstandEnabled, '1']
   WithSpeak: !Equals [!Ref SpeakEnabled, '1']
   WithAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
+  WithAlarmEmail2: !And [!Condition WithAlarmEmail, !Not [!Equals [!Select [1, !Split [',', !Sub '${AlarmEmail},,,']], '']]]
+  WithAlarmEmail3: !And [!Condition WithAlarmEmail, !Not [!Equals [!Select [2, !Split [',', !Sub '${AlarmEmail},,,']], '']]]
+  WithAlarmEmail4: !And [!Condition WithAlarmEmail, !Not [!Equals [!Select [3, !Split [',', !Sub '${AlarmEmail},,,']], '']]]
 
 Globals:
   Function:
@@ -186,7 +189,7 @@ Resources:
       AttributeDefinitions: [{ AttributeName: case_id, AttributeType: S }]
       KeySchema: [{ AttributeName: case_id, KeyType: HASH }]
       TimeToLiveSpecification: { AttributeName: expires_at, Enabled: true }
-      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
   NetworkTable:
     Type: AWS::DynamoDB::Table
@@ -201,7 +204,7 @@ Resources:
       # TTL deletion is asynchronous (typically within days); the API also filters expired items.
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
       SSESpecification: { SSEEnabled: true }
-      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
   NetworkEvidenceBucket:
     Type: AWS::S3::Bucket
@@ -419,9 +422,39 @@ Resources:
     Condition: WithAlarmEmail
     Properties:
       TopicName: !Sub 'wapas-${Stage}-alarms'
-      Subscription:
-        - Protocol: email
-          Endpoint: !Ref AlarmEmail
+
+  # One subscription per address in AlarmEmail (up to 4). Each recipient confirms by email.
+  AlarmEmailSub1:
+    Type: AWS::SNS::Subscription
+    Condition: WithAlarmEmail
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Select [0, !Split [',', !Sub '${AlarmEmail},,,']]
+
+  AlarmEmailSub2:
+    Type: AWS::SNS::Subscription
+    Condition: WithAlarmEmail2
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Select [1, !Split [',', !Sub '${AlarmEmail},,,']]
+
+  AlarmEmailSub3:
+    Type: AWS::SNS::Subscription
+    Condition: WithAlarmEmail3
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Select [2, !Split [',', !Sub '${AlarmEmail},,,']]
+
+  AlarmEmailSub4:
+    Type: AWS::SNS::Subscription
+    Condition: WithAlarmEmail4
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Select [3, !Split [',', !Sub '${AlarmEmail},,,']]
 
   AlarmTopicPolicy:
     Type: AWS::SNS::TopicPolicy

@@ -13,6 +13,8 @@ import base64
 import binascii
 import copy
 import hashlib
+import hmac
+import ipaddress
 import json
 import os
 import re
@@ -57,6 +59,7 @@ CAPSULE_STATEMENT_HI = (
     "हर SHA-256 हैश दिखाता है कि W.A.P.A.S. को मिलने के बाद वह सामग्री बदली नहीं है। "
     "हैश यह साबित नहीं करता कि घटना हुई, संदेश किसने भेजा या सामग्री असली है।")
 VERIFIED_FILE = Path(__file__).resolve().parent / "rules" / "verified_indicators.json"
+CLEARED_FILE = Path(__file__).resolve().parent / "rules" / "cleared_indicators.json"
 
 LIMITS = {  # name: (max events, window seconds)
     "create_account": (20, 3600),
@@ -242,9 +245,11 @@ def store() -> MemoryStore | DynamoStore:
 def reset(new_store: MemoryStore | DynamoStore | None = None) -> None:
     """Tests: start from an empty store."""
     global _store
+    global _salt_cache
     with _store_guard:
         _store = new_store
     _rate.clear()
+    _salt_cache = None
 
 
 # ── rate limiting (per process) ───────────────────────────────────────────────
@@ -451,26 +456,76 @@ def revoke_device(p: Principal, device_id: str) -> tuple[int, None]:
 
 
 # ── reputation ────────────────────────────────────────────────────────────────
-_verified_cache: tuple[float, set[tuple[str, str]]] | None = None
+_list_cache: dict[Path, tuple[float, set[tuple[str, str]]]] = {}
 
 
-def verified_set() -> set[tuple[str, str]]:
-    global _verified_cache
+def _operator_list(path: Path) -> set[tuple[str, str]]:
+    """An operator-curated list file. User reports can never add entries to it."""
     try:
-        mtime = VERIFIED_FILE.stat().st_mtime
+        mtime = path.stat().st_mtime
     except OSError:
         return set()
-    if _verified_cache and _verified_cache[0] == mtime:
-        return _verified_cache[1]
-    data = json.loads(VERIFIED_FILE.read_text())
+    cached = _list_cache.get(path)
+    if cached and cached[0] == mtime:
+        return cached[1]
+    data = json.loads(path.read_text())
     out: set[tuple[str, str]] = set()
     for entry in data.get("indicators", []):
         kind = entry.get("type")
         value = rules.normalize(kind, entry.get("value")) if kind in INDICATOR_TYPES else None
         if value:
             out.add((kind, value))
-    _verified_cache = (mtime, out)
+    _list_cache[path] = (mtime, out)
     return out
+
+
+def verified_set() -> set[tuple[str, str]]:
+    return _operator_list(VERIFIED_FILE)
+
+
+def cleared_set() -> set[tuple[str, str]]:
+    """Indicators an operator reviewed and cleared (false or test reports). Reports are kept, never sent to devices."""
+    return _operator_list(CLEARED_FILE)
+
+
+def _protected(kind: str, value: str) -> bool:
+    """Known official sites: votes alone can never send them to devices."""
+    if kind == "domain":
+        return rules.official_host(value)
+    if kind == "url":
+        dom = rules.domain_of(value)
+        return bool(dom) and rules.official_host(dom)
+    return False
+
+
+# ── reporter network fingerprint ──────────────────────────────────────────────
+# Reports from separate accounts on ONE network (one person's phone and laptop, one office) may be one person.
+# Each shared report stub keeps a salted, truncated HMAC of the reporter's network prefix (IPv4 /24, IPv6 /48):
+# never the address, never returned by any endpoint, deleted with the report. Local and private addresses get
+# no fingerprint (local development), so they count as separate networks.
+_PRIVATE_NETS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8",
+                                                    "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10")]
+_salt_cache: bytes | None = None
+
+
+def _salt() -> bytes:
+    global _salt_cache
+    if _salt_cache is None:
+        s = store()
+        s.put({"pk": "CONFIG", "sk": "ORIGIN_SALT", "salt": secrets.token_hex(32)}, if_absent=True)
+        _salt_cache = bytes.fromhex(s.get("CONFIG", "ORIGIN_SALT")["salt"])
+    return _salt_cache
+
+
+def _origin(ip: str | None) -> str | None:
+    try:
+        addr = ipaddress.ip_address((ip or "").strip())
+    except ValueError:
+        return None
+    if any(addr in n for n in _PRIVATE_NETS if n.version == addr.version):
+        return None
+    prefix = ipaddress.ip_network(f"{addr}/{24 if addr.version == 4 else 48}", strict=False)
+    return hmac.new(_salt(), str(prefix).encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def _ikey(kind: str, value: str) -> str:
@@ -493,7 +548,7 @@ def _deterministic_high(kind: str, value: str) -> bool:
 def indicator_status(kind: str, value: str | None) -> dict:
     if not value:
         return {"indicator": {"type": kind, "value": None}, "valid": False, "status": "unknown",
-                "report_count": 0, "independent_reporters": 0, "platforms": [], "categories": [],
+                "report_count": 0, "independent_reporters": 0, "reporter_networks": 0, "platforms": [], "categories": [],
                 "first_reported_at": None, "last_reported_at": None,
                 "explanation": "Not a valid indicator, so the network has no information."}
     t = now()
@@ -505,12 +560,25 @@ def indicator_status(kind: str, value: str | None) -> dict:
     reporters = {a for a, r in latest.items() if r["category"] != "not_scam"}
     disputers = {a for a, r in latest.items() if r["category"] == "not_scam"}
     corroboration = len(reporters) - len(disputers)
+    # Separate networks among reporters. A report with no fingerprint (older reports, local use) counts as its own.
+    networks = len({latest[a].get("origin") or f"acct:{a}" for a in reporters})
     counted = [r for r in stubs if r["category"] != "not_scam"]
     platforms = sorted({r["platform"] for r in counted})
     categories = sorted({r["category"] for r in counted})
     if (kind, value) in verified_set():
         status = "verified_malicious"
         why = "On the operator-verified list of malicious indicators."
+    elif (kind, value) in cleared_set():
+        status = "no_known_reports"
+        why = "Cleared by operator review. Reports about it are kept but are not sent to devices."
+    elif _protected(kind, value) and corroboration >= 1:
+        status = "unverified_report"
+        why = ("This is a known official site. Reports about it are held for operator review "
+               "and are never sent to devices on votes alone.")
+    elif corroboration >= 2 and networks < 2:
+        status = "suspicious"
+        why = (f"Reported by {len(reporters)} separate accounts, all from one network. "
+               "It becomes high risk only when someone on another network reports it too.")
     elif corroboration >= 3:
         status = "high_risk"
         why = f"Reported by {len(reporters)} separate accounts in the last 90 days."
@@ -532,7 +600,8 @@ def indicator_status(kind: str, value: str | None) -> dict:
         why += " Reports are claims, not proof."
     times = [float(r["created_at"]) for r in counted]
     return {"indicator": {"type": kind, "value": value}, "valid": True, "status": status,
-            "report_count": len(counted), "independent_reporters": len(reporters), "platforms": platforms,
+            "report_count": len(counted), "independent_reporters": len(reporters), "reporter_networks": networks,
+            "platforms": platforms,
             "categories": categories, "first_reported_at": iso(min(times)) if times else None,
             "last_reported_at": iso(max(times)) if times else None, "explanation": why}
 
@@ -565,7 +634,17 @@ def _refresh(kind: str, value: str) -> dict:
     return st
 
 
+def _sync_feed_for_cleared() -> None:
+    """Send a removal to devices for anything an operator cleared, once."""
+    s = store()
+    for kind, value in cleared_set():
+        entry = s.get("FEED", f"{kind}#{value}")
+        if entry and entry.get("status") in DISTRIBUTED:
+            _refresh(kind, value)
+
+
 def _sync_feed_for_verified() -> None:
+    _sync_feed_for_cleared()
     s = store()
     for kind, value in verified_set():
         if not s.get("FEED", f"{kind}#{value}"):
@@ -653,6 +732,7 @@ def _unlink_ref(kind: str, value: str, ref: str) -> None:
 
 
 def create_report(p: Principal, body: dict, headers: dict) -> tuple[int, dict]:
+    origin = _origin(headers.get("_wapas_source_ip"))
     kind, value = _indicator(body.get("indicator"))
     category = body.get("category")
     if category not in CATEGORIES:
@@ -699,8 +779,11 @@ def create_report(p: Principal, body: dict, headers: dict) -> tuple[int, dict]:
         targets = _derived(kind, value)
         if shared:
             for k, v in targets:
-                s.put({"pk": _ikey(k, v), "sk": f"RPT#{report_id}", "report_id": report_id,
-                       "account_id": p.account_id, "category": category, "platform": platform, "created_at": t})
+                stub = {"pk": _ikey(k, v), "sk": f"RPT#{report_id}", "report_id": report_id,
+                        "account_id": p.account_id, "category": category, "platform": platform, "created_at": t}
+                if origin:
+                    stub["origin"] = origin
+                s.put(stub)
             for r in related:
                 _link((kind, value), (r["type"], r["value"]), "same_report", report_id)
         for k, v in targets:

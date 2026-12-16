@@ -33,6 +33,14 @@ Independent accounts in the last 90 days, latest report per account. corroborati
 otherwise no_known_reports. `verified_malicious` only from `backend/rules/verified_indicators.json`, which
 ships empty. A URL report also counts against its domain unless the domain is an official/shortener host.
 
+**Against one person posing as many accounts (17 Dec):** high_risk also needs reporters on ≥2 networks
+(IPv4 /24, IPv6 /48; stored only as a salted, truncated HMAC on the shared report record). Any number of
+accounts on one network stays suspicious. Known official sites are held at unverified_report for operator
+review. `backend/rules/cleared_indicators.json` lets an operator clear false or test reports; devices get a
+removal on their next sync. This raises the cost of abuse; it does not make it impossible (someone with two
+networks, e.g. Wi-Fi and mobile data, can still reach high_risk). Account age/history weighting and device
+attestation (Play Integrity) are the next steps.
+
 ## Known limitations (honest)
 - Rate limits are per Lambda execution environment, not global. API Gateway stage throttling is the backstop.
 - Anyone can create accounts, so "independent accounts" resists casual abuse but not a determined Sybil attack.

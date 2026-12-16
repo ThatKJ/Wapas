@@ -611,3 +611,18 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
   - Cause: the account's Lambda concurrency limit is 10.
 - **Quota request:** Lambda concurrent executions, 10 → 1,000 (`L-B99A9384`, ap-south-1). AWS status: CASE_OPENED, pending. Check with `aws lambda get-account-settings`.
 
+
+## 17 December 2026 (night) · Network hardening, backups, load test (branch `feat/network-hardening`)
+
+- **One person posing as many accounts:** high_risk now needs reporters on ≥2 networks (IPv4 /24, IPv6 /48, kept as a salted, truncated HMAC on the shared report record only). Known official sites are held at unverified for operator review. `backend/rules/cleared_indicators.json` lets an operator clear false or test reports, and devices get a removal on sync. It clears the 16 Dec live test domain and fictional number.
+- **Backups:** DynamoDB point-in-time recovery is on for both tables.
+- **UI fix:** the Copy chrome://extensions button is now a 44 px touch target. The UI audit had flagged it at 41 px, and it had been live since 16 Dec.
+- **Gate on `980678e`** (clean export): `verify:all` exits 0, holdout 27/28 (WH24), signature check OK, Network journey 16/16. Red-team 19/19 and extension E2E 20/20 against a local server running the new backend. Backend unit tests: 45 Network tests, 5 of them new.
+- **Deploy** of `980678e`: rollback package saved and verified.
+  - The change set modified the 2 tables in place (PITR only, no replacement), the function, API and stage. The IAM role entry was only a dynamic re-read of the table ARN.
+  - Live API 76/76, Network journey 16/16. The test items show "Cleared by operator review". 3 accounts from one network stopped at suspicious (withdrawn afterwards).
+  - Emulator: the saved list went 2 → 0 after sync, and the cleared number rang with no warning.
+- **Load test (live, gentle):** 5/10/18 rps for 30 s each plus bursts of 8/10/16. 1,014 requests, 100% succeeded; at 18 rps the median was 46 ms and p95 59 ms.
+- **Scans:** Bandit 0 high/0 medium/5 low; npm audit 0; detect-secrets 35 hits, all false positives.
+- **Alarm emails (later the same night):** `AlarmEmail` takes up to 4 comma-separated addresses, each with its own SNS subscription. Deployed with the 4 team addresses as a deploy parameter only (not in the repo). The change set added the topic, policy and 4 subscriptions and pointed the 4 alarms at it; nothing was replaced. All 4 subscriptions were PendingConfirmation until each person clicks the AWS email. Live API 76/76 afterwards.
+- **Still open:** Lambda quota request (CASE_OPENED, limit 10); store listings (paid developer accounts and multi-day review).

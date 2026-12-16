@@ -89,7 +89,7 @@ const S = {
   "flow.p1": ["Who reported stays private", "रिपोर्ट करने वाला गोपनीय रहता है"],
   "flow.p1b": ["Only the number, link or UPI ID is shared with other devices, never who reported it.", "दूसरे डिवाइस के साथ सिर्फ़ नंबर, लिंक या UPI ID साझा होता है, यह कभी नहीं कि रिपोर्ट किसने की।"],
   "flow.p2": ["One report is not enough", "एक रिपोर्ट काफ़ी नहीं"],
-  "flow.p2b": ["A single account’s report stays unverified. Devices are warned only after separate accounts report the same thing.", "एक खाते की रिपोर्ट असत्यापित रहती है। डिवाइस को चेतावनी तभी मिलती है जब अलग-अलग खाते एक ही चीज़ की रिपोर्ट करें।"],
+  "flow.p2b": ["A single account’s report stays unverified. Devices are warned only after separate accounts report the same thing, and high risk needs reporters on more than one network.", "एक खाते की रिपोर्ट असत्यापित रहती है। डिवाइस को चेतावनी तभी मिलती है जब अलग-अलग खाते एक ही चीज़ की रिपोर्ट करें, और उच्च जोखिम के लिए एक से ज़्यादा नेटवर्क से रिपोर्ट चाहिए।"],
   "flow.p3": ["You stay in control", "नियंत्रण आपके हाथ में"],
   "flow.p3b": ["Withdraw a report, export your data or delete your account and its data whenever you want.", "जब चाहें रिपोर्ट वापस लें, अपना डेटा निर्यात करें या खाता और उसका डेटा मिटाएँ।"],
   "apps.title": ["Get the apps", "ऐप डाउनलोड करें"],

@@ -1,0 +1,8 @@
+{
+  "$comment": "Operator-reviewed indicators that must not be sent to devices: false reports, and test data from live checks. Reports about them are kept; the status shows 'Cleared by operator review'. User reports can never add entries here. Format: {\"type\": \"domain\", \"value\": \"...\", \"reason\": \"...\", \"cleared_at\": \"...\"}.",
+  "indicators": [
+    {"type": "domain", "value": "kbc-lottery-prize.example", "reason": "Live 3-account test on 16 Dec 2026 (reserved .example name)", "cleared_at": "2026-12-17"},
+    {"type": "url", "value": "https://kbc-lottery-prize.example/", "reason": "Live 3-account test on 16 Dec 2026", "cleared_at": "2026-12-17"},
+    {"type": "phone", "value": "+12025550123", "reason": "Live call-warning test on 16 Dec 2026 (fictional 555-01xx number)", "cleared_at": "2026-12-17"}
+  ]
+}

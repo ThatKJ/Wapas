@@ -31,10 +31,19 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
   - `no_known_reports` — valid indicator, no reports. NOT a statement that it is safe.
   - `unverified_report` — reported by exactly one account
   - `suspicious` — reported by ≥2 independent accounts
-  - `high_risk` — reported by ≥3 independent accounts, or ≥2 accounts AND a high deterministic risk
+  - `high_risk` — reported by ≥3 independent accounts, or ≥2 accounts AND a high deterministic risk,
+    **and** the reporters are on at least 2 different networks (`reporter_networks` ≥ 2). Any number of
+    accounts on one network stays `suspicious`.
   - `verified_malicious` — only from the operator-curated verified list (no user reports can reach it)
   Reports older than 90 days stop counting (handles reassigned phone numbers). A dispute
   (`category: "not_scam"`) from an independent account subtracts one corroboration.
+  Operator review overrides votes: a known official site (bank, government, payment app) stays at
+  `unverified_report` whatever the votes ("held for operator review"), and an indicator on
+  `backend/rules/cleared_indicators.json` shows `no_known_reports` ("Cleared by operator review") and is
+  sent to devices as a removal.
+  Network = IPv4 /24 or IPv6 /48 of the reporting request. The server keeps a salted, truncated HMAC of it
+  on the shared report record only: never the address, never returned by any endpoint. Private and local
+  addresses get none (local development) and count as separate networks.
 - `report.category`: `phishing` | `payment_fraud` | `impersonation` | `fake_kyc` | `digital_arrest`
   | `job_investment` | `otp_request` | `other` | `not_scam`
 - `incident.status`: `open` | `reported_to_bank` | `reported_to_1930` | `recovery_in_progress` | `closed`
@@ -82,7 +91,7 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
 `IndicatorStatus`:
 ```json
 {"indicator": {"type": "domain", "value": "sbi-kyc-update.example"}, "valid": true,
- "status": "suspicious", "report_count": 2, "independent_reporters": 2,
+ "status": "suspicious", "report_count": 2, "independent_reporters": 2, "reporter_networks": 2,
  "platforms": ["android", "extension"], "categories": ["phishing"],
  "first_reported_at": "...", "last_reported_at": "...", "explanation": "Reported by 2 separate accounts. Reports are claims, not proof."}
 ```
