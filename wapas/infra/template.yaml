@@ -186,7 +186,7 @@ Resources:
       AttributeDefinitions: [{ AttributeName: case_id, AttributeType: S }]
       KeySchema: [{ AttributeName: case_id, KeyType: HASH }]
       TimeToLiveSpecification: { AttributeName: expires_at, Enabled: true }
-      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
   NetworkTable:
     Type: AWS::DynamoDB::Table
@@ -201,7 +201,7 @@ Resources:
       # TTL deletion is asynchronous (typically within days); the API also filters expired items.
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
       SSESpecification: { SSEEnabled: true }
-      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
   NetworkEvidenceBucket:
     Type: AWS::S3::Bucket

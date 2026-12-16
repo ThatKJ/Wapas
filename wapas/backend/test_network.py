@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import tempfile
 import os
 import shutil
 import subprocess
@@ -50,9 +51,15 @@ def account(platform: str = "android", ip: str = "203.0.113.9") -> dict:
     return body
 
 
-def report(tok: str, ind: dict, category: str = "phishing", platform: str = "android", **extra) -> tuple[int, dict]:
+_NETS: dict[str, str] = {}
+
+
+def report(tok: str, ind: dict, category: str = "phishing", platform: str = "android", ip: str | None = None,
+           **extra) -> tuple[int, dict]:
+    """By default each account reports from its own network, as separate people would."""
+    ip = ip or _NETS.setdefault(tok, f"198.51.{len(_NETS) % 250}.10")
     return call("POST", "/v1/reports", {"indicator": ind, "category": category, "source_platform": platform, **extra},
-                token=tok)
+                token=tok, ip=ip)
 
 
 class Base(unittest.TestCase):
@@ -214,6 +221,74 @@ class ReputationTests(Base):
         for acc in many:
             report(acc["device_token"], {"type": "upi", "value": DEMO["upi"]}, category="payment_fraud")
         self.assertEqual(self.status("upi", DEMO["upi"])["status"], "high_risk")  # never verified_malicious
+
+    def test_one_network_never_reaches_high_risk(self) -> None:
+        many = [account() for _ in range(5)]
+        for i, acc in enumerate(many):
+            r = report(acc["device_token"], {"type": "phone", "value": "+12025550188"}, ip=f"203.0.113.{10 + i}")
+            self.assertEqual(r[0], 201)
+        st = self.status("phone", "+12025550188")
+        self.assertEqual(st["status"], "suspicious")  # 5 accounts, one /24 network
+        self.assertEqual((st["independent_reporters"], st["reporter_networks"]), (5, 1))
+        self.assertIn("all from one network", st["explanation"])
+        other = account()
+        report(other["device_token"], {"type": "phone", "value": "+12025550188"}, ip="198.18.40.7")
+        st = self.status("phone", "+12025550188")
+        self.assertEqual((st["status"], st["reporter_networks"]), ("high_risk", 2))
+
+    def test_network_fingerprint_is_never_returned(self) -> None:
+        a = account()
+        _, r = report(a["device_token"], {"type": "phone", "value": "+12025550177"}, ip="198.18.1.2")
+        stub = network.store().query(network._ikey("phone", "+12025550177"), "RPT#")[0]
+        self.assertEqual(len(stub["origin"]), 16)
+        self.assertNotIn("198.18", json.dumps(stub))
+        mine = call("GET", "/v1/reports", token=a["device_token"])[1]
+        self.assertNotIn("origin", json.dumps(mine))
+        self.assertNotIn("origin", json.dumps(r))
+
+    def test_local_addresses_have_no_fingerprint(self) -> None:
+        for ip in ("127.0.0.1", "10.1.2.3", "192.168.0.4", "::1", "not-an-ip", None):
+            self.assertIsNone(network._origin(ip), ip)
+        self.assertEqual(network._origin("198.18.5.1"), network._origin("198.18.5.200"))  # same /24
+        self.assertNotEqual(network._origin("198.18.5.1"), network._origin("198.18.6.1"))
+
+    def test_official_site_is_held_for_review(self) -> None:
+        for acc in [account() for _ in range(4)]:
+            report(acc["device_token"], {"type": "domain", "value": "onlinesbi.sbi"})
+        st = self.status("domain", "onlinesbi.sbi")
+        self.assertEqual(st["status"], "unverified_report")
+        self.assertIn("held for operator review", st["explanation"])
+        feed = call("GET", "/v1/intel/feed", token=account()["device_token"])[1]
+        self.assertNotIn("onlinesbi.sbi", {e["value"] for e in feed["indicators"]})
+
+    def test_operator_cleared_is_removed_from_devices(self) -> None:
+        listed = json.loads(network.CLEARED_FILE.read_text())["indicators"]
+        self.assertTrue(all(e["value"].endswith(".example") or e["value"].endswith(".example/")
+                            or e["value"].startswith("+1202555") for e in listed))  # only test data
+        orig = network.CLEARED_FILE
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "cleared.json"
+            path.write_text(json.dumps({"indicators": []}))
+            network.CLEARED_FILE = path
+            try:
+                reader = account()
+                for acc in [account() for _ in range(3)]:
+                    report(acc["device_token"], {"type": "phone", "value": "+12025550166"})
+                first = call("GET", "/v1/intel/feed", token=reader["device_token"])[1]
+                self.assertIn(("+12025550166", "high_risk"), {(e["value"], e["status"]) for e in first["indicators"]})
+                self.clock.t += 5
+                path.write_text(json.dumps({"indicators": [{"type": "phone", "value": "+1 202 555 0166"}]}))
+                os.utime(path, (self.clock.t + 10, self.clock.t + 10))
+                st = self.status("phone", "+12025550166")
+                self.assertEqual(st["status"], "no_known_reports")
+                self.assertIn("Cleared by operator review", st["explanation"])
+                self.clock.t += 5
+                nxt = call("GET", "/v1/intel/feed", token=reader["device_token"], query={"since": first["cursor"]})[1]
+                gone = [e for e in nxt["indicators"] if e["value"] == "+12025550166"]
+                self.assertEqual(len(gone), 1)
+                self.assertTrue(gone[0]["remove"])
+            finally:
+                network.CLEARED_FILE = orig
 
     def test_invalid_indicators_rejected(self) -> None:
         a = account()
