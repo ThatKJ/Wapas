@@ -59,7 +59,7 @@ Every claim here points to code or a test in this repository. Numbers marked **c
 
 **Stack:**
 - API Gateway, one Lambda function, and DynamoDB on-demand in a single-table design (`pk`/`sk`), with TTL expiry.
-- Nothing runs between requests. Four CloudWatch alarms (errors, 5xx, 4xx surge, throttles) and a dashboard are live.
+- Nothing runs between requests. Four CloudWatch alarms (errors, 5xx, 4xx surge, throttles) and a dashboard are live, and each alarm emails all 4 team members (since 17 Dec; each address has to confirm its subscription first).
 - Both DynamoDB tables have point-in-time recovery on since 17 Dec: they can be restored to any second in the last 35 days.
 
 **Measured on live AWS, 17 Dec (read-only endpoints and the message check; it stores nothing):**

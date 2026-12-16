@@ -624,4 +624,5 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
   - Emulator: the saved list went 2 → 0 after sync, and the cleared number rang with no warning.
 - **Load test (live, gentle):** 5/10/18 rps for 30 s each plus bursts of 8/10/16. 1,014 requests, 100% succeeded; at 18 rps the median was 46 ms and p95 59 ms.
 - **Scans:** Bandit 0 high/0 medium/5 low; npm audit 0; detect-secrets 35 hits, all false positives.
-- **Still open:** alarm email (needs an address and the recipient's confirmation click); Lambda quota request (CASE_OPENED, limit 10); store listings (paid developer accounts and multi-day review).
+- **Alarm emails (later the same night):** `AlarmEmail` takes up to 4 comma-separated addresses, each with its own SNS subscription. Deployed with the 4 team addresses as a deploy parameter only (not in the repo). The change set added the topic, policy and 4 subscriptions and pointed the 4 alarms at it; nothing was replaced. All 4 subscriptions were PendingConfirmation until each person clicks the AWS email. Live API 76/76 afterwards.
+- **Still open:** Lambda quota request (CASE_OPENED, limit 10); store listings (paid developer accounts and multi-day review).
