@@ -21,6 +21,10 @@ Every claim here points to code or a test in this repository. Numbers marked **c
    - A single account's report stays "unverified". Devices are warned only when separate accounts report the same thing within 90 days: 2 accounts make it *suspicious* (or *high risk* if the rule-based check also rates it high), and 3 or more make it *high risk*.
    - Each "not a scam" dispute from another account subtracts one. The "verified malicious" list is curated by the operator, not by votes.
    - Other devices see only the number, link or UPI ID, never who reported it.
+   - **One person can't fake a crowd (live since 17 Dec).** *High risk* also needs reporters on at least 2 different networks. Any number of accounts on one network (one person's phone and laptop, one office) stays at *suspicious*. The server keeps only a salted fingerprint of the network, never the IP address, and never returns it. Checked live: 3 accounts from one network stopped at *suspicious*, with the reason shown.
+   - **Official sites can't be weaponised.** Votes can never send a known bank, government or payment-app site to devices; those reports are held for operator review.
+   - **An operator can clear a false flag.** Devices drop it on their next sync. Checked live: the phone's saved list went from 2 to 0, and the cleared number called again with no warning.
+   - Honest limit: someone with two networks (Wi-Fi and mobile data) can still reach *high risk*. Account age weighting and Play Integrity device checks are the next steps.
 5. **One network, three surfaces, no identity.**
    - Web, Android app and Chrome extension link with a one-time 8-character code. No name, phone number or email is asked for.
    - Device tokens are stored only as SHA-256 hashes on the server, and in the Android Keystore on the phone.
@@ -55,14 +59,23 @@ Every claim here points to code or a test in this repository. Numbers marked **c
 
 **Stack:**
 - API Gateway, one Lambda function, and DynamoDB on-demand in a single-table design (`pk`/`sk`), with TTL expiry.
-- Nothing runs between requests. CloudWatch alarms and a dashboard are defined in the template.
+- Nothing runs between requests. Four CloudWatch alarms (errors, 5xx, 4xx surge, throttles) and a dashboard are live.
+- Both DynamoDB tables have point-in-time recovery on since 17 Dec: they can be restored to any second in the last 35 days.
 
-**Today's ceiling (calculated, deliberate for the Free Tier):**
-- The stage throttle is 20 requests/s steady and 40 burst. That is about 1.7 million requests a day, or roughly 18,000 always-on extension devices syncing every 15 minutes.
-- Raising it is one parameter change. We have not load-tested any of this.
+**Measured on live AWS, 17 Dec (read-only endpoints and the message check; it stores nothing):**
+
+| Load | Requests | Succeeded | Median | 95th percentile |
+|---|---|---|---|---|
+| 5 per second for 30 s | 150 | 100% | 48 ms | 123 ms (one cold start: 991 ms) |
+| 10 per second for 30 s | 300 | 100% | 47 ms | 60 ms |
+| 18 per second for 30 s | 540 | 100% | 46 ms | 59 ms |
+| 8, 10 and 16 requests at the same instant | 34 | 100% | 70–100 ms | 104 ms |
+
+- That was a gentle test on the day of the finale, not a stress test. We stayed under the stage throttle of 20 requests/s steady and 40 burst.
+- **Today's ceiling (calculated from that throttle):** about 1.7 million requests a day, or roughly 18,000 always-on extension devices syncing every 15 minutes. Raising it is one parameter change.
 - **A second, tighter limit, found on 16 Dec:** this AWS account allows only 10 Lambda functions to run at the same moment (the default for new accounts).
   - The live check that sends 16 edits to one case at once got 6 HTTP 500s. CloudWatch counted exactly 6 Lambda throttles. No edit was lost, and a re-run passed 76/76.
-  - Requests take about 50–60 ms, so 10 at once still covers short bursts. A crowd arriving in the same second would see errors until AWS raises the quota.
+  - Reads take about 50 ms, so 16 simultaneous reads all succeeded in the load test. The limit bites on slow writes (0.3–2 s each), which hold a slot longer. A crowd saving cases in the same second would see errors until AWS raises the quota.
   - We asked AWS on 16 Dec for the standard 1,000 (a free Service Quotas request). AWS opened a support case; until it is approved the limit stays at 10. Check before quoting it: `aws lambda get-account-settings`.
 
 **Known hot spot and the next step:**
@@ -89,7 +102,12 @@ Every claim here points to code or a test in this repository. Numbers marked **c
 
 ## 5. What we do not claim
 
-- No load test, no outside security review, and no evidence yet that people recover more money. The engine shows what the rules say; it never promises a refund.
+- No stress test beyond the gentle one above, and no outside security review. Our own checks, 17 Dec:
+  - Security red-team 19/19.
+  - Bandit over 3,466 lines of backend Python: 0 high, 0 medium, 5 low (empty except blocks, one assert, one regex flagged as a "password").
+  - npm audit: 0 known vulnerabilities in the website and the extension.
+  - detect-secrets over every tracked file: 35 hits, all reviewed as false positives (test strings, commit IDs, integrity hashes).
+- No evidence yet that people recover more money. The engine shows what the rules say; it never promises a refund.
 - W.A.P.A.S. never contacts a bank, blocks a card or files a police report.
 - The apps are not on the Play Store or the Chrome Web Store. Both are installed from the GitHub release.
 - Bedrock and Polly code paths exist but are off in the deployed function. The core flow never depends on them.
@@ -99,4 +117,5 @@ Every claim here points to code or a test in this repository. Numbers marked **c
 - "Everyone here can tell you to call 1930. W.A.P.A.S. tells you, in rupees and from the RBI paragraph, what waiting one more day costs, and checks the bank's reply against what it had to contain."
 - "We don't send your browsing or your calls to the cloud. Your phone and browser carry the network's warnings and check locally, which is why it's private and why it scales with devices, not with clicks."
 - "One report never warns anyone. Two separate accounts make it suspicious, three make it high risk, and nobody ever sees who reported."
+- If asked "can't I just make three accounts?": "You can make them, but from one network they stop at *suspicious*. High risk needs a second network. Official bank and government sites can't be pushed by votes at all, and an operator can clear a false flag from every device on the next sync."
 - "Our Android app can't read your SMS or hear your calls, by design. You share a message into it when you want a check, and before paying you can open the UPI link in W.A.P.A.S. first."
