@@ -32,11 +32,14 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
   - `unverified_report` — reported by exactly one account
   - `suspicious` — reported by ≥2 independent accounts
   - `high_risk` — reported by ≥3 independent accounts, or ≥2 accounts AND a high deterministic risk,
-    **and** the reporters are on at least 2 different networks (`reporter_networks` ≥ 2). Any number of
-    accounts on one network stays `suspicious`.
+    **and** the reporters are on at least 2 different networks (`reporter_networks` ≥ 2) **and** at least 2
+    reporters' accounts were over a day old when they reported (`established_reporters` ≥ 2). Any number of
+    accounts on one network, or of brand-new accounts, stays `suspicious`.
   - `verified_malicious` — only from the operator-curated verified list (no user reports can reach it)
   Reports older than 90 days stop counting (handles reassigned phone numbers). A dispute
-  (`category: "not_scam"`) from an independent account subtracts one corroboration.
+  (`category: "not_scam"`) subtracts one corroboration per network, and only from accounts over a day old,
+  so fresh accounts cannot bury a warning. An account that reported something an operator later cleared
+  stops counting for 90 days; the explanation says how many such reports were not counted.
   Operator review overrides votes: a known official site (bank, government, payment app) stays at
   `unverified_report` whatever the votes ("held for operator review"), and an indicator on
   `backend/rules/cleared_indicators.json` shows `no_known_reports` ("Cleared by operator review") and is
@@ -72,6 +75,7 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
 ### Deterministic analysis (no auth, nothing stored)
 | POST | `/v1/analyze/url` | `{url}` → `Assessment` |
 | POST | `/v1/analyze/message` | `{text, lang?}` → `Assessment` (text ≤ 5,000 chars; never stored; OTP-like digit runs are redacted in `excerpt` fields) |
+| POST | `/v1/analyze/screenshot` | `{image (base64 PNG/JPEG ≤ 2 MB), mime_type}` → `{read: {source: "rekognition", kind: "ai", text, lines}, assessment: Assessment \| null}`. **AI reads, rules decide:** Amazon Rekognition turns the picture into text; the same rule-based check as `/analyze/message` rates it. Never stored; OTP/PIN-like numbers hidden in `read.text`. Latin script only, about 100 words. `503 unavailable` when switched off (`READ_IMAGE_ENABLED`) or unreadable; `429` past the daily cap. `/health` reports `read_image`. |
 | GET | `/v1/indicators/lookup?type=&value=` | → `IndicatorStatus` (auth optional) |
 
 `Assessment`:
@@ -91,7 +95,7 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
 `IndicatorStatus`:
 ```json
 {"indicator": {"type": "domain", "value": "sbi-kyc-update.example"}, "valid": true,
- "status": "suspicious", "report_count": 2, "independent_reporters": 2, "reporter_networks": 2,
+ "status": "suspicious", "report_count": 2, "independent_reporters": 2, "reporter_networks": 2, "established_reporters": 2,
  "platforms": ["android", "extension"], "categories": ["phishing"],
  "first_reported_at": "...", "last_reported_at": "...", "explanation": "Reported by 2 separate accounts. Reports are claims, not proof."}
 ```
