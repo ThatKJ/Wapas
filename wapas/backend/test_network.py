@@ -877,5 +877,38 @@ class ModelTests(Base):
             ml_model.score(self.SCAM)
         self.assertLess((time.perf_counter() - t) / 200, 0.005)
 
+
+class StatsTests(Base):
+    """GET /v1/stats: live aggregate facts, never an indicator value, account or report."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        import app
+        app._stats_cache = None
+
+    def test_counts_follow_the_feed_and_reveal_no_values(self) -> None:
+        import app
+        _, before = call("GET", "/v1/stats")
+        for i in range(3):
+            tok = account(ip=f"10.{i}.0.1")["device_token"]
+            report(tok, {"type": "upi", "value": "stats.check@ybl"}, ip=f"10.{i}.0.1")
+        app._stats_cache = None
+        s, after = call("GET", "/v1/stats")
+        self.assertEqual(s, 200)
+        self.assertGreater(after["network"]["feed"]["distributed"], before["network"]["feed"]["distributed"])
+        text = json.dumps(after)
+        self.assertNotIn("stats.check", text)
+        self.assertNotIn("token", text.lower().replace("tokens", ""))
+        self.assertEqual(after["network"]["trust"]["high_risk_needs_networks"], 2)
+        self.assertFalse(after["model"]["decides_warning"])
+        self.assertEqual(after["recovery_engine"]["kind"], "deterministic")
+        self.assertEqual({r["id"] for r in after["recovery_engine"]["regimes"]}, {"R2017", "R2027"})
+        self.assertGreater(after["scam_check"]["rules"], 10)
+
+    def test_cached_and_rate_limited(self) -> None:
+        _, a = call("GET", "/v1/stats")
+        _, b = call("GET", "/v1/stats")
+        self.assertEqual(a["generated_at"], b["generated_at"])
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

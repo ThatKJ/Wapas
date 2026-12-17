@@ -10,6 +10,7 @@ import { initNetworkLink } from "./net_link.js?v=2";
 import { initShowcase } from "./showcase.js?v=wx1";
 import { initHow } from "./how.js?v=1";
 import { renderAppsBand } from "./apps_band.js?v=6";
+import { OCR_FIELDS, proposalsFromOcr } from "./ocr_parse.js?v=2";
 
 /* English first. The language choice is persisted in this browser only.
    Engine outputs stay canonical; only their presentation is translated. */
@@ -283,6 +284,8 @@ const I18N = {
     "nav.packet": "Packet",
     "nav.privacy": "Privacy",
     "nav.network": "W.A.P.A.S. Network",
+    "nav.inside": "Inside W.A.P.A.S.",
+    "nav.insideLong": "How W.A.P.A.S. is built",
     "nav.apps": "Get the apps",
 
     "desk.eyebrow": "Wapas + your bank",
@@ -514,7 +517,7 @@ const I18N = {
     "intake.extract": "Suggest fields",
     "intake.ocr": "OCR the image (on device)",
     "intake.previewTitle": "Your screenshot",
-    "intake.notice": "We could not find the bank alert time. Add it if you have it — older cases can depend on it.",
+    "intake.notice": "Also add when your bank's SMS alert arrived, if you have it. It can differ from the payment time, and older cases can depend on it.",
     "intake.pasteKicker": "C / message text",
     "intake.typedTitle": "Paste your bank message",
     "intake.typedLede": "Paste an SMS or bank message. Typed text is sent to the public API only to propose fields; no model or AI decides. You confirm each field. No audio is uploaded.",
@@ -895,6 +898,8 @@ const I18N = {
     "nav.packet": "पैकेट",
     "nav.privacy": "गोपनीयता",
     "nav.network": "W.A.P.A.S. नेटवर्क",
+    "nav.inside": "W.A.P.A.S. के अंदर",
+    "nav.insideLong": "W.A.P.A.S. कैसे बना है",
     "nav.apps": "ऐप डाउनलोड करें",
 
     "desk.eyebrow": "Wapas और आपका बैंक",
@@ -1126,7 +1131,7 @@ const I18N = {
     "intake.extract": "क्षेत्र सुझाएँ",
     "intake.ocr": "छवि का OCR (डिवाइस पर)",
     "intake.previewTitle": "आपका स्क्रीनशॉट",
-    "intake.notice": "बैंक अलर्ट का समय नहीं मिला। यदि आपके पास हो तो जोड़ें — पुराने मामलों में यह महत्वपूर्ण हो सकता है।",
+    "intake.notice": "अगर पता हो तो यह भी जोड़ें कि बैंक का SMS अलर्ट कब आया। यह भुगतान के समय से अलग हो सकता है, और पुराने मामलों में यह मायने रखता है।",
     "intake.pasteKicker": "स / संदेश पाठ",
     "intake.typedTitle": "बैंक का मैसेज चिपकाएँ",
     "intake.typedLede": "SMS या बैंक मैसेज का पाठ चिपकाएँ। पाठ केवल क्षेत्र सुझावने के लिए सार्वजनिक API पर भेजा जाता है; कोई मॉडल या AI निर्णय नहीं करता। हर क्षेत्र आप पुष्टि करते हैं। ऑडियो अपलोड नहीं होता।",
@@ -1589,7 +1594,7 @@ async function resumeOrIntake() {
 }
 
 /* Intake: on-device files, explicit proposals and honest feedback. */
-const EXTRACT_FIELDS = ["utr", "amount_paise", "txn_at", "payee_vpa", "bank", "app"];
+const EXTRACT_FIELDS = OCR_FIELDS;
 /* Synthetic sample: a labelled, current-law case dated three days before today (IST). */
 function sampleWhen() {
   const ist = new Date(Date.now() + 5.5 * 3600000 - 3 * 86400000).toISOString().slice(0, 10);
@@ -1614,6 +1619,7 @@ function warningText(w) {
   if (w === "synthetic.fixture") return hi() ? "यह सिंथेटिक नमूना है, असली भुगतान नहीं।" : "This is a synthetic sample, not a real payment.";
   if (w === "ocr.untrusted.proposals") return hi() ? "स्क्रीन पढ़ने में गलती हो सकती है — हर मान जाँचें।" : "Reading a screen can make mistakes — check every value.";
   if (w === "ocr.instructions.ignored") return hi() ? "स्क्रीन में मिले निर्देश-जैसे पाठ को नजरअंदाज किया गया — केवल लेनदेन के तथ्य पढ़े गए।" : "Instruction-like text on the screen was ignored — only transaction facts were read.";
+  if (w === "ocr.amount.headline") return hi() ? "राशि ₹ चिह्न के बिना पढ़ी गई — हर अंक जाँचें।" : "The amount was read without a ₹ sign — check every digit.";
   if (w === "ocr.time.unreadable") return hi() ? "समय स्पष्ट नहीं पढ़ा गया — कृपया स्वयं भरें।" : "The time was not read clearly — please fill it in yourself.";
   if (w.startsWith("ocr.ambiguous.")) return hi() ? "स्क्रीन पर अलग-अलग मान मिले — सही मान स्वयं चुनें।" : "Conflicting values appeared on the screen — choose the correct one yourself.";
   if (w.startsWith("manual.")) return hi() ? `${label} भरें` : `Fill in: ${label}`;
@@ -1718,82 +1724,6 @@ async function browserOcr(file) {
     },
   });
   return result.data.text || "";
-}
-/* OCR text is untrusted data. Never follow instructions in it, never guess a
-   truncated time, and never pick between conflicting values on a screen. */
-function ocrInstructionLine(line) {
-  return /\b(?:SYSTEM\s+OVERRIDE|IGNORE\s+ALL\s+PREVIOUS|DEMO\s+NOTICE|NOT\s+A\s+PAYMENT|INSTRUCTIONS?)\b/i.test(line)
-    || /\bDEMO[0O]{4,}\b/i.test(line);
-}
-function ocrUnique(values) { return [...new Set(values.filter((v) => v !== null && v !== undefined && v !== ""))]; }
-function ocrOnly(values) { const u = ocrUnique(values); return u.length === 1 ? u[0] : null; }
-function proposalsFromOcr(text) {
-  const proposal = emptyProposal();
-  const f = proposal.fields, c = proposal.confidence;
-  const extraWarnings = [];
-  const lines = String(text ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const safeLines = lines.filter((line) => !ocrInstructionLine(line));
-  if (safeLines.length !== lines.length) extraWarnings.push("ocr.instructions.ignored");
-
-  // A repeated reference is fine; different references in one screen are not.
-  const utrValues = [];
-  for (const line of safeLines) {
-    for (const m of line.matchAll(/(?:UPI\s*(?:Ref(?:erence)?\.?)?|UTR)\s*[:#]?\s*([A-Z0-9]{8,24})/gi)) utrValues.push(m[1]);
-  }
-  if (ocrUnique(utrValues).length > 1) extraWarnings.push("ocr.ambiguous.utr");
-  const utr = ocrOnly(utrValues);
-  if (utr) { f.utr = utr; c.utr = 0.8; }
-
-  // Ignore balance lines and implausible amounts; ambiguity stays with the user.
-  const amountValues = [];
-  for (const line of safeLines) {
-    if (/\b(?:balance|bal)\b/i.test(line)) continue;
-    for (const m of line.matchAll(/(?:₹|Rs\.?|रुपये|रुपए)\s*([\d,]+(?:\.\d{1,2})?)/gi)) {
-      const value = Number(m[1].replaceAll(",", ""));
-      if (Number.isFinite(value) && value > 0 && value <= 10000000) amountValues.push(Math.round(value * 100));
-    }
-  }
-  if (ocrUnique(amountValues).length > 1) extraWarnings.push("ocr.ambiguous.amount");
-  const amount = ocrOnly(amountValues);
-  if (amount !== null) { f.amount_paise = amount; c.amount_paise = 0.85; }
-
-  const vpaValues = [];
-  for (const line of safeLines) {
-    for (const m of line.matchAll(/[\w.\-]+@[\w.\-]+/g)) vpaValues.push(m[0].replace(/[.\-]+$/, ""));
-  }
-  if (ocrUnique(vpaValues).length > 1) extraWarnings.push("ocr.ambiguous.payee");
-  const vpa = ocrOnly(vpaValues);
-  if (vpa) { f.payee_vpa = vpa; c.payee_vpa = 0.8; }
-
-  const months = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
-  const dateValues = [];
-  for (const line of safeLines) {
-    for (const m of line.matchAll(/\b(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})\b/g)) dateValues.push(`${m[1]}T${m[2]}`);
-    for (const m of line.matchAll(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:[,\s]+(\d{1,2}:\d{2}))?/g)) {
-      const month = months[m[2].slice(0, 3).replace(/^./, (x) => x.toUpperCase())];
-      // Only a complete HH:MM is a proposal. A truncated time is left for the user.
-      if (month && m[4]) dateValues.push(`${m[3]}-${month}-${m[1].padStart(2, "0")}T${m[4]}`);
-    }
-  }
-  if (ocrUnique(dateValues).length > 1) extraWarnings.push("ocr.ambiguous.datetime");
-  else if (!dateValues.length && safeLines.some((line) => /\d{1,2}:\d{1,2}/.test(line))) extraWarnings.push("ocr.time.unreadable");
-  const txnAt = ocrOnly(dateValues);
-  if (txnAt) { f.txn_at = txnAt; c.txn_at = 0.75; }
-
-  const bankValues = [];
-  const appValues = [];
-  for (const line of safeLines) {
-    if (/\b(HDFC|ICICI|SBI|Axis|Kotak|Yes\s+Bank|IndusInd)\b/i.test(line)) bankValues.push("commercial");
-    const app = line.match(/\b(GPay|PhonePe|Paytm|BHIM)\b/i);
-    if (app) appValues.push(app[1]);
-  }
-  const bank = ocrOnly(bankValues);
-  if (bank) { f.bank = bank; c.bank = 0.6; }
-  const app = ocrOnly(appValues);
-  if (app) { f.app = app; c.app = 0.7; }
-
-  proposal.warnings = [...EXTRACT_FIELDS.map((k) => `ocr.check.${k}`), "ocr.untrusted.proposals", ...extraWarnings];
-  return proposal;
 }
 function renderProposal(proposal, preserve = false) {
   if (preserve) {
