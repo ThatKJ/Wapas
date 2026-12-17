@@ -626,3 +626,27 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
 - **Scans:** Bandit 0 high/0 medium/5 low; npm audit 0; detect-secrets 35 hits, all false positives.
 - **Alarm emails (later the same night):** `AlarmEmail` takes up to 4 comma-separated addresses, each with its own SNS subscription. Deployed with the 4 team addresses as a deploy parameter only (not in the repo). The change set added the topic, policy and 4 subscriptions and pointed the 4 alarms at it; nothing was replaced. All 4 subscriptions were PendingConfirmation until each person clicks the AWS email. Live API 76/76 afterwards.
 - **Still open:** Lambda quota request (CASE_OPENED, limit 10); store listings (paid developer accounts and multi-day review).
+
+## 17 December 2026 (early morning) · Live AI and account-trust rules (branch `feat/ai-and-trust`)
+
+- **AWS plan finding:** the account is on the AWS Free plan. Bedrock, Comprehend, Translate, Textract and Transcribe return "needs a subscription" / "Operation not allowed"; Rekognition and Polly work. Upgrading the plan is a billing decision for the team, not done.
+- **Screenshot check (AI reads, rules decide):** `POST /v1/analyze/screenshot`.
+  - Amazon Rekognition DetectText turns the image into text; `network_rules` rates it exactly like `/analyze/message`.
+  - Image validated (PNG/JPEG, ≤2 MB, magic bytes) and never stored. OTP/PIN-like numbers are hidden on lines that mention them.
+  - Cyrillic/Greek look-alikes are mapped back to Latin, and wrapped links are re-joined (both found by a real Rekognition run).
+  - Switched by `ReadImageEnabled`, with IAM `rekognition:DetectText` only while on. Caps: 500 a day, 20 per client.
+  - Website: Network → Check → Screenshot, en/hi. Android 0.7.0: "Check a screenshot (AI)" plus a share target for images.
+- **Polly voice on** (`SpeakEnabled=1`): the existing "read aloud" now uses the neural Kajal voice, with the browser voice as fallback.
+- **Bug found by switching AI on:** `_daily_budget` ADDed to a nested `counts.<day>` path, which DynamoDB rejects on a new item, so every Polly/Rekognition call was a 502. It now keeps one flat item per feature per day with a 3-day TTL. Verified against the real table (cap 2 → allow, allow, refuse) and live.
+- **Account trust rules:**
+  - high_risk needs ≥2 reporters whose accounts were ≥24 h old when they reported (`NETWORK_ESTABLISHED_AFTER_HOURS`).
+  - Disputes count once per network and only from established accounts.
+  - Accounts that reported an operator-cleared indicator stop counting for 90 days, and devices are re-rated on sync.
+  - Client-sent `_wapas_source_ip` is dropped.
+  - 56 Network backend tests (11 new).
+- **Gate on `9a1dc0c`** (clean export): `verify:all` exits 0, holdout 27/28 (WH24), signature OK, Network journey 16/16. Red-team 19/19 and extension E2E 20/20 against a local server with the new backend.
+- **Deploys:**
+  - `34415d0`, with SpeakEnabled=1 and ReadImageEnabled=1. The rollback package from before AI is kept.
+  - Live: Rekognition read the test screenshot and the rules rated it high 100/100; Polly returned Kajal audio.
+  - Android 0.7.0 on the emulator against live: the in-app picker works, and so does sharing from Google Photos.
+- **Release:** WAPAS-android-0.7.0.apk (43,060,690 bytes, sha256 `28f2c709…`, same signing key as 0.6.x) added to `apps-2026-12-16` with SHA256SUMS. Website download points at it.
