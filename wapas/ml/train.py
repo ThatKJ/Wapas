@@ -1,18 +1,27 @@
 """Train the W.A.P.A.S. scam-likeness model (logistic regression) and write backend/rules/scam_model.json.
 
-Usage (from wapas/): python3 ml/train.py /path/to/SMSSpamCollection
+Usage (from wapas/):
+  python3 ml/train.py --uci SMSSpamCollection --clove clove.tsv --shield sms_fraud_classification.json
 
-Data:
-- UCI SMS Spam Collection (Almeida & Hidalgo, 2011; CC BY 4.0), downloaded separately, not committed:
-  https://archive.ics.uci.edu/dataset/228/sms+spam+collection
-- ml/india_examples.tsv: Indian scam and genuine messages written by the team (no real people's data).
+Data (downloaded separately, not committed; see ml/README.md):
+- UCI SMS Spam Collection (Almeida & Gomez Hidalgo, 2011; CC BY 4.0).
+- CloveAI/india-spam-sms (MIT): 20,010 Indian SMS, label 1 = scam. Machine-generated: only 63 patterns
+  once names and numbers are removed, so it adds coverage, not independent evidence.
+- haxrits/ScamShield-IN (OpenRAIL): 577 labelled Indian SMS (label legit/fraud); the rest of the file is unrelated.
+- ml/india_examples.tsv: 80 Indian scam and genuine messages written by the team (no real people's data).
 
-Deterministic: fixed seed, stratified split. Metrics are measured on held-out messages the model never saw
-and are written into the model file. Pure Python, no extra libraries.
+Every accuracy figure is measured on messages the scoring model never trained on:
+- Clove: whole patterns are held out (see template()), so test messages are never renamed copies.
+- ScamShield-IN and the team's examples: 5-fold cross-validation.
+- The rule-based check is measured on the same messages, alone and together with the model.
+The shipped model then learns from everything. Deterministic (fixed seed). Pure Python, no extra libraries.
 """
 from __future__ import annotations
 
+import argparse
 import json
+import re
+import zlib
 import math
 import random
 import sys
@@ -22,27 +31,45 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from ml_model import features  # noqa: E402  (same tokeniser as the server)
+import network_rules  # noqa: E402
 
 SEED = 7
-INDIA_WEIGHT = 20       # the Indian examples are few; each counts 20 times (picked from 5/10/20 on one split)
+TEAM_WEIGHT = 5         # the team's 80 examples count 5 times
+SHIELD_WEIGHT = 3       # ScamShield-IN's 577 count 3 times
 MIN_DF = 2
-MAX_FEATURES = 6000
+MAX_FEATURES = 15000
 EPOCHS = 12
 
 
-def load(uci_path: str) -> tuple[list, list]:
-    uci = []
-    for line in Path(uci_path).read_text(encoding="utf-8", errors="replace").splitlines():
-        label, _, text = line.partition("\t")
-        if label in ("ham", "spam") and text:
-            uci.append((1 if label == "spam" else 0, text))
-    india = []
-    for line in (ROOT / "ml" / "india_examples.tsv").read_text(encoding="utf-8").splitlines():
+def _tsv(path: Path, labels: dict) -> list:
+    rows = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if not line or line.startswith("#"):
             continue
         label, _, text = line.partition("\t")
-        india.append((1 if label == "scam" else 0, text))
-    return uci, india
+        if label in labels and text.strip():
+            rows.append((labels[label], " ".join(text.split())))
+    return rows
+
+
+def load(args) -> dict:
+    shield, seen = [], set()
+    for item in json.loads(Path(args.shield).read_text(encoding="utf-8")):
+        text = " ".join(str(item.get("message") or "").split())
+        if item.get("label") in ("legit", "fraud") and text and text not in seen:
+            seen.add(text)
+            shield.append((1 if item["label"] == "fraud" else 0, text))
+    return {"uci": _tsv(Path(args.uci), {"ham": 0, "spam": 1}),
+            "clove": _tsv(Path(args.clove), {"0": 0, "1": 1}),
+            "shield": shield,
+            "team": _tsv(ROOT / "ml" / "india_examples.tsv", {"ham": 0, "scam": 1})}
+
+
+def template(text: str) -> str:
+    """The message pattern: links, numbers and capitalised names (banks, brands, places) removed.
+    Clove's 20,010 messages reduce to 63 such patterns, so they are split by pattern, never by message."""
+    t = re.sub(r"https?://\S+|www\.\S+|\S+\.(?:com|in|co)\b|\S*\d\S*", " ", text)
+    return " ".join(w.lower() for w in re.findall(r"[A-Za-z]+", t) if not w[0].isupper())
 
 
 def split(rows: list, test_share: float) -> tuple[list, list]:
@@ -100,41 +127,85 @@ def evaluate(model: dict, rows: list) -> dict:
             "tp": tp, "fp": fp, "tn": tn, "fn": fn}
 
 
-def india_cross_validation(uci_train: list, india: list, folds: int = 5) -> dict:
-    """Each Indian example is scored by a model that never saw it (5 folds, stratified, fixed seed)."""
-    rng = random.Random(SEED)
-    by = {0: [r for r in india if r[0] == 0], 1: [r for r in india if r[0] == 1]}
-    for g in by.values():
-        rng.shuffle(g)
-    parts = [[r for y in (0, 1) for i, r in enumerate(by[y]) if i % folds == k] for k in range(folds)]
-    total = {"tp": 0, "fp": 0, "tn": 0, "fn": 0}
-    for k in range(folds):
-        train_rows = [(y, t, 1) for y, t in uci_train] + \
-            [(y, t, INDIA_WEIGHT) for j, part in enumerate(parts) if j != k for y, t in part]
-        m = evaluate(fit(train_rows), parts[k])
-        for key in total:
-            total[key] += m[key]
-    tp, fp, tn, fn = total["tp"], total["fp"], total["tn"], total["fn"]
-    return {"messages": len(india), "folds": folds, "accuracy": round((tp + tn) / len(india), 4),
+def _rate(t: dict, n: int) -> dict:
+    tp, fp, tn, fn = t["tp"], t["fp"], t["tn"], t["fn"]
+    return {"messages": n, "accuracy": round((tp + tn) / n, 4),
             "precision": round(tp / (tp + fp), 4) if tp + fp else 0.0, "recall": round(tp / (tp + fn), 4) if tp + fn else 0.0,
-            "false_positive_rate": round(fp / (fp + tn), 4) if fp + tn else 0.0, **total}
+            "false_positive_rate": round(fp / (fp + tn), 4) if fp + tn else 0.0, **t}
+
+
+def _count(rows: list, preds: list) -> dict:
+    t = {"tp": 0, "fp": 0, "tn": 0, "fn": 0}
+    for (y, _), p in zip(rows, preds):
+        t[("t" if bool(p) == bool(y) else "f") + ("p" if p else "n")] += 1
+    return t
+
+
+def _predict(model: dict, text: str) -> bool:
+    return model["bias"] + sum(model["weights"].get(f, 0.0) for f in features(text)) >= 0
+
+
+def cross_validated(fixed: list, rows: list, weight: int, folds: int = 5) -> list:
+    """A prediction for every row from a model that never saw that row."""
+    rng = random.Random(SEED)
+    order = list(range(len(rows)))
+    rng.shuffle(order)
+    preds = [False] * len(rows)
+    for k in range(folds):
+        held = [i for j, i in enumerate(order) if j % folds == k]
+        model = fit(fixed + [(rows[i][0], rows[i][1], weight) for j, i in enumerate(order) if j % folds != k])
+        for i in held:
+            preds[i] = _predict(model, rows[i][1])
+    return preds
+
+
+def rules_flag(text: str) -> bool:
+    """The deterministic rule-based check warns (medium or high)."""
+    weights, signals, critical, _ = network_rules.analyze_message(text)
+    return network_rules.assemble(weights, signals, critical, [])["risk"]["level"] in ("medium", "high")
 
 
 def main() -> None:
-    uci, india = load(sys.argv[1])
-    uci_train, uci_test = split(uci, 0.2)
-    # The shipped model learns from every Indian example; its Indian accuracy comes from cross-validation.
-    model = fit([(y, t, 1) for y, t in uci_train] + [(y, t, INDIA_WEIGHT) for y, t in india])
-    metrics = {"uci_held_out": evaluate(model, uci_test), "india_cross_validated": india_cross_validation(uci_train, india)}
-    note = (f"Accuracy {metrics['uci_held_out']['accuracy']:.1%} on {len(uci_test)} held-out UCI SMS messages and "
-            f"{metrics['india_cross_validated']['accuracy']:.1%} on {len(india)} Indian examples written by the team "
-            "(5-fold cross-validation). A second opinion, not proof.")
-    u, i = metrics["uci_held_out"], metrics["india_cross_validated"]
-    note_hi = (f"{len(uci_test)} अनदेखे UCI SMS संदेशों पर {u['accuracy']:.1%} और टीम के लिखे {len(india)} भारतीय उदाहरणों पर "
-               f"{i['accuracy']:.1%} सटीकता (5-फ़ोल्ड क्रॉस-वैलिडेशन)। दूसरी राय, सबूत नहीं।")
-    out = {"model": "wapas-lr-1", "accuracy_note_hi": note_hi, "kind": "logistic_regression", "trained_on": {
-        "uci_sms_spam_collection": len(uci_train), "india_examples": len(india), "india_weight": INDIA_WEIGHT,
-        "seed": SEED}, "metrics": metrics, "accuracy_note": note, **model}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--uci", required=True)
+    ap.add_argument("--clove", required=True)
+    ap.add_argument("--shield", required=True)
+    d = load(ap.parse_args())
+    uci_train, uci_test = split(d["uci"], 0.2)
+    cl_train = [r for r in d["clove"] if zlib.crc32(template(r[1]).encode()) % 5]
+    cl_test = [r for r in d["clove"] if not zlib.crc32(template(r[1]).encode()) % 5]
+    assert not {template(t) for _, t in cl_train} & {template(t) for _, t in cl_test}
+    base = [(y, t, 1) for y, t in uci_train] + [(y, t, 1) for y, t in cl_train]
+    team_w = [(y, t, TEAM_WEIGHT) for y, t in d["team"]]
+
+    held = fit(base + team_w + [(y, t, SHIELD_WEIGHT) for y, t in d["shield"]])
+    patterns: dict = {}
+    for y, t in cl_test:
+        patterns.setdefault((template(t), y), []).append(t)
+    per_pattern = [sum(_predict(held, t) == bool(y) for t in ts) / len(ts) for (_, y), ts in patterns.items()]
+    metrics = {"uci_held_out": evaluate(held, uci_test),
+               "clove_unseen_patterns": {**evaluate(held, cl_test), "patterns": len(patterns),
+                                         "patterns_total": len({template(t) for _, t in d["clove"]}),
+                                         "per_pattern_accuracy": round(sum(per_pattern) / len(per_pattern), 4)}}
+    for name, rows, fixed, w in (("scamshield_in_cv", d["shield"], base + team_w, SHIELD_WEIGHT),
+                                 ("team_examples_cv", d["team"], base + [(y, t, SHIELD_WEIGHT) for y, t in d["shield"]], TEAM_WEIGHT)):
+        ml = cross_validated(fixed, rows, w)
+        rules = [rules_flag(t) for _, t in rows]
+        metrics[name] = {"model": _rate(_count(rows, ml), len(rows)), "rules": _rate(_count(rows, rules), len(rows)),
+                         "rules_or_model": _rate(_count(rows, [a or b for a, b in zip(ml, rules)]), len(rows))}
+
+    model = fit([(y, t, 1) for y, t in d["uci"]] + [(y, t, 1) for y, t in d["clove"]] + team_w +
+                [(y, t, SHIELD_WEIGHT) for y, t in d["shield"]])
+    s = metrics["scamshield_in_cv"]["model"]
+    note = (f"Accuracy {s['accuracy']:.1%} on {s['messages']} independently labelled Indian SMS it never trained on "
+            "(ScamShield-IN, 5-fold cross-validation). A second opinion, not proof.")
+    note_hi = (f"अलग से लेबल किए गए {s['messages']} भारतीय SMS पर, जिन पर इसे प्रशिक्षित नहीं किया गया, {s['accuracy']:.1%} सटीकता "
+               "(ScamShield-IN, 5-फ़ोल्ड क्रॉस-वैलिडेशन)। दूसरी राय, सबूत नहीं।")
+    out = {"model": "wapas-lr-2", "kind": "logistic_regression", "accuracy_note": note, "accuracy_note_hi": note_hi,
+           "trained_on": {"uci_sms_spam_collection": len(d["uci"]), "clove_india_spam_sms": len(d["clove"]),
+                          "scamshield_in": len(d["shield"]), "team_examples": len(d["team"]),
+                          "weights": {"team": TEAM_WEIGHT, "scamshield_in": SHIELD_WEIGHT}, "seed": SEED},
+           "metrics": metrics, **model}
     path = ROOT / "backend" / "rules" / "scam_model.json"
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print(json.dumps({"features": len(model["weights"]), "bytes": path.stat().st_size, "metrics": metrics}, indent=1))

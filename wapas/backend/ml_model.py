@@ -33,7 +33,7 @@ READABLE = {"__url__": "a link", "__upi__": "a UPI ID", "__phone__": "a phone nu
 
 
 def features(text: str) -> set[str]:
-    """Words and word pairs. Links, UPI IDs, phone numbers, amounts and digits become placeholders."""
+    """Words, word pairs and 4-letter pieces of words. Links, UPI IDs, phone numbers, amounts and digits become placeholders."""
     t = str(text or "")[:5000].translate(_LOOKALIKE)
     t = _URL.sub(" __url__ ", t)
     t = _UPI.sub(" __upi__ ", t)
@@ -41,7 +41,13 @@ def features(text: str) -> set[str]:
     t = _MONEY.sub(" __money__ ", t)
     t = _DIGITS.sub(" __num__ ", t).lower()
     words = _WORD.findall(t)
-    return set(words) | {f"{a} {b}" for a, b in zip(words, words[1:])}
+    out = set(words) | {f"{a} {b}" for a, b in zip(words, words[1:])}
+    # 4-letter pieces of each word, so "verifcation", "kycupdate" or "ur a/c" still match what was learned.
+    for w in set(words):
+        if not w.startswith("__"):
+            p = f"<{w}>"
+            out |= {"#" + p[i:i + 4] for i in range(max(1, len(p) - 3))}
+    return out
 
 
 _cache: tuple[float, dict] | None = None
@@ -61,7 +67,9 @@ def _load() -> dict | None:
         return None
 
 
-def _readable(token: str) -> str:
+def _readable(token: str) -> str | None:
+    if token.startswith("#") or any(len(w) < 2 or w == "__num__" for w in token.split(" ")):
+        return None  # pieces of words, single letters and bare numbers are not readable reasons
     return " ".join(READABLE.get(w, w) for w in token.split(" "))
 
 
@@ -75,8 +83,8 @@ def score(text: str) -> dict[str, Any] | None:
     z = float(model["bias"]) + sum(v for _, v in present)
     p = 1 / (1 + math.exp(-max(-30.0, min(30.0, z))))
     # The words that pushed it towards "scam-like" (only shown when it is scam-like).
-    top = [_readable(w) for w, v in sorted(present, key=lambda x: -x[1])
-           if v > 0.5 and not set(w.split(" ")) <= _FILLER][:5] if p >= 0.5 else []
+    top = [r for r in (_readable(w) for w, v in sorted(present, key=lambda x: -x[1])
+                       if v > 0.3 and not set(w.split(" ")) <= _FILLER) if r][:5] if p >= 0.5 else []
     return {"kind": "ml", "model": model.get("model", "wapas-nb"), "scam_likeness": round(p, 3),
             "label": "scam_like" if p >= 0.5 else "normal_like", "top_words": top,
             "accuracy_note": model.get("accuracy_note", ""), "accuracy_note_hi": model.get("accuracy_note_hi", "")}
