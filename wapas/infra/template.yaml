@@ -30,6 +30,12 @@ Parameters:
     AllowedValues: ['0', '1']
     Description: Set 1 to read the next step aloud with Amazon Polly (Hindi/English)
 
+  ReadImageEnabled:
+    Type: String
+    Default: '0'
+    AllowedValues: ['0', '1']
+    Description: Set 1 to let Amazon Rekognition read the text in a scam screenshot (the rule-based check still decides the risk)
+
   AlarmEmail:
     Type: String
     Default: ''
@@ -39,6 +45,7 @@ Conditions:
   WithCloudFront: !Equals [!Ref IncludeCloudFront, 'true']
   WithUnderstand: !Equals [!Ref UnderstandEnabled, '1']
   WithSpeak: !Equals [!Ref SpeakEnabled, '1']
+  WithReadImage: !Equals [!Ref ReadImageEnabled, '1']
   WithAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
   WithAlarmEmail2: !And [!Condition WithAlarmEmail, !Not [!Equals [!Select [1, !Split [',', !Sub '${AlarmEmail},,,']], '']]]
   WithAlarmEmail3: !And [!Condition WithAlarmEmail, !Not [!Equals [!Select [2, !Split [',', !Sub '${AlarmEmail},,,']], '']]]
@@ -124,6 +131,10 @@ Resources:
           SPEAK_ENABLED: !Ref SpeakEnabled
           SPEAK_DAILY_CAP: '300'
           SPEAK_PER_CLIENT_DAILY_CAP: '8'
+          # Optional Amazon Rekognition text reading for scam screenshots ("AI reads, rules decide").
+          READ_IMAGE_ENABLED: !Ref ReadImageEnabled
+          READ_IMAGE_DAILY_CAP: '500'
+          READ_IMAGE_PER_CLIENT_DAILY_CAP: '20'
           SES_SENDER: !Ref SesSender
           SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
           REMINDER_LAMBDA_ARN: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:wapas-${Stage}'
@@ -141,7 +152,7 @@ Resources:
             - Effect: Allow
               Action: [ses:SendEmail]
               Resource: !Sub 'arn:aws:ses:ap-south-1:${AWS::AccountId}:identity/${SesSender}'
-            # Optional AI. The competition release runs with both flags at 0, so the role gets neither permission.
+            # Optional AI. Each permission exists only while its flag is 1.
             - !If
               - WithUnderstand
               - Effect: Allow
@@ -155,6 +166,12 @@ Resources:
               - WithSpeak
               - Effect: Allow
                 Action: [polly:SynthesizeSpeech]
+                Resource: '*'
+              - !Ref AWS::NoValue
+            - !If
+              - WithReadImage
+              - Effect: Allow
+                Action: [rekognition:DetectText]
                 Resource: '*'
               - !Ref AWS::NoValue
             - Effect: Allow

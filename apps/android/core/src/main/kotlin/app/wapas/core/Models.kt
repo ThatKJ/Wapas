@@ -90,6 +90,13 @@ data class AssessedIndicator(
     @SerialName("report_count") val reportCount: Int = 0,
 )
 
+/** Text that Amazon Rekognition (AI) read from a screenshot. The AI only reads; the rules rate it. */
+@Serializable
+data class ImageRead(val source: String = "", val kind: String = "", val text: String = "", val lines: Int = 0)
+
+@Serializable
+data class ScreenshotCheck(val read: ImageRead = ImageRead(), val assessment: Assessment? = null)
+
 @Serializable
 data class Assessment(
     val engine: String = "deterministic-rules",
@@ -100,6 +107,20 @@ data class Assessment(
     val advice: List<String> = emptyList(),
     @SerialName("advice_hi") val adviceHi: List<String> = emptyList(),
     val disclaimer: String = "",
+    /** Optional second opinion from W.A.P.A.S.'s own trained model. Never changes [risk]. */
+    val ml: MlOpinion? = null,
+)
+
+/** Second opinion from W.A.P.A.S.'s trained text model (machine learning). Shown labelled; the rules decide. */
+@Serializable
+data class MlOpinion(
+    val kind: String = "ml",
+    val model: String = "",
+    @SerialName("scam_likeness") val scamLikeness: Double = 0.0,
+    val label: String = "",
+    @SerialName("top_words") val topWords: List<String> = emptyList(),
+    @SerialName("accuracy_note") val accuracyNote: String = "",
+    @SerialName("accuracy_note_hi") val accuracyNoteHi: String = "",
 )
 
 @Serializable

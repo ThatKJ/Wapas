@@ -37,13 +37,24 @@ ships empty. A URL report also counts against its domain unless the domain is an
 (IPv4 /24, IPv6 /48; stored only as a salted, truncated HMAC on the shared report record). Any number of
 accounts on one network stays suspicious. Known official sites are held at unverified_report for operator
 review. `backend/rules/cleared_indicators.json` lets an operator clear false or test reports; devices get a
-removal on their next sync. This raises the cost of abuse; it does not make it impossible (someone with two
-networks, e.g. Wi-Fi and mobile data, can still reach high_risk). Account age/history weighting and device
-attestation (Play Integrity) are the next steps.
+removal on their next sync.
+
+**Account age and history (17 Dec, later):**
+- high_risk also needs ≥2 reporters whose accounts were over a day old when they reported
+  (`NETWORK_ESTABLISHED_AFTER_HOURS`, default 24). A report stub from a younger account carries
+  `new_account: true`; local reports (no network fingerprint) are not aged, as with networks.
+- Disputes count once per network and only from accounts over a day old, so a scammer's fresh accounts
+  cannot bury a real warning.
+- An account that reported an operator-cleared indicator in the last 90 days stops counting everywhere;
+  devices get the downgrade on their next sync.
+- The server ignores a client-sent `_wapas_source_ip` header; the network comes only from API Gateway.
+
+This raises the cost of abuse; it does not make it impossible. Someone with two networks who prepares
+accounts a day ahead can still reach high_risk. Device attestation (Play Integrity) is the next step.
 
 ## Known limitations (honest)
 - Rate limits are per Lambda execution environment, not global. API Gateway stage throttling is the backstop.
-- Anyone can create accounts, so "independent accounts" resists casual abuse but not a determined Sybil attack.
+- Anyone can create accounts. Network, account-age and history rules resist casual and same-day abuse, not a patient, determined Sybil attack.
 - Domain = host minus `www.` (no public-suffix list), so `a.example.com` and `b.example.com` are different domains.
 - The feed reads the whole `FEED` partition each call. Fine for hackathon scale, not for millions of indicators.
 - DynamoDB TTL deletion is asynchronous; the API filters expired evidence and deletes it lazily on read.

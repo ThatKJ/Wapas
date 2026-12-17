@@ -17,7 +17,12 @@ class MemoryCredentialStore(private var creds: DeviceCredentials? = null) : Cred
 }
 
 /** A message check, labelled with where it ran so the UI can be honest about offline results. */
-data class CheckOutcome(val assessment: Assessment, val offline: Boolean, val offlineReason: String? = null)
+data class CheckOutcome(val assessment: Assessment, val offline: Boolean, val offlineReason: String? = null,
+                        /** Set when the text came from a screenshot read by Amazon Rekognition (AI). */
+                        val aiRead: String? = null)
+
+/** A screenshot check: [check] is null when no text was found; [failed] names why it could not run. */
+data class ScreenshotOutcome(val check: CheckOutcome?, val text: String = "", val failed: String? = null)
 
 /** An indicator lookup; when offline, [status] comes from the local feed cache (or `unknown`). */
 data class LookupOutcome(val status: IndicatorStatus, val offline: Boolean, val cacheGeneratedAt: String? = null)
@@ -114,6 +119,14 @@ class WapasRepository(
             is ApiResult.Err -> CheckOutcome(LocalRules.analyze(text, feedIndex()::match), true, r.message)
         }
     }
+
+    suspend fun checkScreenshot(bytes: ByteArray, mimeType: String): ScreenshotOutcome =
+        when (val r = api.analyzeScreenshot(bytes, mimeType)) {
+            is ApiResult.Ok -> ScreenshotOutcome(
+                r.value.assessment?.let { CheckOutcome(it, offline = false, aiRead = r.value.read.text) }, r.value.read.text)
+            is ApiResult.Err -> ScreenshotOutcome(null, failed = if (r.httpStatus == 429) "limit" else "unavailable")
+            is ApiResult.Offline -> ScreenshotOutcome(null, failed = "offline")
+        }
 
     suspend fun lookup(type: String, rawValue: String): LookupOutcome {
         val value = Normalize.indicator(type, rawValue) ?: rawValue.trim()

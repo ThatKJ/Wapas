@@ -626,3 +626,62 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
 - **Scans:** Bandit 0 high/0 medium/5 low; npm audit 0; detect-secrets 35 hits, all false positives.
 - **Alarm emails (later the same night):** `AlarmEmail` takes up to 4 comma-separated addresses, each with its own SNS subscription. Deployed with the 4 team addresses as a deploy parameter only (not in the repo). The change set added the topic, policy and 4 subscriptions and pointed the 4 alarms at it; nothing was replaced. All 4 subscriptions were PendingConfirmation until each person clicks the AWS email. Live API 76/76 afterwards.
 - **Still open:** Lambda quota request (CASE_OPENED, limit 10); store listings (paid developer accounts and multi-day review).
+
+## 17 December 2026 (early morning) · Live AI and account-trust rules (branch `feat/ai-and-trust`)
+
+- **AWS plan finding:** the account is on the AWS Free plan. Bedrock, Comprehend, Translate, Textract and Transcribe return "needs a subscription" / "Operation not allowed"; Rekognition and Polly work. Upgrading the plan is a billing decision for the team, not done.
+- **Screenshot check (AI reads, rules decide):** `POST /v1/analyze/screenshot`.
+  - Amazon Rekognition DetectText turns the image into text; `network_rules` rates it exactly like `/analyze/message`.
+  - Image validated (PNG/JPEG, ≤2 MB, magic bytes) and never stored. OTP/PIN-like numbers are hidden on lines that mention them.
+  - Cyrillic/Greek look-alikes are mapped back to Latin, and wrapped links are re-joined (both found by a real Rekognition run).
+  - Switched by `ReadImageEnabled`, with IAM `rekognition:DetectText` only while on. Caps: 500 a day, 20 per client.
+  - Website: Network → Check → Screenshot, en/hi. Android 0.7.0: "Check a screenshot (AI)" plus a share target for images.
+- **Polly voice on** (`SpeakEnabled=1`): the existing "read aloud" now uses the neural Kajal voice, with the browser voice as fallback.
+- **Bug found by switching AI on:** `_daily_budget` ADDed to a nested `counts.<day>` path, which DynamoDB rejects on a new item, so every Polly/Rekognition call was a 502. It now keeps one flat item per feature per day with a 3-day TTL. Verified against the real table (cap 2 → allow, allow, refuse) and live.
+- **Account trust rules:**
+  - high_risk needs ≥2 reporters whose accounts were ≥24 h old when they reported (`NETWORK_ESTABLISHED_AFTER_HOURS`).
+  - Disputes count once per network and only from established accounts.
+  - Accounts that reported an operator-cleared indicator stop counting for 90 days, and devices are re-rated on sync.
+  - Client-sent `_wapas_source_ip` is dropped.
+  - 56 Network backend tests (11 new).
+- **Gate on `9a1dc0c`** (clean export): `verify:all` exits 0, holdout 27/28 (WH24), signature OK, Network journey 16/16. Red-team 19/19 and extension E2E 20/20 against a local server with the new backend.
+- **Deploys:**
+  - `34415d0`, with SpeakEnabled=1 and ReadImageEnabled=1. The rollback package from before AI is kept.
+  - Live: Rekognition read the test screenshot and the rules rated it high 100/100; Polly returned Kajal audio.
+  - Android 0.7.0 on the emulator against live: the in-app picker works, and so does sharing from Google Photos.
+- **Release:** WAPAS-android-0.7.0.apk (43,060,690 bytes, sha256 `28f2c709…`, same signing key as 0.6.x) added to `apps-2026-12-16` with SHA256SUMS. Website download points at it.
+
+## 17 December 2026 (morning) · Our own trained scam model (second opinion)
+
+- `wapas/ml/train.py`: logistic regression (SGD, fixed seed) on word and word-pair presence. Links, UPI IDs, phone numbers, amounts and digits become placeholders, so no digits are ever features.
+- Data:
+  - The UCI SMS Spam Collection (CC BY 4.0): 4,460 messages to train on, 1,114 held out. Downloaded, not committed.
+  - 80 Indian examples written by the team (`ml/india_examples.tsv`), weighted 20×.
+- Naive Bayes was tried first and rejected: 11% of genuine messages wrongly flagged.
+- Measured:
+  - UCI held out: accuracy 99.0%, precision 96.0%, recall 96.6%, false-positive rate 0.6%.
+  - Indian, 5-fold cross-validation: 75.0%.
+  - The Indian weight was picked from 5/10/20 on one split, so 75% is rough.
+- `backend/ml_model.py` (pure Python, <5 ms) adds `ml` to `/v1/analyze/message` and `/v1/analyze/screenshot`.
+  - Tests prove the rule-based output is byte-identical with and without it, and that a missing or broken model is ignored.
+  - 61 Network backend tests pass.
+- Website: a labelled "Machine learning (AI)" second-opinion card with the accuracy note, in English and Hindi. Android ignores the new field (`ignoreUnknownKeys`).
+
+## 17 December 2026 (late morning) · Scam model retrained on Indian SMS
+
+- **New data:**
+  - CloveAI/india-spam-sms (MIT, 20,010 messages). It is machine-generated: only 63 patterns once names and numbers are removed.
+  - The 577 labelled rows of haxrits/ScamShield-IN (OpenRAIL).
+- **Features:** 4-letter pieces of words, for SMS spellings. 15,000 weights, 254 KB, about 0.1 ms per check.
+- **Label fix:** UCI's "spam" includes ordinary marketing, which made recharge offers look like scams. The Indian data treats scams as fraud, so recharge offers now score normal.
+- **Measured** (never-seen messages; `ml/README.md`):
+
+  | Test set | Before | After |
+  |---|---|---|
+  | ScamShield-IN, 5-fold | about 67% | 85.8% |
+  | Team examples, 5-fold | 75% | 85.0% (91.3% with the rules) |
+  | Clove, 15 of 63 patterns held out | — | 92.9% per message |
+  | UCI held out | — | 99.0% |
+
+- **Not reached: 95% on independent Indian data.** A random or template split of Clove gave 99.8%, but that was renamed copies of training messages, so it was rejected as misleading. ScamShield-IN's labels are noisy.
+- **Next:** consented, operator-confirmed Network reports as training data.

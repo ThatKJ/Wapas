@@ -62,13 +62,21 @@ def report(tok: str, ind: dict, category: str = "phishing", platform: str = "and
                 token=tok, ip=ip)
 
 
+DAY = 24 * 3600
+
+
 class Base(unittest.TestCase):
     def setUp(self) -> None:
         self.clock = Clock()
         network.now = self.clock
         network.reset()
+        # Most tests are about thresholds, not account age: treat every account as established.
+        # The account-age tests below set the production value back.
+        self._established = network.ESTABLISHED_AFTER
+        network.ESTABLISHED_AFTER = 0
 
     def tearDown(self) -> None:
+        network.ESTABLISHED_AFTER = self._established
         network.reset()
 
 
@@ -235,6 +243,79 @@ class ReputationTests(Base):
         report(other["device_token"], {"type": "phone", "value": "+12025550188"}, ip="198.18.40.7")
         st = self.status("phone", "+12025550188")
         self.assertEqual((st["status"], st["reporter_networks"]), ("high_risk", 2))
+
+    def test_new_accounts_never_reach_high_risk(self) -> None:
+        network.ESTABLISHED_AFTER = DAY
+        fresh = [account() for _ in range(4)]
+        for i, acc in enumerate(fresh):
+            report(acc["device_token"], {"type": "phone", "value": "+12025550155"}, ip=f"198.18.{60 + i}.1")
+        st = self.status("phone", "+12025550155")
+        self.assertEqual((st["status"], st["reporter_networks"], st["established_reporters"]), ("suspicious", 4, 0))
+        self.assertIn("most are new", st["explanation"])
+        # The same people, once their accounts are over a day old, can raise it
+        aged = [account() for _ in range(2)]
+        self.clock.t += DAY + 60
+        for i, acc in enumerate(aged):
+            report(acc["device_token"], {"type": "phone", "value": "+12025550155"}, ip=f"198.18.{70 + i}.1")
+        st = self.status("phone", "+12025550155")
+        self.assertEqual((st["status"], st["established_reporters"]), ("high_risk", 2))
+
+    def test_new_accounts_cannot_bury_a_warning(self) -> None:
+        network.ESTABLISHED_AFTER = DAY
+        reporters = [account() for _ in range(3)]
+        self.clock.t += DAY + 60
+        for i, acc in enumerate(reporters):
+            report(acc["device_token"], {"type": "phone", "value": "+12025550144"}, ip=f"198.18.{80 + i}.1")
+        self.assertEqual(self.status("phone", "+12025550144")["status"], "high_risk")
+        for i, acc in enumerate([account() for _ in range(5)]):  # a scammer's fresh accounts say "not a scam"
+            report(acc["device_token"], {"type": "phone", "value": "+12025550144"}, category="not_scam",
+                   ip=f"198.18.{90 + i}.1")
+        self.assertEqual(self.status("phone", "+12025550144")["status"], "high_risk")
+        old = [account() for _ in range(3)]
+        self.clock.t += DAY + 60
+        for acc in old:  # three old accounts on ONE network count as one dispute
+            report(acc["device_token"], {"type": "phone", "value": "+12025550144"}, category="not_scam",
+                   ip="198.18.99.1")
+        st = self.status("phone", "+12025550144")
+        self.assertEqual(st["status"], "suspicious")  # 3 reporters - 1 dispute
+        self.assertIn("8 account(s) disputed it", st["explanation"])
+
+    def test_false_reporter_stops_counting(self) -> None:
+        orig = network.CLEARED_FILE
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "cleared.json"
+            path.write_text(json.dumps({"indicators": []}))
+            network.CLEARED_FILE = path
+            try:
+                liar, a, b, reader = account(), account(), account(), account()
+                report(liar["device_token"], {"type": "phone", "value": "+12025550133"})  # later found false
+                for acc in (liar, a, b):
+                    report(acc["device_token"], {"type": "upi", "value": "prize.claim@okfake"}, category="payment_fraud")
+                first = call("GET", "/v1/intel/feed", token=reader["device_token"])[1]
+                self.assertIn(("prize.claim@okfake", "high_risk"), {(e["value"], e["status"]) for e in first["indicators"]})
+                self.clock.t += 400
+                path.write_text(json.dumps({"indicators": [{"type": "phone", "value": "+12025550133"}]}))
+                os.utime(path, (self.clock.t, self.clock.t))
+                st = self.status("upi", "prize.claim@okfake")
+                self.assertEqual((st["status"], st["independent_reporters"]), ("suspicious", 2))
+                self.assertIn("1 report(s) from accounts with an earlier false report were not counted", st["explanation"])
+                self.clock.t += 5
+                nxt = call("GET", "/v1/intel/feed", token=reader["device_token"], query={"since": first["cursor"]})[1]
+                self.assertIn(("prize.claim@okfake", "suspicious"),
+                              {(e["value"], e["status"]) for e in nxt["indicators"]})  # devices downgrade it
+            finally:
+                network.CLEARED_FILE = orig
+
+    def test_client_cannot_forge_its_network(self) -> None:
+        a = account()
+        event = {"httpMethod": "POST", "path": "/v1/reports",
+                 "headers": {"content-type": "application/json", "authorization": f"Bearer {a['device_token']}",
+                             "_wapas_source_ip": "198.18.200.1"},
+                 "body": json.dumps({"indicator": {"type": "phone", "value": "+12025550122"}, "category": "phishing",
+                                     "source_platform": "web"}), "requestContext": {}}
+        self.assertEqual(app.handle_event(event)["statusCode"], 201)
+        stub = network.store().query(network._ikey("phone", "+12025550122"), "RPT#")[0]
+        self.assertNotIn("origin", stub)
 
     def test_network_fingerprint_is_never_returned(self) -> None:
         a = account()
@@ -647,6 +728,154 @@ class ParityTests(unittest.TestCase):
             py_rules = [r for r in py["rules"] if r not in ("link_userinfo", "link_non_ascii")]
             self.assertEqual(sorted(py_rules), sorted(rule_ids), text)
 
+
+
+class ScreenshotTests(Base):
+    """POST /v1/analyze/screenshot: Amazon Rekognition (faked here) reads, the rules decide."""
+    JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+    def setUp(self) -> None:
+        super().setUp()
+        import read_image
+        self.ri = read_image
+        self._detect, self._env = read_image._detect, os.environ.get("READ_IMAGE_ENABLED")
+        self.sent: list[bytes] = []
+
+        def fake(data: bytes, *, region: str) -> list[dict]:
+            self.sent.append(data)
+            line = lambda text, top: {"Type": "LINE", "DetectedText": text,  # noqa: E731
+                                      "Geometry": {"BoundingBox": {"Top": top, "Left": 0.05}}}
+            return [line("Share the OTP 482913 to stop it. Update KYC: http://sbi-kyc-update.example/login", 0.30),
+                    line("Dear customer, your SBI account will be blocked today.", 0.10),
+                    {"Type": "WORD", "DetectedText": "Dear", "Geometry": {"BoundingBox": {"Top": 0.1, "Left": 0.0}}}]
+        read_image._detect = fake
+        os.environ["READ_IMAGE_ENABLED"] = "1"
+
+    def tearDown(self) -> None:
+        self.ri._detect = self._detect
+        if self._env is None:
+            os.environ.pop("READ_IMAGE_ENABLED", None)
+        else:
+            os.environ["READ_IMAGE_ENABLED"] = self._env
+        super().tearDown()
+
+    def shot(self, data: bytes | None = None, mime: str = "image/jpeg") -> tuple[int, dict]:
+        return call("POST", "/v1/analyze/screenshot",
+                    {"image": base64.b64encode(data if data is not None else self.JPEG).decode(), "mime_type": mime})
+
+    def test_ai_reads_rules_decide(self) -> None:
+        s, out = self.shot()
+        self.assertEqual(s, 200, out)
+        self.assertEqual((out["read"]["source"], out["read"]["kind"], out["read"]["lines"]), ("rekognition", "ai", 2))
+        self.assertTrue(out["read"]["text"].startswith("Dear customer"))  # reading order: top line first
+        self.assertNotIn("482913", json.dumps(out))  # the OTP never comes back
+        a = out["assessment"]
+        self.assertEqual((a["engine"], a["risk"]["level"]), (network_rules.ENGINE, "high"))
+        self.assertIn("domain", {i["type"] for i in a["indicators"]})
+
+    def test_same_result_as_pasting_the_text(self) -> None:
+        _, out = self.shot()
+        text = "Dear customer, your SBI account will be blocked today.\nShare the OTP 482913 to stop it. " \
+               "Update KYC: http://sbi-kyc-update.example/login"
+        _, pasted = call("POST", "/v1/analyze/message", {"text": text})
+        self.assertEqual(out["assessment"]["risk"], pasted["risk"])
+
+    def test_nothing_is_stored(self) -> None:
+        before = len(network.store().items)
+        self.shot()
+        self.assertEqual(len(network.store().items), before)
+
+    def test_bad_images_are_refused_before_aws(self) -> None:
+        self.assertEqual(self.shot(PNG, "image/jpeg")[0], 415)
+        self.assertEqual(self.shot(self.JPEG, "image/gif")[0], 415)
+        self.assertEqual(call("POST", "/v1/analyze/screenshot", {"image": "%%%", "mime_type": "image/png"})[0], 400)
+        self.assertEqual(self.shot(b"\xff\xd8\xff" + b"0" * (2 * 1024 * 1024 + 10))[0], 413)
+        self.assertEqual(self.sent, [])
+
+    def test_off_or_failing_falls_back_to_paste(self) -> None:
+        os.environ["READ_IMAGE_ENABLED"] = "0"
+        s, out = self.shot()
+        self.assertEqual((s, out["error"]["code"]), (503, "unavailable"))
+        os.environ["READ_IMAGE_ENABLED"] = "1"
+
+        def boom(data: bytes, *, region: str) -> list[dict]:
+            raise RuntimeError("throttled")
+        self.ri._detect = boom
+        s, out = self.shot()
+        self.assertEqual((s, out["error"]["code"]), (503, "unavailable"))
+        self.assertEqual(call("GET", "/health")[1]["read_image"], True)
+
+    def test_lookalike_letters_and_wrapped_links(self) -> None:
+        line = lambda text, top: {"Type": "LINE", "DetectedText": text,  # noqa: E731
+                                  "Geometry": {"BoundingBox": {"Top": top, "Left": 0.0}}}
+        self.ri._detect = lambda data, region: [
+            line("Update now: http://sbi-yono-", 0.1), line("kyc.example/update today", 0.2),
+            line("Share the \u041e\u0422\u0420 482913 to stop the block", 0.3)]  # Cyrillic "OTP"
+        s, out = self.shot()
+        self.assertEqual(s, 200)
+        self.assertIn("http://sbi-yono-kyc.example/update\ntoday", out["read"]["text"])
+        self.assertIn("Share the OTP ****** to stop", out["read"]["text"])
+        self.assertIn("sbi-yono-kyc.example", {i["value"] for i in out["assessment"]["indicators"]})
+
+    def test_blank_screenshot(self) -> None:
+        self.ri._detect = lambda data, region: []
+        s, out = self.shot()
+        self.assertEqual((s, out["assessment"], out["read"]["lines"]), (200, None, 0))
+
+
+class ModelTests(Base):
+    """Our trained model: a second opinion next to the rules, never instead of them."""
+    SCAM = "Dear customer your SBI account will be blocked today. Update KYC at http://sbi-kyc.example and share OTP"
+    LEGIT = "482913 is your OTP for a payment of Rs 2,450 at Amazon. Do not share this OTP with anyone."
+
+    def test_second_opinion_is_added_and_labelled(self) -> None:
+        _, scam = call("POST", "/v1/analyze/message", {"text": self.SCAM})
+        _, legit = call("POST", "/v1/analyze/message", {"text": "Hi beta, dinner at 8 tonight? Papa is bringing sweets"})
+        self.assertEqual((scam["ml"]["kind"], scam["ml"]["label"]), ("ml", "scam_like"))
+        self.assertGreater(scam["ml"]["scam_likeness"], 0.8)
+        self.assertEqual(legit["ml"]["label"], "normal_like")
+        self.assertIn("accuracy", scam["ml"]["accuracy_note"].lower())
+
+    def test_rules_are_unchanged_by_the_model(self) -> None:
+        for text in (self.SCAM, self.LEGIT, "Call me when you are free"):
+            _, out = call("POST", "/v1/analyze/message", {"text": text})
+            weights, signals, critical, inds = network_rules.analyze_message(text)
+            plain = network_rules.assemble(weights, signals, critical, network._with_status(inds))
+            self.assertEqual({k: v for k, v in out.items() if k != "ml"}, plain)
+
+    def test_no_digits_ever_shown(self) -> None:
+        _, out = call("POST", "/v1/analyze/message", {"text": self.LEGIT})
+        self.assertNotRegex(json.dumps(out["ml"]["top_words"]), r"\d")
+        _, scam = call("POST", "/v1/analyze/message", {"text": self.SCAM + " 482913"})
+        self.assertNotIn("482913", json.dumps(scam["ml"]))
+        self.assertTrue(scam["ml"]["top_words"])
+
+    def test_missing_or_broken_model_is_ignored(self) -> None:
+        import ml_model
+        orig = ml_model.MODEL_FILE
+        try:
+            for content in (None, "{not json", json.dumps({"weights": "x"})):
+                with tempfile.TemporaryDirectory() as d:
+                    ml_model.MODEL_FILE = Path(d) / "m.json"
+                    if content is not None:
+                        ml_model.MODEL_FILE.write_text(content)
+                    ml_model._cache = None
+                    s, out = call("POST", "/v1/analyze/message", {"text": self.SCAM})
+                    self.assertEqual(s, 200)
+                    self.assertNotIn("ml", out)
+                    self.assertEqual(out["risk"]["level"], "high")
+        finally:
+            ml_model.MODEL_FILE = orig
+            ml_model._cache = None
+
+    def test_fast_enough(self) -> None:
+        import time
+        import ml_model
+        ml_model.score(self.SCAM)
+        t = time.perf_counter()
+        for _ in range(200):
+            ml_model.score(self.SCAM)
+        self.assertLess((time.perf_counter() - t) / 200, 0.005)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

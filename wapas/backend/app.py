@@ -360,6 +360,52 @@ def _optional_feature_budget(name: str, cap: int, client_cap: int,
     return _daily_budget(name, cap)
 
 
+def _net_error(status: int, code: str, message: str) -> tuple[int, dict]:
+    return status, {"error": {"code": code, "message": message}}
+
+
+def _analyze_screenshot(body: dict, headers: dict[str, str]) -> tuple[int, dict]:
+    """POST /v1/analyze/screenshot: Amazon Rekognition reads the text, the rule-based check rates it.
+
+    The image is never stored. The AI only produces text; the warning level is deterministic.
+    """
+    import network
+    import network_rules as rules
+    import read_image
+
+    if not read_image.enabled():
+        return _net_error(503, "unavailable", "Screenshot reading is switched off. Paste the text instead.")
+    mime, raw = body.get("mime_type"), body.get("image")
+    if mime not in read_image.MAGIC or not isinstance(raw, str):
+        return _net_error(415, "unsupported_media_type", "send a PNG or JPEG image as base64 in 'image'")
+    if len(raw) > read_image.MAX_BYTES * 4 // 3 + 8:
+        return _net_error(413, "payload_too_large", "the image must be 2 MB or smaller")
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError):
+        return _net_error(400, "bad_request", "image is not valid base64")
+    if not data.startswith(read_image.MAGIC[mime]):
+        return _net_error(415, "unsupported_media_type", "file content does not match its declared image type")
+    try:
+        network._limit("analyze", str(headers.get("_wapas_source_ip") or "local"))
+    except network.NetError as exc:
+        return _net_error(exc.status, exc.code, exc.message)
+    if not _optional_feature_budget("read_image", int(os.environ.get("READ_IMAGE_DAILY_CAP", "500")),
+                                    int(os.environ.get("READ_IMAGE_PER_CLIENT_DAILY_CAP", "20")), headers):
+        return _net_error(429, "rate_limited", "Today's screenshot limit is used up. Paste the text instead.")
+    read = read_image.read_text(data)
+    if read["source"] != "rekognition":
+        return _net_error(503, "unavailable", "The screenshot could not be read. Paste the text instead.")
+    text = read["text"]
+    info = {"source": "rekognition", "service": "Amazon Rekognition", "kind": "ai",
+            "text": read_image.hide_secrets(text), "lines": read["lines"]}
+    if not text.strip():
+        return 200, {"read": info, "assessment": None}
+    weights, signals, critical, indicators = rules.analyze_message(text[:rules.MAX_TEXT])
+    return 200, {"read": info, "assessment": network.with_ml(
+        rules.assemble(weights, signals, critical, network._with_status(indicators)), text[:rules.MAX_TEXT])}
+
+
 def _understand_budget(headers: dict[str, str] | None = None) -> bool:
     return _optional_feature_budget(
         "understand", int(os.environ.get("UNDERSTAND_DAILY_CAP", "300")),
@@ -374,12 +420,14 @@ def _daily_budget(name: str, cap: int) -> bool:
     table = _dynamo()
     if table is not None:
         try:
+            # One flat item per feature per day. (A nested "counts.<day>" path cannot be ADDed to an
+            # item that does not exist yet, which failed on the first use of each counter.)
             table.update_item(
-                Key={"case_id": key},
-                UpdateExpression="ADD #field.#day :one",
-                ConditionExpression="attribute_not_exists(#field.#day) OR #field.#day < :cap",
-                ExpressionAttributeNames={"#field": "counts", "#day": day},
-                ExpressionAttributeValues={":one": 1, ":cap": cap},
+                Key={"case_id": f"{key}#{day}"},
+                UpdateExpression="SET #exp = :exp ADD #n :one",
+                ConditionExpression="attribute_not_exists(#n) OR #n < :cap",
+                ExpressionAttributeNames={"#n": "count", "#exp": "expires_at"},
+                ExpressionAttributeValues={":one": 1, ":cap": cap, ":exp": int(time.time()) + 3 * 86400},
             )
             return True
         except Exception as exc:  # botocore ClientError in Lambda
@@ -441,16 +489,19 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
     if not isinstance(body, dict):
         raise ApiError(400, "body must be a JSON object")
     path = path.rstrip("/") or "/"
+    if path == "/v1/analyze/screenshot" and method == "POST":
+        return _analyze_screenshot(body, headers)
     if path == "/v1" or path.startswith("/v1/"):
         import network
 
         return network.handle(method, path, body, headers, query)
     if path == "/health" and method == "GET":
+        import read_image
         import speak
         import understand
 
         return 200, {"ok": True, "engine": engine.ENGINE_VERSION, "packs": engine.PACKS["version"],
-                     "understand": understand.enabled(), "speak": speak.enabled()}
+                     "understand": understand.enabled(), "speak": speak.enabled(), "read_image": read_image.enabled()}
     if path == "/rules/packs" and method == "GET":
         return 200, engine.PACKS
     if path == "/intake" and method == "POST":
@@ -799,6 +850,7 @@ def request_guard(method: str, headers: dict[str, str], raw: str, path: str = ""
 def handle_event(event: dict) -> dict:
     """API Gateway proxy handler for both the public app and the JSON API."""
     headers = {k.lower(): str(v) for k, v in (event.get("headers") or {}).items()}
+    headers.pop("_wapas_source_ip", None)  # internal key: never accepted from the client
     source_ip = ((event.get("requestContext") or {}).get("identity") or {}).get("sourceIp")
     if isinstance(source_ip, str) and source_ip:
         # This internal key is overwritten from API Gateway, never trusted from
@@ -886,7 +938,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(400, "body must be a JSON object")
             query = {k: v for k, v in parse_qs(parsed.query).items()}
             status, payload = route(self.command, parsed.path, body,
-                                    {k.lower(): v for k, v in self.headers.items()}, query)
+                                    {k.lower(): v for k, v in self.headers.items()
+                                     if k.lower() != "_wapas_source_ip"}, query)
         except ApiError as exc:
             status, payload = exc.status, {"error": exc.message}
         except (KeyError, TypeError, ValueError, AttributeError, json.JSONDecodeError):

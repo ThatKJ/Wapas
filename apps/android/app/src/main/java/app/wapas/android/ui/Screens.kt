@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import app.wapas.android.R
 import app.wapas.android.platform.Graph
 import app.wapas.core.Indicator
+import app.wapas.core.MlOpinion
 import app.wapas.core.IndicatorType
 import app.wapas.core.LocalRules
 import app.wapas.core.Status
@@ -205,6 +206,20 @@ fun CheckScreen(vm: MainViewModel, actions: PlatformActions) {
                 busy = vm.checking, modifier = Modifier.weight(1f))
             SecondaryButton(stringResource(R.string.clear), vm::clearMessage, modifier = Modifier.weight(1f))
         }
+        val pickShot = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { vm.checkScreenshot(it) }
+        val openShot = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { vm.checkScreenshot(it) }
+        SecondaryButton(stringResource(R.string.check_screenshot), {
+            try {
+                pickShot.launch(androidx.activity.result.PickVisualMediaRequest(
+                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            } catch (_: Exception) {
+                openShot.launch(arrayOf("image/png", "image/jpeg", "image/webp"))
+            }
+        }, enabled = !vm.checking)
+        Fine(stringResource(R.string.ai_read_limits))
+        vm.screenshotError?.let { CheckLine(false, it) }
         if (vm.checking) {
             ScanningBar(LocalAccent.current.main)
             Fine(stringResource(R.string.scanning))
@@ -215,6 +230,29 @@ fun CheckScreen(vm: MainViewModel, actions: PlatformActions) {
     key(out) { CheckResults(vm, actions, out) }
 }
 
+private val ML_WORDS_HI = mapOf("a link" to "लिंक", "a UPI ID" to "UPI ID", "a phone number" to "फ़ोन नंबर",
+    "an amount of money" to "रकम", "a number" to "नंबर")
+
+/** Our trained model's second opinion: labelled machine learning, never the warning level. */
+@Composable
+private fun MlCard(ml: MlOpinion, hi: Boolean) {
+    val p = LocalPalette.current
+    val pct = (ml.scamLikeness * 100).let { kotlin.math.round(it).toInt() }.coerceIn(0, 100)
+    val scam = ml.label == "scam_like"
+    val words = ml.topWords.map { w -> if (hi) ML_WORDS_HI.entries.fold(w) { acc, (en, h) -> acc.replace(en, h) } else w }
+    val note = (if (hi) ml.accuracyNoteHi else ml.accuracyNote).takeIf { it.isNotBlank() }
+    SectionCard(header = stringResource(R.string.ml_title),
+        footer = stringResource(R.string.ml_note) + (note?.let { " $it" } ?: ""), modifier = Modifier.appear(5)) {
+        Text(stringResource(R.string.ml_tag), style = MaterialTheme.typography.labelMedium, color = p.brand, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(if (scam) R.string.ml_scam else R.string.ml_normal, pct),
+            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(p.fill)) {
+            Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(if (scam) p.warn else p.ok))
+        }
+        if (words.isNotEmpty()) Fine(stringResource(R.string.ml_words, words.joinToString(", ") { "“$it”" }))
+    }
+}
+
 @Composable
 private fun CheckResults(vm: MainViewModel, actions: PlatformActions, out: CheckOutcome) {
     val p = LocalPalette.current
@@ -222,6 +260,13 @@ private fun CheckResults(vm: MainViewModel, actions: PlatformActions, out: Check
     val hi = vm.isHindi()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { if (a.risk.level == "high") haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+
+    out.aiRead?.let { read ->
+        SectionCard(header = stringResource(R.string.ai_read_title), footer = stringResource(R.string.ai_read_note),
+            modifier = Modifier.appear(2)) {
+            Text(read, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 
     val style = LevelStyles[a.risk.level] ?: LevelStyles.getValue("low")
     SectionCard(modifier = Modifier.appear(2), glow = style.fg) {
@@ -266,6 +311,8 @@ private fun CheckResults(vm: MainViewModel, actions: PlatformActions, out: Check
             }
         }
     }
+
+    a.ml?.let { MlCard(it, hi) }
 
     val advice = if (hi && a.adviceHi.isNotEmpty()) a.adviceHi else a.advice
     if (advice.isNotEmpty()) {

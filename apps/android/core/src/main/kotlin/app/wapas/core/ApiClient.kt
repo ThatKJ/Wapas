@@ -65,6 +65,15 @@ class ApiClient(
         return post("/v1/analyze/message", body, Assessment.serializer(), auth = false)
     }
 
+    /** AI reads, rules decide: the server reads the screenshot's text with Amazon Rekognition and never stores it. */
+    suspend fun analyzeScreenshot(bytes: ByteArray, mimeType: String): ApiResult<ScreenshotCheck> {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("image", kotlinx.serialization.json.JsonPrimitive(java.util.Base64.getEncoder().encodeToString(bytes)))
+            put("mime_type", kotlinx.serialization.json.JsonPrimitive(mimeType))
+        }.toString()
+        return post("/v1/analyze/screenshot", body, ScreenshotCheck.serializer(), auth = false)
+    }
+
     suspend fun lookup(type: String, value: String): ApiResult<IndicatorStatus> {
         val u = base.newBuilder().addPathSegments("v1/indicators/lookup")
             .addQueryParameter("type", type).addQueryParameter("value", value).build()

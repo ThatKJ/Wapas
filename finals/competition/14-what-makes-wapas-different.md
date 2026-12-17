@@ -12,6 +12,14 @@ Every claim here points to code or a test in this repository. Numbers marked **c
    - The field we surveyed (31 public Round 1 repos, see `FINALS_PLAYBOOK.md` §3) does one side or the other.
 2. **AI reads, rules decide.**
    - No model decides a right, a deadline or a risk level. The recovery engine and the Network risk rules are deterministic and labelled "Rule-based · not AI" on screen.
+   - **Live AI, since 17 Dec:**
+     - **Amazon Rekognition reads scam screenshots** on the website (Network → Check → Screenshot) and in Android 0.7.1 ("Check a screenshot (AI)", or share a screenshot from WhatsApp or Gallery). The AI only turns the picture into text. The same rules then rate it, so a screenshot and pasted text get the same result. The picture is never stored, and OTP-like numbers are hidden in what comes back.
+     - **Amazon Polly reads the next step aloud** in a neural Hindi/English voice ("Kajal"). The browser's own voice is the fallback.
+     - **Our own trained model** gives a second opinion on every message and screenshot check: "94% scam-like", plus the words that pushed it. It is logistic regression trained by us on 26,000 SMS, including Indian data: the CloveAI India SMS set, ScamShield-IN, and 80 examples we wrote. On 577 independently labelled Indian SMS it never trained on, it scores 85.8%. Together with our rules it scores 91.3% on our own Indian examples. It understands Hinglish and SMS spelling ("Ur a/c will b blokd 2day"), runs in our Lambda in 0.1 ms, and uses no paid AI service. It is a second opinion only: the rules set the warning, and a test proves the model never changes them. `wapas/ml/README.md` has every figure and its limits.
+     - All of these are labelled as AI or machine learning on screen, capped per day where AWS is called, and fall back safely if anything fails.
+     - Tested live: a WhatsApp-style KYC scam screenshot came back High 100/100 (urgency, look-alike bank link, OTP request).
+     - Two things the tests caught and we fixed: the AI read "OTP" with look-alike Russian letters (ОТР), and links that wrapped onto a second line were split in half.
+   - Honest limits: Rekognition reads Latin script (English, Hinglish, numbers, links), not Devanagari, and about 100 words per image. Bedrock (Amazon Nova) code exists for reading the free-text story, but this AWS account is on the Free plan, which blocks Bedrock, so it is off.
    - The recovery engine exists twice, in TypeScript (browser) and Python (server), and both are checked against the same cases plus a frozen holdout set.
 3. **Protection runs on the device, not in our cloud.**
    - Chrome redirects a reported site to the warning page *before the request is sent*, using `declarativeNetRequest` rules built from the cached feed.
@@ -24,7 +32,11 @@ Every claim here points to code or a test in this repository. Numbers marked **c
    - **One person can't fake a crowd (live since 17 Dec).** *High risk* also needs reporters on at least 2 different networks. Any number of accounts on one network (one person's phone and laptop, one office) stays at *suspicious*. The server keeps only a salted fingerprint of the network, never the IP address, and never returns it. Checked live: 3 accounts from one network stopped at *suspicious*, with the reason shown.
    - **Official sites can't be weaponised.** Votes can never send a known bank, government or payment-app site to devices; those reports are held for operator review.
    - **An operator can clear a false flag.** Devices drop it on their next sync. Checked live: the phone's saved list went from 2 to 0, and the cleared number called again with no warning.
-   - Honest limit: someone with two networks (Wi-Fi and mobile data) can still reach *high risk*. Account age weighting and Play Integrity device checks are the next steps.
+   - **New accounts can't do it either (live since 17 Dec).** High risk also needs at least 2 reporters whose accounts were over a day old when they reported.
+   - **New accounts can't bury a real warning.** "Not a scam" votes count once per network and only from accounts over a day old.
+   - **Anyone caught making a false report stops counting** for 90 days, and devices get the downgrade on their next sync.
+   - **The network can't be forged.** The server ignores any client-sent address header and uses only what API Gateway saw.
+   - Honest limit: someone with two networks who prepares accounts a day ahead can still reach *high risk*. Play Integrity device checks are the next step.
 5. **One network, three surfaces, no identity.**
    - Web, Android app and Chrome extension link with a one-time 8-character code. No name, phone number or email is asked for.
    - Device tokens are stored only as SHA-256 hashes on the server, and in the Android Keystore on the phone.
@@ -110,12 +122,14 @@ Every claim here points to code or a test in this repository. Numbers marked **c
 - No evidence yet that people recover more money. The engine shows what the rules say; it never promises a refund.
 - W.A.P.A.S. never contacts a bank, blocks a card or files a police report.
 - The apps are not on the Play Store or the Chrome Web Store. Both are installed from the GitHub release.
-- Bedrock and Polly code paths exist but are off in the deployed function. The core flow never depends on them.
+- Bedrock (Amazon Nova) is off: this AWS account is on the Free plan, which blocks Bedrock, Comprehend, Translate, Textract and Transcribe. Rekognition and Polly are on. The core flow never depends on any AI.
 
 ## 6. Three sentences for Q&A
 
 - "Everyone here can tell you to call 1930. W.A.P.A.S. tells you, in rupees and from the RBI paragraph, what waiting one more day costs, and checks the bank's reply against what it had to contain."
 - "We don't send your browsing or your calls to the cloud. Your phone and browser carry the network's warnings and check locally, which is why it's private and why it scales with devices, not with clicks."
 - "One report never warns anyone. Two separate accounts make it suspicious, three make it high risk, and nobody ever sees who reported."
-- If asked "can't I just make three accounts?": "You can make them, but from one network they stop at *suspicious*. High risk needs a second network. Official bank and government sites can't be pushed by votes at all, and an operator can clear a false flag from every device on the next sync."
+- If asked "can't I just make three accounts?": "You can make them, but from one network they stop at *suspicious*. High risk needs a second network and accounts that are over a day old. Fresh accounts can't bury a warning either. Official bank and government sites can't be pushed by votes at all, and an operator can clear a false flag from every device on the next sync."
+- If asked "where is the AI?": "Amazon Rekognition reads the scam screenshot, because that's how scams are forwarded on WhatsApp. Then our rules decide, so the AI can never invent a warning or hide one. Amazon Polly reads the next step aloud in Hindi. And we trained our own scam model on Indian SMS: 85.8% on 577 independently labelled Indian messages it never saw. That's useful, but not good enough to decide anything alone, so it is a second opinion and the rules decide."
+- If asked "why not 95%?": "We could print 99.8% by testing on renamed copies of training messages; we split by pattern instead, and the public Indian datasets are small or noisy. Confirmed W.A.P.A.S. Network reports, with victims' details removed, are how it gets better."
 - "Our Android app can't read your SMS or hear your calls, by design. You share a message into it when you want a check, and before paying you can open the UPI link in W.A.P.A.S. first."

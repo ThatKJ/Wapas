@@ -65,6 +65,18 @@ class MainActivity : ComponentActivity(), PlatformActions {
                     vm.checkMessage()
                 }
             }
+            intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true -> {
+                // A shared screenshot: Amazon Rekognition (AI) reads it on the server, the rules rate it.
+                @Suppress("DEPRECATION")
+                val uri = if (android.os.Build.VERSION.SDK_INT >= 33)
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                else intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+                if (uri != null) {
+                    vm.clearMessage()
+                    vm.tab = Tab.Check
+                    vm.checkScreenshot(uri)
+                }
+            }
             intent.action == Intent.ACTION_VIEW && intent.data?.scheme.equals("upi", ignoreCase = true) -> {
                 // Check the payee before paying; we never forward or complete the payment.
                 vm.prefillLookup(IndicatorType.UPI, intent.dataString ?: return)

@@ -71,6 +71,12 @@ LIMITS = {  # name: (max events, window seconds)
 
 now: Callable[[], float] = time.time
 
+# Accounts younger than this when they report are "new". New accounts' reports still count toward suspicious,
+# but high risk needs at least 2 reporters whose accounts were older than this when they reported.
+ESTABLISHED_AFTER = float(os.environ.get("NETWORK_ESTABLISHED_AFTER_HOURS", "24")) * 3600
+# Accounts that reported something an operator cleared (a false report) stop counting for this long.
+STRIKE_WINDOW = 90 * 24 * 3600
+
 
 class NetError(Exception):
     CODES = {400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",
@@ -244,12 +250,13 @@ def store() -> MemoryStore | DynamoStore:
 
 def reset(new_store: MemoryStore | DynamoStore | None = None) -> None:
     """Tests: start from an empty store."""
-    global _store
-    global _salt_cache
+    global _store, _salt_cache, _strike_cache, _struck_synced
     with _store_guard:
         _store = new_store
     _rate.clear()
     _salt_cache = None
+    _strike_cache = None
+    _struck_synced = frozenset()
 
 
 # ── rate limiting (per process) ───────────────────────────────────────────────
@@ -488,6 +495,26 @@ def cleared_set() -> set[tuple[str, str]]:
     return _operator_list(CLEARED_FILE)
 
 
+_strike_cache: tuple[float, float, frozenset[str]] | None = None  # (computed at, list mtime, accounts)
+
+
+def struck_accounts() -> frozenset[str]:
+    """Accounts that reported an operator-cleared indicator recently. Their reports are kept but not counted."""
+    global _strike_cache
+    try:
+        mtime = CLEARED_FILE.stat().st_mtime
+    except OSError:
+        mtime = 0.0
+    t = now()
+    if _strike_cache and _strike_cache[1] == mtime and t - _strike_cache[0] < 300:
+        return _strike_cache[2]
+    s = store()
+    out = {r["account_id"] for kind, value in cleared_set() for r in s.query(_ikey(kind, value), "RPT#")
+           if not r.get("withdrawn") and r.get("category") != "not_scam" and float(r["created_at"]) > t - STRIKE_WINDOW}
+    _strike_cache = (t, mtime, frozenset(out))
+    return _strike_cache[2]
+
+
 def _protected(kind: str, value: str) -> bool:
     """Known official sites: votes alone can never send them to devices."""
     if kind == "domain":
@@ -548,7 +575,8 @@ def _deterministic_high(kind: str, value: str) -> bool:
 def indicator_status(kind: str, value: str | None) -> dict:
     if not value:
         return {"indicator": {"type": kind, "value": None}, "valid": False, "status": "unknown",
-                "report_count": 0, "independent_reporters": 0, "reporter_networks": 0, "platforms": [], "categories": [],
+                "report_count": 0, "independent_reporters": 0, "reporter_networks": 0, "established_reporters": 0,
+                "platforms": [], "categories": [],
                 "first_reported_at": None, "last_reported_at": None,
                 "explanation": "Not a valid indicator, so the network has no information."}
     t = now()
@@ -557,12 +585,19 @@ def indicator_status(kind: str, value: str | None) -> dict:
     latest: dict[str, dict] = {}
     for r in sorted(stubs, key=lambda r: r["created_at"]):
         latest[r["account_id"]] = r
-    reporters = {a for a, r in latest.items() if r["category"] != "not_scam"}
+    struck = struck_accounts()
+    not_counted = {a for a, r in latest.items() if a in struck and r["category"] != "not_scam"}
+    reporters = {a for a, r in latest.items() if r["category"] != "not_scam"} - not_counted
     disputers = {a for a, r in latest.items() if r["category"] == "not_scam"}
-    corroboration = len(reporters) - len(disputers)
-    # Separate networks among reporters. A report with no fingerprint (older reports, local use) counts as its own.
-    networks = len({latest[a].get("origin") or f"acct:{a}" for a in reporters})
-    counted = [r for r in stubs if r["category"] != "not_scam"]
+    # Separate networks. A report with no fingerprint (older reports, local use) counts as its own network.
+    net = lambda a: latest[a].get("origin") or f"acct:{a}"  # noqa: E731
+    networks = len({net(a) for a in reporters})
+    # Accounts older than a day when they reported. Reports without a fingerprint (local use) are not aged.
+    established = {a for a in reporters if not latest[a].get("new_account")}
+    # A dispute counts once per network and only from an established account, so fresh accounts cannot bury a warning.
+    disputes = len({net(a) for a in disputers if not latest[a].get("new_account")})
+    corroboration = len(reporters) - disputes
+    counted = [r for r in stubs if r["category"] != "not_scam" and r["account_id"] not in not_counted]
     platforms = sorted({r["platform"] for r in counted})
     categories = sorted({r["category"] for r in counted})
     if (kind, value) in verified_set():
@@ -579,6 +614,10 @@ def indicator_status(kind: str, value: str | None) -> dict:
         status = "suspicious"
         why = (f"Reported by {len(reporters)} separate accounts, all from one network. "
                "It becomes high risk only when someone on another network reports it too.")
+    elif corroboration >= 2 and len(established) < 2 and (corroboration >= 3 or _deterministic_high(kind, value)):
+        status = "suspicious"
+        why = (f"Reported by {len(reporters)} separate accounts, but most are new. "
+               "It becomes high risk when accounts older than a day, on more than one network, report it.")
     elif corroboration >= 3:
         status = "high_risk"
         why = f"Reported by {len(reporters)} separate accounts in the last 90 days."
@@ -596,11 +635,14 @@ def indicator_status(kind: str, value: str | None) -> dict:
         why = "No current reports. This does not mean it is safe."
     if disputers and status not in ("verified_malicious",):
         why += f" {len(disputers)} account(s) disputed it."
+    if not_counted and status not in ("verified_malicious",):
+        why += f" {len(not_counted)} report(s) from accounts with an earlier false report were not counted."
     if status not in ("no_known_reports", "verified_malicious"):
         why += " Reports are claims, not proof."
     times = [float(r["created_at"]) for r in counted]
     return {"indicator": {"type": kind, "value": value}, "valid": True, "status": status,
             "report_count": len(counted), "independent_reporters": len(reporters), "reporter_networks": networks,
+            "established_reporters": len(established),
             "platforms": platforms,
             "categories": categories, "first_reported_at": iso(min(times)) if times else None,
             "last_reported_at": iso(max(times)) if times else None, "explanation": why}
@@ -634,13 +676,24 @@ def _refresh(kind: str, value: str) -> dict:
     return st
 
 
+_struck_synced: frozenset[str] = frozenset()
+
+
 def _sync_feed_for_cleared() -> None:
-    """Send a removal to devices for anything an operator cleared, once."""
+    """Send a removal to devices for anything an operator cleared, once, and re-rate what struck accounts reported."""
+    global _struck_synced
     s = store()
     for kind, value in cleared_set():
         entry = s.get("FEED", f"{kind}#{value}")
         if entry and entry.get("status") in DISTRIBUTED:
             _refresh(kind, value)
+    struck = struck_accounts()
+    for account_id in struck - _struck_synced:
+        for rep in s.query(f"ACC#{account_id}", "RPT#"):
+            ind = rep.get("indicator") or {}
+            if ind.get("type") and ind.get("value") and s.get("FEED", f"{ind['type']}#{ind['value']}"):
+                _refresh(ind["type"], ind["value"])
+    _struck_synced = struck
 
 
 def _sync_feed_for_verified() -> None:
@@ -783,6 +836,8 @@ def create_report(p: Principal, body: dict, headers: dict) -> tuple[int, dict]:
                         "account_id": p.account_id, "category": category, "platform": platform, "created_at": t}
                 if origin:
                     stub["origin"] = origin
+                    if t - float(p.account.get("created_at") or 0) < ESTABLISHED_AFTER:
+                        stub["new_account"] = True
                 s.put(stub)
             for r in related:
                 _link((kind, value), (r["type"], r["value"]), "same_report", report_id)
@@ -1319,7 +1374,20 @@ def analyze_message(body: dict, ip: str) -> tuple[int, dict]:
     _limit("analyze", ip)
     text = _str(body, "text", rules.MAX_TEXT, required=True)
     weights, signals, critical, indicators = rules.analyze_message(text)
-    return 200, rules.assemble(weights, signals, critical, _with_status(indicators))
+    return 200, with_ml(rules.assemble(weights, signals, critical, _with_status(indicators)), text)
+
+
+def with_ml(assessment: dict, text: str) -> dict:
+    """Add our trained model's second opinion. It never changes the rule-based level or score."""
+    import ml_model
+
+    try:
+        opinion = ml_model.score(text)
+    except Exception:  # a model problem must never break the rule-based check
+        opinion = None
+    if opinion:
+        assessment["ml"] = opinion
+    return assessment
 
 
 # ── router ────────────────────────────────────────────────────────────────────
