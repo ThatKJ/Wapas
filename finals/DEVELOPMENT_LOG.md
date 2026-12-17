@@ -666,3 +666,22 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
   - Tests prove the rule-based output is byte-identical with and without it, and that a missing or broken model is ignored.
   - 61 Network backend tests pass.
 - Website: a labelled "Machine learning (AI)" second-opinion card with the accuracy note, in English and Hindi. Android ignores the new field (`ignoreUnknownKeys`).
+
+## 17 December 2026 (late morning) · Scam model retrained on Indian SMS
+
+- **New data:**
+  - CloveAI/india-spam-sms (MIT, 20,010 messages). It is machine-generated: only 63 patterns once names and numbers are removed.
+  - The 577 labelled rows of haxrits/ScamShield-IN (OpenRAIL).
+- **Features:** 4-letter pieces of words, for SMS spellings. 15,000 weights, 254 KB, about 0.1 ms per check.
+- **Label fix:** UCI's "spam" includes ordinary marketing, which made recharge offers look like scams. The Indian data treats scams as fraud, so recharge offers now score normal.
+- **Measured** (never-seen messages; `ml/README.md`):
+
+  | Test set | Before | After |
+  |---|---|---|
+  | ScamShield-IN, 5-fold | about 67% | 85.8% |
+  | Team examples, 5-fold | 75% | 85.0% (91.3% with the rules) |
+  | Clove, 15 of 63 patterns held out | — | 92.9% per message |
+  | UCI held out | — | 99.0% |
+
+- **Not reached: 95% on independent Indian data.** A random or template split of Clove gave 99.8%, but that was renamed copies of training messages, so it was rejected as misleading. ScamShield-IN's labels are noisy.
+- **Next:** consented, operator-confirmed Network reports as training data.
