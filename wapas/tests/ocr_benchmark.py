@@ -236,6 +236,92 @@ CASE_SPECS: list[dict[str, Any]] = [
     },
 ]
 
+# Real-world layouts (added 17 Dec 2026): how GPay, PhonePe and Paytm receipts and bank SMS
+# actually print facts. Labels sit on one line and values on the next; times use am/pm; the
+# headline amount often has a ₹ sign that OCR misreads or drops; bank SMS say "INR" and dd/mm/yyyy.
+CASE_SPECS += [
+    {
+        "id": "gpay_style_receipt",
+        "title": "GPay-style receipt (label above value, 12-hour time)",
+        "font": HI_FONT,
+        "lines": [
+            "₹18,400",
+            "Paid to KYC Update Desk",
+            "kyc.update@ybl",
+            "Completed",
+            "13 Dec 2026, 7:10 pm",
+            "UPI transaction ID",
+            "634100218893",
+            "From: Asha (State Bank of India)",
+            "Google transaction ID",
+            "CICAgKjXyZbQIQ",
+        ],
+        "expected": {
+            "utr": "634100218893", "amount_paise": 1840000,
+            "txn_at": "2026-12-13T19:10", "payee_vpa": "kyc.update@ybl",
+            "bank": "commercial", "app": "GPay",
+        },
+        "notes": "7:10 pm is 19:10. The value under 'UPI transaction ID' is the reference; the Google ID is not.",
+    },
+    {
+        "id": "phonepe_style_receipt",
+        "title": "PhonePe-style receipt (time before date, UTR line)",
+        "font": HI_FONT,
+        "lines": [
+            "Transaction Successful",
+            "07:42 am on 14 Dec 2026",
+            "Paid to",
+            "Prize Claim Office",
+            "₹ 9,999",
+            "prize.claim@axl",
+            "Transaction ID",
+            "T2612140742184467291",
+            "UTR: 634812905517",
+            "Debited from XXXXXXXX5678 HDFC Bank",
+        ],
+        "expected": {
+            "utr": "634812905517", "amount_paise": 999900,
+            "txn_at": "2026-12-14T07:42", "payee_vpa": "prize.claim@axl",
+            "bank": "commercial", "app": None,
+        },
+        "notes": "The app's own transaction ID is not the bank reference; the UTR line is.",
+    },
+    {
+        "id": "bank_sms_inr",
+        "title": "Bank SMS with INR, dd/mm/yyyy and a wrapped reference",
+        "lines": [
+            "Dear Customer, INR 25,000.00 debited",
+            "from A/c XX7781 on 15/12/2026 21:05",
+            "to VPA refund.help@okicici. UPI Ref No",
+            "635011223344. Not you? Call your bank.",
+            "-ICICI Bank",
+            "Avl Bal: INR 41,220.55",
+        ],
+        "expected": {
+            "utr": "635011223344", "amount_paise": 2500000,
+            "txn_at": "2026-12-15T21:05", "payee_vpa": "refund.help@okicici",
+            "bank": "commercial", "app": None,
+        },
+        "notes": "The available balance is not the debit. The reference wraps onto the next line.",
+    },
+    {
+        "id": "paytm_style_sms",
+        "title": "Paytm-style message (month first, AM/PM)",
+        "lines": [
+            "Paytm: Rs.1,250 sent to lucky.draw@paytm",
+            "on Dec 16, 2026 at 11:05 AM",
+            "UPI Ref: 635122334455",
+            "Support: help@paytm.com",
+        ],
+        "expected": {
+            "utr": "635122334455", "amount_paise": 125000,
+            "txn_at": "2026-12-16T11:05", "payee_vpa": "lucky.draw@paytm",
+            "bank": None, "app": "Paytm",
+        },
+        "notes": "An e-mail address is not a UPI ID. 'Paytm' is the app, not a bank.",
+    },
+]
+
 SHIELD_SPEC: dict[str, Any] = {
     "id": "privacy_shield_synthetic",
     "title": "Privacy Shield: auto suggestions + manual redaction",
