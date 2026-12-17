@@ -697,5 +697,5 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
   - CloudWatch, 14 days: 7,870 invocations. The only errors were 4 from the `_daily_budget` bug at 00:30 UTC on 17 Dec, before its fix was deployed; none since. Warm median 2.9 ms, cold start average 796 ms (n=227), max memory 109 MB.
 - **`GET /v1/stats` and the Inside W.A.P.A.S. page** (commit b739680).
   - Aggregate, non-identifying facts from the running system; 2 new tests (63 Network backend tests).
-  - `/inside` in English and Hindi explains the six things we built, each with its test or a dated measurement; linked from the header and footer of the home and Network pages.
+  - `/inside` in English and Hindi explains the six things we built, each with its test or a dated measurement; linked from the home page footer and the Network page header. A home-header link was tried and removed: at 1280 px it wrapped every header link onto two lines.
   - `verify_live.py` now also checks `/v1/stats`, `/inside` and the receipt parser.

@@ -45,7 +45,7 @@ Every claim here points to code or a test in this repository. Numbers marked **c
    - GPay, PhonePe, Paytm and bank SMS print the UTR label on one line and the number on the next, "7:10 pm" after the date, and a ₹ sign that text recognition reads as "3". Before the fix, the website proposed the word "transaction" as the UTR and missed amounts and times on realistic receipts. Now all three test receipts come out right.
    - It still never guesses a cut-off time, never picks between conflicting values, and ignores instruction-like text in an image. Benchmark with real Tesseract in a real browser, 14 cases: 83 of 84 fields right, 0 wrong values (`wapas/docs/OCR_BENCHMARK.md`).
 7. **Show, don't tell: `/inside` and `/v1/stats` (17 Dec).**
-   - The **Inside W.A.P.A.S.** page (English and Hindi, linked from the header and footer) explains the six things we built, and each claim names its test or a dated measurement.
+   - The **Inside W.A.P.A.S.** page (English and Hindi, at `/inside`, linked from the home page footer and the Network page header) explains the six things we built, and each claim names its test or a dated measurement.
    - Its live numbers come from `GET /v1/stats`: network feed counts by status, the trust thresholds in force, the RBI rule sets, the rule count and the model's stored measurements. Aggregate only: no indicator values, accounts or reports. Judges can open the raw JSON.
 
 ## 2. Tech choices that differ from the usual entry
