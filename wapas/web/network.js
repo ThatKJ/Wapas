@@ -89,7 +89,7 @@ const S = {
   "flow.p1": ["Who reported stays private", "रिपोर्ट करने वाला गोपनीय रहता है"],
   "flow.p1b": ["Only the number, link or UPI ID is shared with other devices, never who reported it.", "दूसरे डिवाइस के साथ सिर्फ़ नंबर, लिंक या UPI ID साझा होता है, यह कभी नहीं कि रिपोर्ट किसने की।"],
   "flow.p2": ["One report is not enough", "एक रिपोर्ट काफ़ी नहीं"],
-  "flow.p2b": ["A single account’s report stays unverified. Devices are warned only after separate accounts report the same thing, and high risk needs reporters on more than one network.", "एक खाते की रिपोर्ट असत्यापित रहती है। डिवाइस को चेतावनी तभी मिलती है जब अलग-अलग खाते एक ही चीज़ की रिपोर्ट करें, और उच्च जोखिम के लिए एक से ज़्यादा नेटवर्क से रिपोर्ट चाहिए।"],
+  "flow.p2b": ["A single account’s report stays unverified. Devices are warned only after separate accounts report the same thing, and high risk needs reporters on more than one network whose accounts are over a day old.", "एक खाते की रिपोर्ट असत्यापित रहती है। डिवाइस को चेतावनी तभी मिलती है जब अलग-अलग खाते एक ही चीज़ की रिपोर्ट करें, और उच्च जोखिम के लिए एक से ज़्यादा नेटवर्क और एक दिन से पुराने खातों से रिपोर्ट चाहिए।"],
   "flow.p3": ["You stay in control", "नियंत्रण आपके हाथ में"],
   "flow.p3b": ["Withdraw a report, export your data or delete your account and its data whenever you want.", "जब चाहें रिपोर्ट वापस लें, अपना डेटा निर्यात करें या खाता और उसका डेटा मिटाएँ।"],
   "apps.title": ["Get the apps", "ऐप डाउनलोड करें"],
@@ -149,6 +149,20 @@ const S = {
   "check.inputMessage": ["Paste the message", "संदेश चिपकाएं"],
   "check.inputUrl": ["Paste the link", "लिंक चिपकाएं"],
   "check.run": ["Run rule-based check", "नियम-आधारित जाँच चलाएं"],
+  "check.runImage": ["Read with AI, then check with rules", "AI से पढ़ें, फिर नियमों से जाँचें"],
+  "check.image": ["Screenshot", "स्क्रीनशॉट"],
+  "check.aiTag": ["AI", "AI"],
+  "check.inputImage": ["Choose a screenshot (PNG or JPEG)", "स्क्रीनशॉट चुनें (PNG या JPEG)"],
+  "check.imageNote": ["Amazon Rekognition (AI) reads the text in the picture. The picture is not stored. It reads English letters, numbers and links, not Hindi script, and about 100 words.", "Amazon Rekognition (AI) तस्वीर में लिखा टेक्स्ट पढ़ता है। तस्वीर सहेजी नहीं जाती। यह अंग्रेज़ी अक्षर, नंबर और लिंक पढ़ता है, हिंदी लिपि नहीं, और लगभग 100 शब्द तक।"],
+  "check.imagePick": ["Choose a screenshot first.", "पहले एक स्क्रीनशॉट चुनें।"],
+  "check.readTitle": ["Text read from your screenshot", "आपके स्क्रीनशॉट से पढ़ा गया टेक्स्ट"],
+  "check.readBy": ["Read by Amazon Rekognition (AI)", "Amazon Rekognition (AI) ने पढ़ा"],
+  "check.readNote": ["The AI only read the text. The warning level below comes from the rule-based check, exactly as if you had pasted it. Numbers that look like OTPs are hidden.", "AI ने सिर्फ़ टेक्स्ट पढ़ा। नीचे का चेतावनी स्तर नियम-आधारित जाँच से आता है, ठीक वैसे ही जैसे आपने टेक्स्ट चिपकाया हो। OTP जैसे नंबर छिपाए गए हैं।"],
+  "check.readEdit": ["Fix the text and check again", "टेक्स्ट ठीक करें और फिर जाँचें"],
+  "check.readNone": ["No text was found in the screenshot. Paste the message instead.", "स्क्रीनशॉट में कोई टेक्स्ट नहीं मिला। संदेश चिपकाएं।"],
+  "check.readOff": ["Screenshot reading is not available right now. Paste the message instead.", "स्क्रीनशॉट पढ़ना अभी उपलब्ध नहीं है। संदेश चिपकाएं।"],
+  "check.readBig": ["That picture is too large. Try a smaller screenshot.", "यह तस्वीर बहुत बड़ी है। छोटा स्क्रीनशॉट आज़माएं।"],
+  "check.readLimit": ["Today's screenshot limit is used up. Paste the message instead.", "आज की स्क्रीनशॉट सीमा पूरी हो गई। संदेश चिपकाएं।"],
   "check.rule": ["Rule-based check", "नियम-आधारित जाँच"],
   "check.risk": ["Warning level", "चेतावनी स्तर"],
   "check.score": ["Rule score {n} of 100 (not a probability)", "नियम स्कोर 100 में {n} (यह संभावना नहीं है)"],
@@ -634,14 +648,69 @@ function stopPolling() { if (state.pollTimer) clearInterval(state.pollTimer); st
 /* ---------- Check ---------- */
 function checkKind() { return $("input[name=checkKind]:checked").value; }
 function syncCheckLabel() {
+  const image = checkKind() === "image";
+  $("#checkTextBox").hidden = image;
+  $("#checkImageBox").hidden = !image;
+  $("#checkInput").required = !image;
+  const run = $("#checkRun");
+  run.dataset.n = image ? "check.runImage" : "check.run";
+  run.textContent = t(run.dataset.n);
   const url = checkKind() === "url";
   const label = $("#checkInputLabel");
   label.dataset.n = url ? "check.inputUrl" : "check.inputMessage";
   label.textContent = t(label.dataset.n);
   $("#checkInput").rows = url ? 2 : 5;
 }
+/* Screenshot check: Amazon Rekognition (AI) reads the text on the server; the rule-based check rates it. */
+async function offerScreenshotCheck() {
+  try {
+    const r = await fetch("health");
+    if (r.ok && (await r.json()).read_image === true) $("#checkKindImage").hidden = false;
+  } catch { /* the option stays hidden */ }
+}
+async function shrinkImage(file) {
+  // At most 1600 px on the long side, as JPEG: well under the 2 MB limit and enough to read text.
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.88));
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function runScreenshotCheck(btn) {
+  const file = $("#checkImage").files?.[0];
+  if (!file) { toast(t("check.imagePick")); return; }
+  await busy(btn, async () => {
+    if (file.size > 25 * 1024 * 1024) throw new ApiError(413, "payload_too_large", t("check.readBig"));
+    const image = await shrinkImage(file);
+    let res;
+    try {
+      res = await fetch("v1/analyze/screenshot", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ image, mime_type: "image/jpeg" }) });
+    } catch { throw new ApiError(0, "unreachable", t("offline.title")); }
+    const out = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg = res.status === 413 ? t("check.readBig") : res.status === 429 ? t("check.readLimit") : t("check.readOff");
+      throw new ApiError(res.status, out?.error?.code, msg);
+    }
+    if (!out?.assessment) { state.lastCheck = null; renderCheck(); toast(t("check.readNone")); return; }
+    state.lastCheck = { kind: "message", input: out.read.text, assessment: out.assessment, read: out.read, reportKey: uuid(), saveKey: uuid() };
+    renderCheck();
+    $("#checkResult").focus?.();
+  });
+}
 async function runCheck(event) {
   event.preventDefault();
+  if (checkKind() === "image") { await runScreenshotCheck(event.submitter); return; }
   const kind = checkKind();
   const input = $("#checkInput").value.trim();
   if (!input) return;
@@ -672,7 +741,15 @@ function renderCheck() {
   const indicators = a.indicators || [];
   const advice = (hi() && a.advice_hi?.length ? a.advice_hi : a.advice) || [];
   const reportable = reportableIndicators(a);
-  box.innerHTML = `
+  const readCard = c.read ? `
+    <section class="net-card net-read" aria-labelledby="checkReadTitle">
+      <div class="net-result-head"><span class="net-label-ai">${esc(t("check.readBy"))}</span></div>
+      <h2 id="checkReadTitle">${esc(t("check.readTitle"))}</h2>
+      <pre class="net-read-text">${esc(c.read.text)}</pre>
+      <p class="net-muted">${esc(t("check.readNote"))}</p>
+      <div class="net-actions"><button type="button" class="net-btn" id="checkReadEdit">${esc(t("check.readEdit"))}</button></div>
+    </section>` : "";
+  box.innerHTML = `${readCard}
     <section class="net-card" aria-labelledby="checkResTitle" tabindex="-1">
       <div class="net-result-head">
         <span class="net-label-rule">${esc(t("check.rule"))}</span>
@@ -710,6 +787,12 @@ function renderCheck() {
     </form>` : ""}`;
   const cat = $("#reportCategory");
   if (cat) cat.value = guessCategory(a);
+  $("#checkReadEdit")?.addEventListener("click", () => {
+    $("input[name=checkKind][value=message]").checked = true;
+    $("#checkInput").value = c.read.text;
+    syncCheckLabel();
+    $("#checkInput").focus();
+  });
   if (state.session && !state.incidents.length) {
     void api("v1/incidents").then((out) => {
       state.incidents = out.incidents || [];
@@ -1107,6 +1190,7 @@ function wire() {
   $("#pairForm").addEventListener("submit", pairBrowser);
   $("#makePairCode").addEventListener("click", (e) => makePairCode(e.currentTarget));
   $("#checkForm").addEventListener("submit", runCheck);
+  void offerScreenshotCheck();
   $("#quickCheckSample").addEventListener("click", () => {
     const input = $("#quickCheckInput");
     input.value = t("welcome.sampleText");
