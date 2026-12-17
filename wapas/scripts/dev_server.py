@@ -38,10 +38,14 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_BODY:
             self.send_error(413)
             return
-        raw = self.rfile.read(length).decode() if length else ""
+        data = self.rfile.read(length) if length else b""
+        try:
+            raw, b64 = data.decode(), False
+        except UnicodeDecodeError:  # like API Gateway: bytes that are not UTF-8 arrive base64-encoded
+            raw, b64 = base64.b64encode(data).decode(), True
         parsed = urlparse(self.path)
         event = {
-            "httpMethod": self.command, "path": parsed.path, "body": raw, "isBase64Encoded": False,
+            "httpMethod": self.command, "path": parsed.path, "body": raw, "isBase64Encoded": b64,
             "headers": dict(self.headers.items()),
             "queryStringParameters": {k: v[0] for k, v in parse_qs(parsed.query).items()} or None,
         }
