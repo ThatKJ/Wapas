@@ -650,3 +650,19 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
   - Live: Rekognition read the test screenshot and the rules rated it high 100/100; Polly returned Kajal audio.
   - Android 0.7.0 on the emulator against live: the in-app picker works, and so does sharing from Google Photos.
 - **Release:** WAPAS-android-0.7.0.apk (43,060,690 bytes, sha256 `28f2c709…`, same signing key as 0.6.x) added to `apps-2026-12-16` with SHA256SUMS. Website download points at it.
+
+## 17 December 2026 (morning) · Our own trained scam model (second opinion)
+
+- `wapas/ml/train.py`: logistic regression (SGD, fixed seed) on word and word-pair presence. Links, UPI IDs, phone numbers, amounts and digits become placeholders, so no digits are ever features.
+- Data:
+  - The UCI SMS Spam Collection (CC BY 4.0): 4,460 messages to train on, 1,114 held out. Downloaded, not committed.
+  - 80 Indian examples written by the team (`ml/india_examples.tsv`), weighted 20×.
+- Naive Bayes was tried first and rejected: 11% of genuine messages wrongly flagged.
+- Measured:
+  - UCI held out: accuracy 99.0%, precision 96.0%, recall 96.6%, false-positive rate 0.6%.
+  - Indian, 5-fold cross-validation: 75.0%.
+  - The Indian weight was picked from 5/10/20 on one split, so 75% is rough.
+- `backend/ml_model.py` (pure Python, <5 ms) adds `ml` to `/v1/analyze/message` and `/v1/analyze/screenshot`.
+  - Tests prove the rule-based output is byte-identical with and without it, and that a missing or broken model is ignored.
+  - 61 Network backend tests pass.
+- Website: a labelled "Machine learning (AI)" second-opinion card with the accuracy note, in English and Hindi. Android ignores the new field (`ignoreUnknownKeys`).

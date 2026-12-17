@@ -75,6 +75,7 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
 ### Deterministic analysis (no auth, nothing stored)
 | POST | `/v1/analyze/url` | `{url}` → `Assessment` |
 | POST | `/v1/analyze/message` | `{text, lang?}` → `Assessment` (text ≤ 5,000 chars; never stored; OTP-like digit runs are redacted in `excerpt` fields) |
+| — | field `ml` on both analyze responses | Optional second opinion from W.A.P.A.S.'s own trained model (`wapas/ml/README.md`): `{kind: "ml", model, scam_likeness (0–1), label: "scam_like"\|"normal_like", top_words, accuracy_note, accuracy_note_hi}`. It never changes `risk`; absent if the model is unavailable. |
 | POST | `/v1/analyze/screenshot` | `{image (base64 PNG/JPEG ≤ 2 MB), mime_type}` → `{read: {source: "rekognition", kind: "ai", text, lines}, assessment: Assessment \| null}`. **AI reads, rules decide:** Amazon Rekognition turns the picture into text; the same rule-based check as `/analyze/message` rates it. Never stored; OTP/PIN-like numbers hidden in `read.text`. Latin script only, about 100 words. `503 unavailable` when switched off (`READ_IMAGE_ENABLED`) or unreadable; `429` past the daily cap. `/health` reports `read_image`. |
 | GET | `/v1/indicators/lookup?type=&value=` | → `IndicatorStatus` (auth optional) |
 
