@@ -420,12 +420,14 @@ def _daily_budget(name: str, cap: int) -> bool:
     table = _dynamo()
     if table is not None:
         try:
+            # One flat item per feature per day. (A nested "counts.<day>" path cannot be ADDed to an
+            # item that does not exist yet, which failed on the first use of each counter.)
             table.update_item(
-                Key={"case_id": key},
-                UpdateExpression="ADD #field.#day :one",
-                ConditionExpression="attribute_not_exists(#field.#day) OR #field.#day < :cap",
-                ExpressionAttributeNames={"#field": "counts", "#day": day},
-                ExpressionAttributeValues={":one": 1, ":cap": cap},
+                Key={"case_id": f"{key}#{day}"},
+                UpdateExpression="SET #exp = :exp ADD #n :one",
+                ConditionExpression="attribute_not_exists(#n) OR #n < :cap",
+                ExpressionAttributeNames={"#n": "count", "#exp": "expires_at"},
+                ExpressionAttributeValues={":one": 1, ":cap": cap, ":exp": int(time.time()) + 3 * 86400},
             )
             return True
         except Exception as exc:  # botocore ClientError in Lambda
