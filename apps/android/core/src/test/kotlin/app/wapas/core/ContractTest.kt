@@ -30,6 +30,17 @@ class ContractTest {
         assert(Platform.ANDROID in Contract.list("platforms"))
     }
 
+    @Test fun modelOpinionIsOptionalAndParsed() {
+        val withMl = WapasJson.decodeFromString(Assessment.serializer(), """{"risk":{"level":"high","score":90},
+            "ml":{"kind":"ml","model":"wapas-lr-2","scam_likeness":0.97,"label":"scam_like","top_words":["a link","kyc"],
+            "accuracy_note":"Accuracy 85.8%","accuracy_note_hi":"सटीकता 85.8%","future_field":1}}""")
+        assertEquals("scam_like", withMl.ml?.label)
+        assertEquals(listOf("a link", "kyc"), withMl.ml?.topWords)
+        assertEquals(0.97, withMl.ml?.scamLikeness ?: 0.0, 1e-9)
+        val without = WapasJson.decodeFromString(Assessment.serializer(), """{"risk":{"level":"low","score":10}}""")
+        assertEquals(null, without.ml)
+    }
+
     @Test fun levelThresholds() {
         assertEquals("none_found", RiskLevel.fromScore(0))
         assertEquals("low", RiskLevel.fromScore(1))

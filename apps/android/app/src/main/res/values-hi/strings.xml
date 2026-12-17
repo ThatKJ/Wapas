@@ -66,6 +66,12 @@
     <string name="ai_read_limits">अंग्रेज़ी अक्षर, नंबर और लिंक पढ़ता है, हिंदी लिपि नहीं। इंटरनेट चाहिए।</string>
     <string name="ai_read_none">स्क्रीनशॉट में कोई टेक्स्ट नहीं मिला। मैसेज टाइप करें या चिपकाएं।</string>
     <string name="ai_read_off">स्क्रीनशॉट पढ़ना अभी उपलब्ध नहीं है। मैसेज चिपकाएं।</string>
+    <string name="ml_title">हमारे प्रशिक्षित मॉडल की दूसरी राय</string>
+    <string name="ml_tag">मशीन लर्निंग (AI)</string>
+    <string name="ml_scam">धोखे वाले संदेश जैसा लगता है: %1$d%% धोखे जैसा</string>
+    <string name="ml_normal">सामान्य संदेश जैसा लगता है: %1$d%% धोखे जैसा</string>
+    <string name="ml_words">इन शब्दों ने असर डाला: %1$s</string>
+    <string name="ml_note">W.A.P.A.S. ने यह मॉडल असली SMS संदेशों और भारतीय उदाहरणों पर प्रशिक्षित किया है। यह गलत हो सकता है। चेतावनी स्तर सिर्फ़ नियम-आधारित जाँच से आता है।</string>
     <string name="ai_read_limit">आज की स्क्रीनशॉट सीमा पूरी हो गई। मैसेज चिपकाएं।</string>
     <string name="clear">मिटाएँ</string>
     <string name="check_privacy">मैसेज जाँचा जाता है, सहेजा नहीं जाता। W.A.P.A.S. आपका SMS इनबॉक्स नहीं पढ़ता। हो सके तो शेयर करने से पहले OTP हटा दें।</string>
