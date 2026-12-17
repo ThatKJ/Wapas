@@ -685,3 +685,17 @@ Deployed `feat/finale-polish` (PR 25, not merged) on the user's instruction. Sta
 
 - **Not reached: 95% on independent Indian data.** A random or template split of Clove gave 99.8%, but that was renamed copies of training messages, so it was rejected as misleading. ScamShield-IN's labels are noisy.
 - **Next:** consented, operator-confirmed Network reports as training data.
+
+## 17 December 2026 (midday) · Screenshot reading, backend audit, Inside W.A.P.A.S. (branch `feat/ai-and-trust`)
+
+- **Screenshot reading fixed** (`web/ocr_parse.js`, commit fbd36c4).
+  - On realistic GPay, PhonePe and bank-SMS receipts the website proposed "transaction" as the UTR, missed amounts and times, and read 7:10 pm as am.
+  - It now handles a label and value on separate lines, "UPI transaction ID", am/pm after the date and a misread ₹ sign. Safety rules unchanged.
+  - OCR benchmark (real Tesseract, real browser, 14 cases): 83/84 fields, 0 wrong values. The one blank is a time the image cut off. 15 parser tests now run in `npm run verify`.
+- **Backend audit.**
+  - Fuzzed 14,731 malformed requests locally. The only crash: a non-UTF-8 body dropped the connection on the local dev servers. Live Lambda already answered 400. Both local servers now answer 400 (commit 6cbcc43).
+  - CloudWatch, 14 days: 7,870 invocations. The only errors were 4 from the `_daily_budget` bug at 00:30 UTC on 17 Dec, before its fix was deployed; none since. Warm median 2.9 ms, cold start average 796 ms (n=227), max memory 109 MB.
+- **`GET /v1/stats` and the Inside W.A.P.A.S. page** (commit b739680).
+  - Aggregate, non-identifying facts from the running system; 2 new tests (63 Network backend tests).
+  - `/inside` in English and Hindi explains the six things we built, each with its test or a dated measurement; linked from the home page footer and the Network page header. A home-header link was tried and removed: at 1280 px it wrapped every header link onto two lines.
+  - `verify_live.py` now also checks `/v1/stats`, `/inside` and the receipt parser.

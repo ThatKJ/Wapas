@@ -491,6 +491,8 @@ def route(method: str, path: str, body: dict, headers: dict[str, str],
     path = path.rstrip("/") or "/"
     if path == "/v1/analyze/screenshot" and method == "POST":
         return _analyze_screenshot(body, headers)
+    if path == "/v1/stats" and method == "GET":
+        return _stats(headers)
     if path == "/v1" or path.startswith("/v1/"):
         import network
 
@@ -847,6 +849,80 @@ def request_guard(method: str, headers: dict[str, str], raw: str, path: str = ""
             raise ApiError(415, "send the request body as application/json")
 
 
+_stats_cache: tuple[float, dict] | None = None
+STATS_TTL = 60
+
+
+def _stats(headers: dict) -> tuple[int, dict]:
+    """Public, aggregate facts about the running system: no indicator values, accounts or reports.
+
+    Every number is read from what this deployment actually runs: the network feed's status counts,
+    the trust thresholds in force, the rule packs, and the trained model's stored measurements."""
+    global _stats_cache
+    import ml_model
+    import network
+    import network_rules
+    import read_image
+    import speak
+
+    try:
+        network._limit("analyze", network._client_ip(headers) or "unknown")
+    except network.NetError as exc:
+        return exc.status, {"error": {"code": exc.code, "message": exc.message}}
+    t = time.time()
+    if _stats_cache and t - _stats_cache[0] < STATS_TTL:
+        return 200, _stats_cache[1]
+    network._sync_feed_for_verified()
+    statuses: dict[str, int] = {}
+    types: dict[str, int] = {}
+    for e in network.store().query("FEED"):
+        statuses[e["status"]] = statuses.get(e["status"], 0) + 1
+        if e["status"] in network.DISTRIBUTED:
+            types[e["type"]] = types.get(e["type"], 0) + 1
+    model = ml_model._load() or {}
+    metrics = model.get("metrics") or {}
+    shield = (metrics.get("scamshield_in_cv") or {})
+    team = (metrics.get("team_examples_cv") or {})
+    regimes = engine.PACKS.get("regimes", {})
+    out = {
+        "generated_at": datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "recovery_engine": {
+            "kind": "deterministic", "version": engine.ENGINE_VERSION, "packs": engine.PACKS["version"],
+            "regimes": [{"id": k, "source": v.get("source"), "effective_from": v.get("effectiveFrom"),
+                         "effective_to": v.get("effectiveTo")} for k, v in regimes.items()],
+            "implementations": ["TypeScript (browser)", "Python (server)"],
+        },
+        "scam_check": {"kind": "deterministic", "engine": network_rules.ENGINE, "version": network_rules.ENGINE_VERSION,
+                       "rules": len(network_rules.RULES)},
+        "network": {
+            "feed": {"by_status": statuses, "distributed_by_type": types,
+                     "distributed": sum(statuses.get(s, 0) for s in network.DISTRIBUTED)},
+            "trust": {
+                "high_risk_needs_networks": 2,
+                "network_identity": "salted HMAC of the IPv4 /24 or IPv6 /48 prefix; addresses are never stored",
+                "established_after_hours": round(network.ESTABLISHED_AFTER / 3600, 2),
+                "false_report_strike_days": round(network.STRIKE_WINDOW / 86400),
+                "report_window_days": round(network.REPORT_WINDOW / 86400),
+                "official_sites": "held for operator review, never raised by votes alone",
+            },
+        },
+        "model": {
+            "name": model.get("model"), "kind": model.get("kind"), "weights": len(model.get("weights") or {}),
+            "trained_on": model.get("trained_on"),
+            "accuracy": {
+                "scamshield_in_cv": (shield.get("model") or {}).get("accuracy"),
+                "team_examples_cv": (team.get("model") or {}).get("accuracy"),
+                "team_examples_rules_or_model": (team.get("rules_or_model") or {}).get("accuracy"),
+                "uci_held_out": (metrics.get("uci_held_out") or {}).get("accuracy"),
+            },
+            "decides_warning": False,
+        } if model else None,
+        "ai_services": {"amazon_rekognition_read": read_image.enabled(), "amazon_polly_speak": speak.enabled()},
+    }
+    _stats_cache = (t, out)
+    return 200, out
+
+
 def handle_event(event: dict) -> dict:
     """API Gateway proxy handler for both the public app and the JSON API."""
     headers = {k.lower(): str(v) for k, v in (event.get("headers") or {}).items()}
@@ -872,7 +948,7 @@ def handle_event(event: dict) -> dict:
     if static is not None:
         # A stage URL without a trailing slash would otherwise resolve relative
         # imports against the parent path. Pin the document base explicitly.
-        if base_path and path in ("/", "/index.html", "/network", "/network.html") and not static["isBase64Encoded"]:
+        if base_path and path in ("/", "/index.html", "/network", "/network.html", "/inside", "/inside.html") and not static["isBase64Encoded"]:
             static["body"] = static["body"].replace(
                 "<head>", f'<head>\n    <base href="{base_path}/">', 1)
         return static
@@ -929,8 +1005,9 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_BODY:
             self._reply(413, {"error": "body too large"})
             return
-        raw = self.rfile.read(length).decode() if length else ""
+        raw_bytes = self.rfile.read(length) if length else b""
         try:
+            raw = raw_bytes.decode()  # invalid UTF-8 is a 400 below, as on Lambda, not a dropped connection
             parsed = urlparse(self.path)
             request_guard(self.command, {k.lower(): v for k, v in self.headers.items()}, raw, parsed.path)
             body = json.loads(raw) if raw else {}

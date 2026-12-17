@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Inside W.A.P.A.S.: the systems we engineered, with numbers read live from the running service.">
+  <title>Inside W.A.P.A.S. — what we engineered</title>
+  <link rel="stylesheet" href="./network.css?v=wx3">
+  <link rel="stylesheet" href="./inside.css?v=1">
+  <link rel="icon" href="./wapas-mark.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-k="skip">Skip to content</a>
+  <header class="net-header">
+    <div class="net-header-inner">
+      <a class="net-brand" href="./" aria-label="Wapas home">
+        <img src="./wapas-mark.svg" alt="" width="38" height="38">
+        <span><b>Wapas</b></span>
+      </a>
+      <nav class="net-mainnav" aria-label="Primary">
+        <a href="./#product-demo" data-k="nav.demo">Interactive demo</a>
+        <a href="./#how" data-k="nav.how">How it works</a>
+        <a href="./network" data-k="nav.network">W.A.P.A.S. Network</a>
+        <a href="./inside" aria-current="page" data-k="nav.inside">Inside W.A.P.A.S.</a>
+      </nav>
+      <div class="net-header-actions">
+        <label for="inLang" class="sr-only" data-k="lang">Choose language</label>
+        <select id="inLang" class="net-select">
+          <option value="en" lang="en">English</option>
+          <option value="hi" lang="hi">हिन्दी</option>
+        </select>
+        <a class="net-btn net-btn-primary" href="./#recover" data-k="nav.start">Start recovery</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="in-main">
+    <section class="in-hero" aria-labelledby="inTitle">
+      <p class="in-kicker" data-k="hero.kicker">Inside W.A.P.A.S.</p>
+      <h1 id="inTitle"><span data-k="hero.title">What we engineered,</span> <em data-k="hero.titleEnd">and how you can check it.</em></h1>
+      <p class="in-lede" data-k="hero.lede">W.A.P.A.S. is not a chatbot wrapped in a website. These are the systems we designed and built ourselves. The numbers below are read live from the running service, or measured and dated.</p>
+    </section>
+
+    <section class="in-live" aria-labelledby="liveTitle">
+      <div class="in-live-head">
+        <h2 id="liveTitle" data-k="live.title">Live from the running system</h2>
+        <p class="in-muted"><span id="liveWhen" data-k="live.loading">Reading /v1/stats…</span> · <a href="./v1/stats" id="liveRaw" target="_blank" rel="noopener" data-k="live.raw">See the raw JSON</a></p>
+      </div>
+      <dl class="in-stats" id="liveStats" aria-live="polite">
+        <div><dt data-k="live.feed">Scam indicators the network is warning about now</dt><dd id="stFeed">—</dd></div>
+        <div><dt data-k="live.rules">Rule-based scam signals</dt><dd id="stRules">—</dd></div>
+        <div><dt data-k="live.regimes">RBI rule sets written as code: the 2017 circular and the 2027 directions</dt><dd id="stRegimes">—</dd></div>
+        <div><dt data-k="live.model">Our model on 577 independent Indian SMS</dt><dd id="stModel">—</dd></div>
+      </dl>
+      <p class="in-muted" id="liveError" hidden data-k="live.error">The live numbers could not be loaded right now. Everything else on this page still applies.</p>
+    </section>
+
+    <section class="in-arch" aria-labelledby="archTitle">
+      <h2 id="archTitle" data-k="arch.title">One backend, three front doors</h2>
+      <div class="in-flow" role="list">
+        <div class="in-node" role="listitem"><b data-k="arch.clients">Website · Android · Chrome</b><small data-k="arch.clientsNote">Core checks also run on the device</small></div>
+        <span class="in-arrow" aria-hidden="true">→</span>
+        <div class="in-node" role="listitem"><b>AWS API Gateway + Lambda</b><small data-k="arch.lambdaNote">Rules engine · network trust · our model</small></div>
+        <span class="in-arrow" aria-hidden="true">→</span>
+        <div class="in-node" role="listitem"><b>Amazon DynamoDB</b><small data-k="arch.dbNote">Expiring records · point-in-time recovery</small></div>
+        <span class="in-arrow" aria-hidden="true">·</span>
+        <div class="in-node in-node-ai" role="listitem"><b data-k="arch.ai">Optional AI</b><small data-k="arch.aiNote">Amazon Rekognition reads · Amazon Polly speaks</small></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="buildTitle">
+      <h2 id="buildTitle" data-k="build.title">Six things we built that you will not find in a template</h2>
+      <ol class="in-cards">
+        <li class="in-card">
+          <h3 data-k="c1.title">A scam network that resists being poisoned</h3>
+          <p data-k="c1.body">Anyone can report a scam number, link or UPI ID. That makes such systems easy to abuse: one person with fifty accounts can brand an innocent shop a fraud. In W.A.P.A.S. a report becomes a high-risk warning only when people on at least two different networks agree. A network is identified by a salted HMAC of the address prefix, never the address itself. Accounts less than a day old cannot raise a warning to high risk or bury one. An account whose report an operator clears stops counting for 90 days. Official bank and government sites can never be voted malicious.</p>
+          <p class="in-proof"><b data-k="proof">Proof</b> <span data-k="c1.proof">63 backend tests, including the attacks: many new accounts, forged network headers, false reporters, and fresh accounts trying to dispute a real warning.</span></p>
+        </li>
+        <li class="in-card">
+          <h3 data-k="c2.title">RBI rules as executable, cited code</h3>
+          <p data-k="c2.body">The 2017 RBI circular's liability windows and bank deadlines, and the directions that take effect on 1 January 2027, are written as code and kept separate. The rule set is chosen by the date of each transaction. The same engine runs in TypeScript in your browser (so it works without the server) and in Python on the server, and the two are checked against each other. It also shows what changes if you report today rather than tomorrow. Every result names the paragraph it comes from, and it never promises a refund.</p>
+          <p class="in-proof"><b data-k="proof">Proof</b> <span data-k="c2.proof">A frozen holdout of 28 real-shaped cases (27 pass; the one failure is documented), TypeScript–Python parity tests on shared fixtures, and a public rule-test page.</span></p>
+        </li>
+        <li class="in-card">
+          <h3 data-k="c3.title">AI that reads, rules that decide</h3>
+          <p data-k="c3.body">Amazon Rekognition reads a scam screenshot and Amazon Polly reads the next step aloud in Hindi. We also trained our own scam model on about 26,000 SMS, including Indian data. But the warning level comes only from rules you can audit; a test proves the model can never change it. We publish where the model is weak instead of hiding it.</p>
+          <p class="in-proof"><b data-k="proof">Proof</b> <span id="c3proof" data-k="c3.proof">85.8% on 577 independently labelled Indian SMS it never trained on; 91.3% together with the rules on our own Indian examples.</span></p>
+        </li>
+        <li class="in-card">
+          <h3 data-k="c4.title">It reads real Indian payment screenshots</h3>
+          <p data-k="c4.body">GPay, PhonePe, Paytm and bank SMS each print facts differently: the label on one line and the value on the next, "7:10 pm" after the date or "07:42 am on" before it, and a ₹ sign that text recognition reads as "3". Our parser handles these. It never guesses a cut-off time, never chooses between conflicting values, and ignores instruction-like text hidden in an image. You confirm every field.</p>
+          <p class="in-proof"><b data-k="proof">Proof</b> <span data-k="c4.proof">A 14-case benchmark in a real browser: 83 of 84 fields right and 0 wrong values. The one blank was a time the image cut off.</span></p>
+        </li>
+        <li class="in-card">
+          <h3 data-k="c5.title">Private by construction, not by promise</h3>
+          <p data-k="c5.body">Your bank screenshot is read on your own device and is never uploaded. Numbers that look like an OTP are masked. Shared scam intelligence carries no victim identity. A helper you invite gets view-only access through a one-time invitation, kept out of server logs, that is exchanged for a short-lived key. Evidence files are fingerprinted with SHA-256 so you can later show they were not changed.</p>
+          <p class="in-proof"><b data-k="proof">Proof</b> <span data-k="c5.proof">A 19-attack security red-team suite passes, and the screenshot benchmark records every network request to show that no image bytes leave the page.</span></p>
+        </li>
+        <li class="in-card">
+          <h3 data-k="c6.title">Engineered to stay up on demo day and after</h3>
+          <p data-k="c6.body">One serverless API serves the website, the Android app (which checks incoming calls on the phone against a cached list) and the Chrome extension (which warns before a scam site opens). Records expire automatically, both tables can be restored to any second, and alarms e-mail the team.</p>
+          <p class="in-proof"><b data-k="proof">Proof</b> <span data-k="c6.proof">Measured 17 Dec 2026: 7,870 live requests in 14 days, median 3 ms when warm, no errors since the one bug found was fixed, and 14,731 malformed requests in a fuzz test with no crash.</span></p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="in-honest" aria-labelledby="honestTitle">
+      <h2 id="honestTitle" data-k="honest.title">What it does not do</h2>
+      <p data-k="honest.body">Rule-based checks can miss scams and can flag genuine messages. W.A.P.A.S. never contacts your bank, blocks a card or files a police report for you, and it never promises a refund. Your bank handles your complaint.</p>
+      <p><a class="net-btn net-btn-primary" href="./#recover" data-k="nav.start">Start recovery</a> <a class="net-btn" href="./tests.html" data-k="honest.tests">Open the rule tests</a></p>
+    </section>
+  </main>
+
+  <footer class="net-footer">
+    <p><a href="tel:1930" data-k="footer.call">Call 1930 (National Cyber Crime Helpline)</a> · <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener" data-k="footer.portal">Report at cybercrime.gov.in</a></p>
+  </footer>
+  <script type="module" src="./inside.js?v=1"></script>
+</body>
+</html>

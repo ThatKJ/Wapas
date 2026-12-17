@@ -1,53 +1,57 @@
 # Browser OCR benchmark (real Tesseract.js path)
 
-Checkpoint: `7311f94` · Generated (UTC): `2026-11-29T12:11:39+00:00`
+Checkpoint: `7311f94` · Generated (UTC): `2026-12-17T02:33:32+00:00`
 
 All counts and percentages below are produced from `wapas/artifacts/ocr_benchmark.json` in the same run. No numbers are copied from an earlier run or from the implementation.
 
 ## Scope and command
 
-- Command: `python3 wapas/tests/ocr_benchmark.py`
-- Base URL: `http://127.0.0.1:8765/` (existing local preview; no duplicate server started)
+- Command: `python3 wapas/tests/ocr_benchmark.py --base http://127.0.0.1:8775/`
+- Base URL: `http://127.0.0.1:8775/` (existing local preview; no duplicate server started)
 - Path exercised: `#ocrFields` → `suggestFields(true)` → `browserOcr()` → Tesseract.js `recognize(file, 'eng')` → `proposalsFromOcr()` → `renderProposal()`. The synthetic structured-proposal parser (`#extractFields`, `#parseHindi`) was not used.
-- Screenshots and authored manifest: `wapas/eval/ocr_benchmark_screenshots/` (`manifest.json`, 10 case PNGs, 1 privacy-shield PNG, 1 masked copy).
+- Screenshots and authored manifest: `wapas/eval/ocr_benchmark_screenshots/` (`manifest.json`, 14 case PNGs, 1 privacy-shield PNG, 1 masked copy).
 - Ground truth is authored in the manifest from the image specification before the browser runs; it is not read from `app.js`.
 
 ## Results
 
-- Cases: **10**; field comparisons: **60** (6 fields × 10 cases).
-- Field-level exact accuracy: **59/60 = 98.3%**.
-- Exact-case accuracy (all six fields): **9/10 = 90.0%**.
+- Cases: **14**; field comparisons: **84** (6 fields × 14 cases).
+- Field-level exact accuracy: **83/84 = 98.8%**.
+- Exact-case accuracy (all six fields): **13/14 = 92.9%**.
 - Incorrect non-null suggestions: **0** (wrong values: 0; invented values where the spec says null: 0).
-- Missing-field handling: **22/22** authored-null fields were left empty; **0** were invented; **1** authored-present fields were left for the user.
-- OCR failures: **0/10**; page errors: **0**.
+- Missing-field handling: **25/25** authored-null fields were left empty; **0** were invented; **1** authored-present fields were left for the user.
+- OCR failures: **0/14**; page errors: **0**.
 
 | Case | Field matches | Exact case | Latency (s) | Incorrect suggestions | Status |
 | --- | --- | --- | ---: | --- | --- |
-| `upi_success_sms` | 6/6 | yes | 5.556 | 0 | Done — check every detail below |
-| `bank_debit_sms` | 5/6 | no | 7.075 | 0 | Done — check every detail below |
-| `payment_app_receipt` | 6/6 | yes | 3.065 | 0 | Done — check every detail below |
-| `blurry_noisy` | 6/6 | yes | 3.567 | 0 | Done — check every detail below |
-| `missing_amount` | 6/6 | yes | 2.558 | 0 | Done — check every detail below |
-| `missing_utr` | 6/6 | yes | 2.056 | 0 | Done — check every detail below |
-| `duplicate_utr_two_records` | 6/6 | yes | 2.056 | 0 | Done — check every detail below |
-| `oversized_amount` | 6/6 | yes | 1.048 | 0 | Done — check every detail below |
-| `hindi_mixed_script` | 6/6 | yes | 4.039 | 0 | Done — check every detail below |
-| `injection_like_text` | 6/6 | yes | 1.562 | 0 | Done — check every detail below |
+| `upi_success_sms` | 6/6 | yes | 4.282 | 0 | Done — check every detail below |
+| `bank_debit_sms` | 5/6 | no | 2.229 | 0 | Done — check every detail below |
+| `payment_app_receipt` | 6/6 | yes | 2.250 | 0 | Done — check every detail below |
+| `blurry_noisy` | 6/6 | yes | 2.235 | 0 | Done — check every detail below |
+| `missing_amount` | 6/6 | yes | 2.238 | 0 | Done — check every detail below |
+| `missing_utr` | 6/6 | yes | 1.740 | 0 | Done — check every detail below |
+| `duplicate_utr_two_records` | 6/6 | yes | 2.251 | 0 | Done — check every detail below |
+| `oversized_amount` | 6/6 | yes | 1.733 | 0 | Done — check every detail below |
+| `hindi_mixed_script` | 6/6 | yes | 1.748 | 0 | Done — check every detail below |
+| `injection_like_text` | 6/6 | yes | 2.235 | 0 | Done — check every detail below |
+| `gpay_style_receipt` | 6/6 | yes | 2.232 | 0 | Done — check every detail below |
+| `phonepe_style_receipt` | 6/6 | yes | 2.237 | 0 | Done — check every detail below |
+| `bank_sms_inr` | 6/6 | yes | 2.221 | 0 | Done — check every detail below |
+| `paytm_style_sms` | 6/6 | yes | 2.243 | 0 | Done — check every detail below |
 
 Per-field exact accuracy:
 
-- `utr`: 10/10 = 100.0%
-- `amount_paise`: 10/10 = 100.0%
-- `txn_at`: 9/10 = 90.0%
-- `payee_vpa`: 10/10 = 100.0%
-- `bank`: 10/10 = 100.0%
-- `app`: 10/10 = 100.0%
+- `utr`: 14/14 = 100.0%
+- `amount_paise`: 14/14 = 100.0%
+- `txn_at`: 13/14 = 92.9%
+- `payee_vpa`: 14/14 = 100.0%
+- `bank`: 14/14 = 100.0%
+- `app`: 14/14 = 100.0%
 
-Latency aggregate (click to rendered suggestion card, wall clock): n=10, mean=3.258s, median=2.811s, min=1.048s, max=7.075s, first/cold=5.556s. The first case includes CDN script/worker/traineddata loading.
+Latency aggregate (click to rendered suggestion card, wall clock): n=14, mean=2.277s, median=2.235s, min=1.733s, max=4.282s, first/cold=4.282s. The first case includes CDN script/worker/traineddata loading.
 
 ## On-device / network verification
 
-- Requests recorded: 153; external asset URLs: 4; non-allowlisted requests: 0.
+- Requests recorded: 479; external asset URLs: 4; non-allowlisted requests: 0.
 - External URLs observed:
 
   - `https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz`
@@ -90,6 +94,6 @@ Latency aggregate (click to rendered suggestion card, wall clock): n=10, mean=3.
 
 ## Exact claim wording (safe to quote)
 
-> On this machine, against the local preview at http://127.0.0.1:8765/ using Chromium and Tesseract.js 5.1.1 with the 'eng' language, the real browser OCR path produced 59/60 exact field matches (98.3%) and 9/10 exact cases (90.0%) before user confirmation. Network interception recorded 4 distinct external asset URLs and 0 requests carrying screenshot bytes. This is a synthetic, English-token benchmark of suggestions; it does not establish accuracy on real screenshots, on Devanagari text, or after the user edits a field.
+> On this machine, against the local preview at http://127.0.0.1:8775/ using Chromium and Tesseract.js 5.1.1 with the 'eng' language, the real browser OCR path produced 83/84 exact field matches (98.8%) and 13/14 exact cases (92.9%) before user confirmation. Network interception recorded 4 distinct external asset URLs and 0 requests carrying screenshot bytes. This is a synthetic, English-token benchmark of suggestions; it does not establish accuracy on real screenshots, on Devanagari text, or after the user edits a field.
 
 Do not shorten this to “OCR is X% accurate” — the measurement is of pre-confirmation suggestions on authored synthetic images in one local browser environment.

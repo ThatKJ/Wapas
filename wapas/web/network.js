@@ -25,6 +25,7 @@ const S = {
   "nav.demo": ["Interactive demo", "इंटरैक्टिव डेमो"],
   "nav.how": ["How it works", "कैसे काम करता है"],
   "nav.network": ["W.A.P.A.S. Network", "W.A.P.A.S. नेटवर्क"],
+  "nav.inside": ["Inside W.A.P.A.S.", "W.A.P.A.S. के अंदर"],
   "nav.apps": ["Get the apps", "ऐप डाउनलोड करें"],
   "nav.call": ["Call 1930", "1930 पर कॉल करें"],
   "nav.aria": ["Command centre sections", "कमांड सेंटर के भाग"],

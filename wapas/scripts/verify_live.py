@@ -120,6 +120,16 @@ def verify(args: argparse.Namespace, png: bytes, cleanups: ExitStack) -> int:
     check("no_backend_source_leak", "import boto3" not in app_js and "lambda_handler" not in app_js)
     status, _, _ = call("GET", "/backend/app.py")
     check("backend_source_404", status == 404, f"status={status}")
+    status, stats, _ = call("GET", "/v1/stats")
+    trust = (stats or {}).get("network", {}).get("trust", {})
+    check("public_stats", status == 200 and trust.get("high_risk_needs_networks") == 2
+          and (stats.get("model") or {}).get("decides_warning") is False
+          and stats.get("recovery_engine", {}).get("kind") == "deterministic", f"status={status}")
+    inside = requests.get(api + "/inside", timeout=30)
+    check("inside_page", inside.status_code == 200 and f'<base href="{stage_prefix}/">' in inside.text
+          and "inside.js" in inside.text, f"status={inside.status_code}")
+    ocr_js = requests.get(api + "/ocr_parse.js", timeout=30).text
+    check("ocr_receipt_parser", "proposalsFromOcr" in ocr_js and "headlineAmount" in ocr_js)
 
     # Typed Hindi intake is deterministic and proposes only.
     status, parsed, _ = call("POST", "/intake", body={"text":
