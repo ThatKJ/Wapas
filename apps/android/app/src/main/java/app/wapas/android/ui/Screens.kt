@@ -205,6 +205,20 @@ fun CheckScreen(vm: MainViewModel, actions: PlatformActions) {
                 busy = vm.checking, modifier = Modifier.weight(1f))
             SecondaryButton(stringResource(R.string.clear), vm::clearMessage, modifier = Modifier.weight(1f))
         }
+        val pickShot = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { vm.checkScreenshot(it) }
+        val openShot = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { vm.checkScreenshot(it) }
+        SecondaryButton(stringResource(R.string.check_screenshot), {
+            try {
+                pickShot.launch(androidx.activity.result.PickVisualMediaRequest(
+                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            } catch (_: Exception) {
+                openShot.launch(arrayOf("image/png", "image/jpeg", "image/webp"))
+            }
+        }, enabled = !vm.checking)
+        Fine(stringResource(R.string.ai_read_limits))
+        vm.screenshotError?.let { CheckLine(false, it) }
         if (vm.checking) {
             ScanningBar(LocalAccent.current.main)
             Fine(stringResource(R.string.scanning))
@@ -222,6 +236,13 @@ private fun CheckResults(vm: MainViewModel, actions: PlatformActions, out: Check
     val hi = vm.isHindi()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { if (a.risk.level == "high") haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+
+    out.aiRead?.let { read ->
+        SectionCard(header = stringResource(R.string.ai_read_title), footer = stringResource(R.string.ai_read_note),
+            modifier = Modifier.appear(2)) {
+            Text(read, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 
     val style = LevelStyles[a.risk.level] ?: LevelStyles.getValue("low")
     SectionCard(modifier = Modifier.appear(2), glow = style.fg) {

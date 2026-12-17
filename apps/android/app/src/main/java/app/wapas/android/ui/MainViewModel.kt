@@ -107,6 +107,49 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         messageText = ""
         checkOutcome = null
         incidentInfo = null
+        screenshotError = null
+    }
+
+    // --- screenshot check: Amazon Rekognition (AI) reads, the rules decide ---
+    var screenshotError by mutableStateOf<String?>(null)
+        private set
+
+    fun checkScreenshot(uri: android.net.Uri?) {
+        if (uri == null || checking) return
+        checking = true
+        incidentInfo = null
+        screenshotError = null
+        checkOutcome = null
+        viewModelScope.launch {
+            when (val res = ScreenshotProcessor.process(getApplication(), uri)) {
+                is ScreenshotLoadResult.Ok -> {
+                    // Always send a JPEG of the bounded, EXIF-free bitmap: small, and a type the server reads.
+                    val jpeg = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        java.io.ByteArrayOutputStream().also {
+                            res.screenshot.preview.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it)
+                        }.toByteArray()
+                    }
+                    val out = repo.checkScreenshot(jpeg, "image/jpeg")
+                    val check = out.check
+                    when {
+                        check != null -> {
+                            messageText = out.text.take(app.wapas.core.LocalRules.MAX_TEXT)
+                            checkOutcome = check
+                            val level = check.assessment.risk.level
+                            if (level == RiskLevel.HIGH || level == RiskLevel.MEDIUM) {
+                                runCatching { repo.recordWarningShown("Screenshot check: $level risk", null, level) }
+                            }
+                        }
+                        out.failed == "limit" -> screenshotError = str(R.string.ai_read_limit)
+                        out.failed != null -> screenshotError = str(R.string.ai_read_off)
+                        else -> screenshotError = str(R.string.ai_read_none)
+                    }
+                }
+                is ScreenshotLoadResult.Err -> screenshotError = str(
+                    if (res.reason == ScreenshotLoadResult.Reason.TOO_LARGE) R.string.evidence_err_size else R.string.evidence_err_format)
+            }
+            checking = false
+        }
     }
 
     // --- lookup / payment ---

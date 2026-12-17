@@ -60,6 +60,13 @@
     <string name="check_intro">SMS, WhatsApp मैसेज या कॉल की बात यहाँ पेस्ट करें, या किसी भी ऐप से W.A.P.A.S. पर शेयर करें।</string>
     <string name="check_hint">मैसेज का टेक्स्ट</string>
     <string name="check_button">जाँचें</string>
+    <string name="check_screenshot">स्क्रीनशॉट जाँचें (AI)</string>
+    <string name="ai_read_title">Amazon Rekognition (AI) ने पढ़ा</string>
+    <string name="ai_read_note">AI ने सिर्फ़ टेक्स्ट पढ़ा। चेतावनी स्तर नियम-आधारित जाँच से आता है, ठीक वैसे ही जैसे आपने टेक्स्ट चिपकाया हो। OTP जैसे नंबर छिपाए गए हैं। तस्वीर सहेजी नहीं जाती।</string>
+    <string name="ai_read_limits">अंग्रेज़ी अक्षर, नंबर और लिंक पढ़ता है, हिंदी लिपि नहीं। इंटरनेट चाहिए।</string>
+    <string name="ai_read_none">स्क्रीनशॉट में कोई टेक्स्ट नहीं मिला। मैसेज टाइप करें या चिपकाएं।</string>
+    <string name="ai_read_off">स्क्रीनशॉट पढ़ना अभी उपलब्ध नहीं है। मैसेज चिपकाएं।</string>
+    <string name="ai_read_limit">आज की स्क्रीनशॉट सीमा पूरी हो गई। मैसेज चिपकाएं।</string>
     <string name="clear">मिटाएँ</string>
     <string name="check_privacy">मैसेज जाँचा जाता है, सहेजा नहीं जाता। W.A.P.A.S. आपका SMS इनबॉक्स नहीं पढ़ता। हो सके तो शेयर करने से पहले OTP हटा दें।</string>
     <string name="rule_based_check">नियम-आधारित जाँच</string>

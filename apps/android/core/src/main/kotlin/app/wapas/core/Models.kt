@@ -90,6 +90,13 @@ data class AssessedIndicator(
     @SerialName("report_count") val reportCount: Int = 0,
 )
 
+/** Text that Amazon Rekognition (AI) read from a screenshot. The AI only reads; the rules rate it. */
+@Serializable
+data class ImageRead(val source: String = "", val kind: String = "", val text: String = "", val lines: Int = 0)
+
+@Serializable
+data class ScreenshotCheck(val read: ImageRead = ImageRead(), val assessment: Assessment? = null)
+
 @Serializable
 data class Assessment(
     val engine: String = "deterministic-rules",

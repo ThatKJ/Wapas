@@ -50,6 +50,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- "Share" a screenshot to check it (AI reads the text, rules rate it). -->
+            <intent-filter android:label="@string/check_screenshot">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/webp" />
+            </intent-filter>
             <!-- Open a upi:// payment link (e.g. from a QR scanner) to check the payee first. -->
             <intent-filter android:label="@string/lookup_title">
                 <action android:name="android.intent.action.VIEW" />
