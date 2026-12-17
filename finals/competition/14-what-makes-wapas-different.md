@@ -41,6 +41,13 @@ Every claim here points to code or a test in this repository. Numbers marked **c
    - Web, Android app and Chrome extension link with a one-time 8-character code. No name, phone number or email is asked for.
    - Device tokens are stored only as SHA-256 hashes on the server, and in the Android Keystore on the phone.
 
+6. **It reads real Indian payment screenshots (17 Dec).**
+   - GPay, PhonePe, Paytm and bank SMS print the UTR label on one line and the number on the next, "7:10 pm" after the date, and a ₹ sign that text recognition reads as "3". Before the fix, the website proposed the word "transaction" as the UTR and missed amounts and times on realistic receipts. Now all three test receipts come out right.
+   - It still never guesses a cut-off time, never picks between conflicting values, and ignores instruction-like text in an image. Benchmark with real Tesseract in a real browser, 14 cases: 83 of 84 fields right, 0 wrong values (`wapas/docs/OCR_BENCHMARK.md`).
+7. **Show, don't tell: `/inside` and `/v1/stats` (17 Dec).**
+   - The **Inside W.A.P.A.S.** page (English and Hindi, linked from the header and footer) explains the six things we built, and each claim names its test or a dated measurement.
+   - Its live numbers come from `GET /v1/stats`: network feed counts by status, the trust thresholds in force, the RBI rule sets, the rule count and the model's stored measurements. Aggregate only: no indicator values, accounts or reports. Judges can open the raw JSON.
+
 ## 2. Tech choices that differ from the usual entry
 
 | Most entries | W.A.P.A.S. | Where to see it |
@@ -132,4 +139,5 @@ Every claim here points to code or a test in this repository. Numbers marked **c
 - If asked "can't I just make three accounts?": "You can make them, but from one network they stop at *suspicious*. High risk needs a second network and accounts that are over a day old. Fresh accounts can't bury a warning either. Official bank and government sites can't be pushed by votes at all, and an operator can clear a false flag from every device on the next sync."
 - If asked "where is the AI?": "Amazon Rekognition reads the scam screenshot, because that's how scams are forwarded on WhatsApp. Then our rules decide, so the AI can never invent a warning or hide one. Amazon Polly reads the next step aloud in Hindi. And we trained our own scam model on Indian SMS: 85.8% on 577 independently labelled Indian messages it never saw. That's useful, but not good enough to decide anything alone, so it is a second opinion and the rules decide."
 - If asked "why not 95%?": "We could print 99.8% by testing on renamed copies of training messages; we split by pattern instead, and the public Indian datasets are small or noisy. Confirmed W.A.P.A.S. Network reports, with victims' details removed, are how it gets better."
+- If asked "what did you actually build, beyond calling AI?": "Open /inside. A scam network one person can't poison, the RBI rules as code in two languages checked against each other, a receipt reader that leaves a field blank rather than guess, and a serverless backend we fuzzed with 14,731 bad requests. The numbers on that page come live from the running system."
 - "Our Android app can't read your SMS or hear your calls, by design. You share a message into it when you want a check, and before paying you can open the UPI link in W.A.P.A.S. first."

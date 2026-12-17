@@ -101,6 +101,14 @@ Android emulator reaches the host at `http://10.0.2.2:8765`.
  "first_reported_at": "...", "last_reported_at": "...", "explanation": "Reported by 2 separate accounts. Reports are claims, not proof."}
 ```
 
+### Public system facts (no auth, nothing stored)
+`GET /v1/stats` → aggregate facts read from the running deployment, cached 60 s and rate-limited like analysis:
+`recovery_engine` {kind "deterministic", version, packs, regimes[{id, source, effective_from, effective_to}]},
+`scam_check` {kind, engine, version, rules}, `network` {feed {by_status, distributed_by_type, distributed},
+trust {high_risk_needs_networks, network_identity, established_after_hours, false_report_strike_days,
+report_window_days, official_sites}}, `model` {name, kind, weights, trained_on, accuracy{…}, decides_warning: false}
+and `ai_services`. It never returns an indicator value, account, report or address.
+
 ### Collective intelligence (auth)
 | POST | `/v1/reports` | `{indicator:{type,value}, category, source_platform, note?, incident_id?, related?:[{type,value}]}` → 201 `{report_id, indicator_status: IndicatorStatus, duplicate:false}`. Same account + same indicator within 24 h → 200 with `duplicate:true` (does not count twice). Rate limit 20 reports / account / hour. `note` ≤ 500 chars, never distributed. |
 | GET | `/v1/reports` | own reports → `{reports:[...], next_cursor}` |
