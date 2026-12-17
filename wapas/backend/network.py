@@ -1374,7 +1374,20 @@ def analyze_message(body: dict, ip: str) -> tuple[int, dict]:
     _limit("analyze", ip)
     text = _str(body, "text", rules.MAX_TEXT, required=True)
     weights, signals, critical, indicators = rules.analyze_message(text)
-    return 200, rules.assemble(weights, signals, critical, _with_status(indicators))
+    return 200, with_ml(rules.assemble(weights, signals, critical, _with_status(indicators)), text)
+
+
+def with_ml(assessment: dict, text: str) -> dict:
+    """Add our trained model's second opinion. It never changes the rule-based level or score."""
+    import ml_model
+
+    try:
+        opinion = ml_model.score(text)
+    except Exception:  # a model problem must never break the rule-based check
+        opinion = None
+    if opinion:
+        assessment["ml"] = opinion
+    return assessment
 
 
 # ── router ────────────────────────────────────────────────────────────────────

@@ -151,6 +151,12 @@ const S = {
   "check.run": ["Run rule-based check", "नियम-आधारित जाँच चलाएं"],
   "check.runImage": ["Read with AI, then check with rules", "AI से पढ़ें, फिर नियमों से जाँचें"],
   "check.image": ["Screenshot", "स्क्रीनशॉट"],
+  "check.mlTitle": ["Second opinion from our trained model", "हमारे प्रशिक्षित मॉडल की दूसरी राय"],
+  "check.mlTag": ["Machine learning (AI)", "मशीन लर्निंग (AI)"],
+  "check.mlScam": ["Looks like a scam message: {n}% scam-like", "धोखे वाले संदेश जैसा लगता है: {n}% धोखे जैसा"],
+  "check.mlNormal": ["Looks like a normal message: {n}% scam-like", "सामान्य संदेश जैसा लगता है: {n}% धोखे जैसा"],
+  "check.mlWords": ["Words that pushed it: {w}", "इन शब्दों ने असर डाला: {w}"],
+  "check.mlNote": ["W.A.P.A.S. trained this model on real SMS messages and Indian examples. It can be wrong. The warning level above comes only from the rule-based check.", "W.A.P.A.S. ने यह मॉडल असली SMS संदेशों और भारतीय उदाहरणों पर प्रशिक्षित किया है। यह गलत हो सकता है। ऊपर का चेतावनी स्तर सिर्फ़ नियम-आधारित जाँच से आता है।"],
   "check.aiTag": ["AI", "AI"],
   "check.inputImage": ["Choose a screenshot (PNG or JPEG)", "स्क्रीनशॉट चुनें (PNG या JPEG)"],
   "check.imageNote": ["Amazon Rekognition (AI) reads the text in the picture. The picture is not stored. It reads English letters, numbers and links, not Hindi script, and about 100 words.", "Amazon Rekognition (AI) तस्वीर में लिखा टेक्स्ट पढ़ता है। तस्वीर सहेजी नहीं जाती। यह अंग्रेज़ी अक्षर, नंबर और लिंक पढ़ता है, हिंदी लिपि नहीं, और लगभग 100 शब्द तक।"],
@@ -732,6 +738,20 @@ function indicatorRow(i) {
     <span class="net-muted">${esc(pick(typeTable, i.type))}${n ? ` · ${esc(t("intel.reports", { n, k: i.independent_reporters ?? n }))}` : ""}</span></div>
     ${statusBadge(i.status)}</li>`;
 }
+const ML_WORDS_HI = { "a link": "लिंक", "a UPI ID": "UPI ID", "a phone number": "फ़ोन नंबर", "an amount of money": "रकम", "a number": "नंबर" };
+function mlCard(ml) {
+  if (!ml || typeof ml.scam_likeness !== "number") return "";
+  const n = Math.round(ml.scam_likeness * 100);
+  const words = (ml.top_words || []).map((w) => (hi() ? w.replace(/a link|a UPI ID|a phone number|an amount of money|a number/g, (m) => ML_WORDS_HI[m]) : w));
+  return `<div class="net-ml" data-ml="${esc(ml.label)}">
+      <div class="net-result-head"><span class="net-label-ai">${esc(t("check.mlTag"))}</span></div>
+      <h3>${esc(t("check.mlTitle"))}</h3>
+      <p><strong>${esc(t(ml.label === "scam_like" ? "check.mlScam" : "check.mlNormal", { n }))}</strong></p>
+      <div class="net-meter" aria-hidden="true" data-meter="${ml.label === "scam_like" ? "high" : "low"}"><span style="--v:${n}"></span></div>
+      ${words.length ? `<p class="net-muted">${esc(t("check.mlWords", { w: words.map((w) => `“${w}”`).join(", ") }))}</p>` : ""}
+      <p class="net-muted">${esc(t("check.mlNote"))}${(hi() ? ml.accuracy_note_hi : ml.accuracy_note) ? ` ${esc(hi() ? ml.accuracy_note_hi : ml.accuracy_note)}` : ""}</p>
+    </div>`;
+}
 function renderCheck() {
   const box = $("#checkResult");
   const c = state.lastCheck;
@@ -763,6 +783,7 @@ function renderCheck() {
         : `<p>${esc(t("check.noSignals"))}</p>`}
       <h3>${esc(t("check.indicators"))}</h3>
       ${indicators.length ? `<ul class="net-list">${indicators.map(indicatorRow).join("")}</ul>` : `<p class="net-muted">${esc(t("check.noIndicators"))}</p>`}
+      ${mlCard(a.ml)}
       ${advice.length ? `<h3>${esc(t("check.advice"))}</h3><ul class="net-signals">${advice.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <p class="net-muted">${esc(hi() ? (a.disclaimer_hi || t("check.disclaimer")) : (a.disclaimer || t("check.disclaimer")))}</p>
     </section>

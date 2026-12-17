@@ -822,5 +822,60 @@ class ScreenshotTests(Base):
         s, out = self.shot()
         self.assertEqual((s, out["assessment"], out["read"]["lines"]), (200, None, 0))
 
+
+class ModelTests(Base):
+    """Our trained model: a second opinion next to the rules, never instead of them."""
+    SCAM = "Dear customer your SBI account will be blocked today. Update KYC at http://sbi-kyc.example and share OTP"
+    LEGIT = "482913 is your OTP for a payment of Rs 2,450 at Amazon. Do not share this OTP with anyone."
+
+    def test_second_opinion_is_added_and_labelled(self) -> None:
+        _, scam = call("POST", "/v1/analyze/message", {"text": self.SCAM})
+        _, legit = call("POST", "/v1/analyze/message", {"text": "Hi beta, dinner at 8 tonight? Papa is bringing sweets"})
+        self.assertEqual((scam["ml"]["kind"], scam["ml"]["label"]), ("ml", "scam_like"))
+        self.assertGreater(scam["ml"]["scam_likeness"], 0.8)
+        self.assertEqual(legit["ml"]["label"], "normal_like")
+        self.assertIn("accuracy", scam["ml"]["accuracy_note"].lower())
+
+    def test_rules_are_unchanged_by_the_model(self) -> None:
+        for text in (self.SCAM, self.LEGIT, "Call me when you are free"):
+            _, out = call("POST", "/v1/analyze/message", {"text": text})
+            weights, signals, critical, inds = network_rules.analyze_message(text)
+            plain = network_rules.assemble(weights, signals, critical, network._with_status(inds))
+            self.assertEqual({k: v for k, v in out.items() if k != "ml"}, plain)
+
+    def test_no_digits_ever_shown(self) -> None:
+        _, out = call("POST", "/v1/analyze/message", {"text": self.LEGIT})
+        self.assertNotRegex(json.dumps(out["ml"]["top_words"]), r"\d")
+        _, scam = call("POST", "/v1/analyze/message", {"text": self.SCAM + " 482913"})
+        self.assertNotIn("482913", json.dumps(scam["ml"]))
+        self.assertTrue(scam["ml"]["top_words"])
+
+    def test_missing_or_broken_model_is_ignored(self) -> None:
+        import ml_model
+        orig = ml_model.MODEL_FILE
+        try:
+            for content in (None, "{not json", json.dumps({"weights": "x"})):
+                with tempfile.TemporaryDirectory() as d:
+                    ml_model.MODEL_FILE = Path(d) / "m.json"
+                    if content is not None:
+                        ml_model.MODEL_FILE.write_text(content)
+                    ml_model._cache = None
+                    s, out = call("POST", "/v1/analyze/message", {"text": self.SCAM})
+                    self.assertEqual(s, 200)
+                    self.assertNotIn("ml", out)
+                    self.assertEqual(out["risk"]["level"], "high")
+        finally:
+            ml_model.MODEL_FILE = orig
+            ml_model._cache = None
+
+    def test_fast_enough(self) -> None:
+        import time
+        import ml_model
+        ml_model.score(self.SCAM)
+        t = time.perf_counter()
+        for _ in range(200):
+            ml_model.score(self.SCAM)
+        self.assertLess((time.perf_counter() - t) / 200, 0.005)
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

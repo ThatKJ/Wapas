@@ -133,6 +133,8 @@ textarea.net-input { resize: vertical; }
 .net-label-rule { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); font-weight: 700; }
 .net-label-ai { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700;
   color: var(--primary); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; }
+.net-ml { border: 1px dashed var(--rule); border-radius: 12px; padding: 12px 14px; margin: 16px 0 8px; }
+.net-ml h3 { margin-top: 6px; }
 .net-read-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--surface2, rgba(0,0,0,.04));
   border-radius: 10px; padding: 12px 14px; margin: 8px 0; max-height: 280px; overflow: auto; }
 .net-signals { padding-left: 20px; }

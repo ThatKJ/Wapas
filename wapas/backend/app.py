@@ -402,8 +402,8 @@ def _analyze_screenshot(body: dict, headers: dict[str, str]) -> tuple[int, dict]
     if not text.strip():
         return 200, {"read": info, "assessment": None}
     weights, signals, critical, indicators = rules.analyze_message(text[:rules.MAX_TEXT])
-    return 200, {"read": info,
-                 "assessment": rules.assemble(weights, signals, critical, network._with_status(indicators))}
+    return 200, {"read": info, "assessment": network.with_ml(
+        rules.assemble(weights, signals, critical, network._with_status(indicators)), text[:rules.MAX_TEXT])}
 
 
 def _understand_budget(headers: dict[str, str] | None = None) -> bool:
